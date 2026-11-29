@@ -439,6 +439,93 @@ La [triage di chiusura per criterio](piano-chiusura-triage.md) classifica le voc
 ---
 
 
+## Ciclo J — Integrazione selettiva dell'arsenale OSINT
+
+**Obiettivo:** Colmare i gap reali — OSINT/CTI/detection **e Red Team offensivo** — individuati
+confrontando Olympus con l'inventario pubblico
+[`rawfilejson/awesome-osint-arsenal`](https://github.com/rawfilejson/awesome-osint-arsenal)
+(v2.1, ~753 tool in 50 sezioni), senza duplicare ciò che Argus/Metis/Apollo/Artemis/Hermes/Themis già
+coprono. Olympus è una piattaforma **Red + Blue + Purple**: le capacità offensive sono parte del mandato
+(§Governance: «non esistono vincoli autoimposti che vietino nuovi moduli o capacità») e vanno aggiunte, non
+scartate, purché gated e tracciabili.
+
+**Priorità di riferimento:** P2/P3.
+
+**Metodo e filtro (gap analysis del 29 novembre 2026).** Il Technical Lead ha coinvolto OSINT/Recon,
+Offensive Security / Red Team, Security Architect, Privacy Engineer, Threat Intelligence, Detection
+Engineer, GRC e Localization. Ogni voce è disponibile **sia da CLI sia da Web UI** con lo stesso backend e
+gli stessi controlli (`ARCH-4`/`WEB-3`); i nomi sono adattati allo schema Olympus (sottocomandi del modulo
+mitologico). Le voci OSINT/CTI/difensive sono **passive o offline-first**. Le voci **Red Team** sono attive
+e perciò **gated** (vedi disclaimer sotto): gli strumenti esistono in numerosi progetti pubblici
+(Metasploit, Sliver, BloodHound, Impacket, Hydra, Aircrack-ng…) e Olympus li integra con il proprio
+telaio di autorizzazione, non li reinventa.
+
+**Disclaimer e gating delle capacità offensive (Red Team).** «Strumento destinato a finalità didattiche,
+formative e di ricerca nell'ambito della cybersecurity. L'utilizzo è consentito esclusivamente su sistemi
+propri o esplicitamente autorizzati, nel rispetto delle normative applicabili.» Ogni capacità attiva del
+Ciclo J eredita i gate già operativi per `themis run`: **manifest d'ingaggio firmato (Ed25519) + scope
+registrato + `--i-am-authorized` + esecuzione in laboratorio isolato/autorizzato su bersagli propri o
+sintetici + evidenza firmata + audit**, ed è **fail-closed senza autorizzazione** (nessun avvio, nessun
+traffico). Il disclaimer non sostituisce l'autorizzazione né giustifica funzionalità incomplete.
+
+**Escluso (limiti netti, non riconducibili al Red Team autorizzato):** (a) **Denial-of-Service** (es.
+GoldenEye) — il DoS resta fuori; (b) **sorveglianza e profilazione di persone fisiche** non bersaglio di un
+ingaggio tecnico: riconoscimento facciale (PimEyes…), people-search/doxxing (Pipl, Spokeo…), link di
+tracciamento IP/GPS (Grabify, Seeker), dork per webcam — non sono Red Team contro sistemi autorizzati ma
+intrusioni nella privacy di individui. Tutto il resto dell'offensive tooling **entra** in roadmap con il
+gating sopra. Il razionale esteso è nel [riferimento tecnico](ROADMAP-REFERENCE.md#j-osint-arsenal).
+
+### Valutazione delle proposte accettate
+
+| ID | Valore (1–5) | Impatto tecnico (1–5) | Rischio (1–5) | Complessità | Confidenza | Allineamento obiettivi |
+|---|---:|---:|---:|---|---|---|
+| OSINT-1 Argus `metadata` | 4 | 3 | 2 | M | alta | Esposizione informativa dell'org autorizzata |
+| OSINT-2 Argus `archive` | 4 | 3 | 2 | M | alta | Superficie storica passiva |
+| OSINT-3 Argus `breach` | 4 | 3 | 3 | M | media | Esposizione credenziali (difensivo) |
+| OSINT-4 Argus catalogo account + export grafo | 3 | 3 | 2 | M | alta | Ampiezza recon + interoperabilità |
+| OSINT-5 Argus `asn` | 3 | 3 | 2 | S | alta | Dimensionamento superficie autorizzata |
+| INTEL-1 Metis/Argus reputazione & feed | 5 | 4 | 2 | L | media | Correlazione CTI, osservato vs ipotesi |
+| INTEL-2 Metis `screen` (sanzioni) | 3 | 2 | 3 | M | media | Due-diligence/GRC dell'ingaggio |
+| DET-1 Apollo Sigma | 5 | 4 | 2 | L | media | Detection in formato standard + ATT&CK |
+| DEF-1 Apollo/Minerva honeytoken | 4 | 3 | 3 | M | media | Rilevazione difensiva (non tracking) |
+| EXPO-1 Hermes esposizione pubblica | 4 | 3 | 3 | L | media | Scoperta leak pubblici dell'org |
+| ART-1 Artemis `snapshot` | 3 | 3 | 2 | M | alta | Triage visivo del perimetro web |
+| REDK-1 Athena adversary emulation / C2 | 5 | 4 | 4 | XL | media | Validazione Red↔Blue in lab (Purple) |
+| REDK-2 Helios AD attack-path | 4 | 4 | 4 | L | media | Mappa percorsi d'attacco autorizzati |
+| REDK-3 Nemesis online credential testing | 4 | 3 | 4 | M | media | Password auditing attivo autorizzato |
+| REDK-4 Themis engine offensivi web | 4 | 3 | 3 | M | alta | Copertura exploitation web governata |
+| REDK-5 Helios wireless/mobile offensivo | 3 | 3 | 4 | L | bassa | Perimetro wireless/mobile in lab |
+
+### Attività
+
+- [ ] **OSINT-1** — TODO · P2 · dip. `ARCH-4`, scope Argus. **Argus `metadata`**: estrazione passiva di metadati EXIF/documento (autore, software, GPS, utenze) dai file/URL **in scope** pubblicati dall'organizzazione, per misurarne l'esposizione informativa. *Chiusura:* parser offline deterministico su formati immagine/documento, redazione dei valori sensibili nei log, pagina Web dedicata + comando CLI con output tabella/JSON, gating di scope; test unit+contract su fixture sintetiche e parità CLI/Web. (arsenale §6/§22)
+- [ ] **OSINT-2** — TODO · P2 · dip. `ARCH-4`, scope Argus. **Argus `archive`**: scoperta passiva degli URL storici di un dominio in scope dal Wayback Machine/CDX (nessun crawl attivo del bersaglio). *Chiusura:* client CDX con porta iniettabile, deduplicazione/normalizzazione, exit code canonici, CLI+Web, gating di scope; test offline con risposte CDX registrate. (waybackurls/gau, §49)
+- [ ] **OSINT-3** — TODO · P2 · dip. enrichment Argus (porta esistente). **Argus `breach`**: valutazione dell'esposizione da data-breach per domini/email in scope (sorgente keyless o key-gated, stile HIBP), complemento dell'esposizione telefonica già presente. *Chiusura:* porta `BreachSource` iniettabile come l'enrichment esistente, mai dump di password, solo conteggi/sorgenti; distinzione osservato vs ipotesi; CLI+Web; test con doppio offline. (§9)
+- [ ] **OSINT-4** — TODO · P3 · scope Argus. **Catalogo account esteso + export grafo**: catalogo account `accounts` ampliato in formato dati-driven rivedibile (stile WhatsMyName), mantenendo il modello a config dichiarativa; **export** del grafo di investigazione in formato interscambiabile (GraphML/Maltego CSV). *Chiusura:* registry versionato con validazione, export deterministico scaricabile da Web e da CLI; test di validazione del registry e round-trip dell'export. (§1/§8/§32)
+- [ ] **OSINT-5** — TODO · P2 · scope Argus (entità `asn` già presente). **Argus `asn`**: mappatura passiva ASN→prefissi/netblock (RDAP/BGP) per dimensionare la superficie autorizzata. *Chiusura:* risoluzione via porta iniettabile, nessuna scansione attiva, CLI+Web, gating di scope; test offline con risposte registrate. (§4 BGP Toolkit)
+- [ ] **INTEL-1** — TODO · P2 · dip. `BLUE-3`, enrichment Argus. **Metis/Argus reputazione & feed CTI**: connettori a sorgenti di reputazione/feed keyless o key-gated (GreyNoise community, AbuseIPDB, abuse.ch/ThreatFox/URLhaus) come arricchimento IP in Argus e feed in Metis, trattando osservato vs ipotesi senza promuovere. *Chiusura:* porte iniettabili con test offline, cache/limiti, provenienza esplicita, CLI+Web; nessuna dipendenza da server reali in CI. (§4/§44/§49)
+- [ ] **INTEL-2** — TODO · P3 · scope Metis. **Metis `screen`**: screening di un'organizzazione/dominio in scope contro dataset aperti di sanzioni (OpenSanctions/OFAC) per due-diligence dell'ingaggio. *Chiusura:* dataset offline o API con porta iniettabile, esito con fonte e limiti, CLI+Web; test su dataset sintetico. (§20)
+- [ ] **DET-1** — TODO · P2 · dip. `BLUE-1`, scope Apollo. **Apollo Sigma**: ingestione di regole di detection in formato **Sigma** (YAML standard) mappate sulla valutazione SIEM-lite di Apollo, così le detection si scrivono nella lingua franca e la matrice di copertura ATT&CK cresce. *Chiusura:* parser Sigma→modello Apollo con sottoinsieme supportato dichiarato e fail-closed sulle regole non supportate, CLI+Web, nessuna rete; test su corpus Sigma reale + copertura ATT&CK. (§43)
+- [ ] **DEF-1** — TODO · P3 · scope Apollo/Minerva. **Honeytoken/canary difensivi**: generazione e tracciamento di honeytoken (web beacon, DNS, documento) per rilevare accessi non autorizzati durante un ingaggio — difensivo, non tracciamento di persone. *Chiusura:* generazione offline, registro dei token e correlazione dell'innesco in Apollo/Minerva, disclaimer d'uso, CLI+Web; test di generazione e di rilevazione dell'innesco simulato. (§26 — la variante difensiva, non gli IP-logger)
+- [ ] **EXPO-1** — TODO · P3 · dip. scope Hermes. **Hermes esposizione pubblica**: scoperta dell'esposizione pubblica di segreti/asset di un'organizzazione **autorizzata** (ricerca codice su GitHub pubblico, bucket cloud aperti stile GrayhatWarfare), come valutazione di esposizione gated allo scope. *Chiusura:* porte iniettabili, redazione dei segreti trovati, correlazione con i finding Hermes, CLI+Web; test offline con risposte registrate. (§49 git-hound/GrayhatWarfare)
+- [ ] **ART-1** — TODO · P3 · scope Artemis. **Artemis `snapshot`**: cattura screenshot dei servizi web in scope (stile EyeWitness/gowitness) con il Chromium headless preinstallato, per il triage visivo del perimetro. *Chiusura:* cattura headless `--no-sandbox` con timeout/limiti, galleria nella Web UI e output file da CLI, gating di scope; test con server di loopback. (§41/§49)
+
+#### Red Team offensivo (tutte gated: manifest firmato + scope + `--i-am-authorized` + lab isolato + evidenza firmata + audit; fail-closed senza autorizzazione)
+
+- [ ] **REDK-1** — TODO · P2 · dip. `PURPLE-1`, `ARCH-3`, `TOOLS-4.5`, scope Athena. **Adversary emulation & C2**: integrare un framework di emulazione avversaria / command-and-control (stile Caldera/Sliver/Mythic) guidato dal workflow Purple di Athena, in laboratorio autorizzato, per eseguire TTP ATT&CK e **validare la detection** (chiude il quarto anello di `VAL-3`/`PURPLE-1`: attacco→telemetria→regola→esito). *Chiusura:* runner lab-only con manifest firmato e isolamento (come il runner L3 di `TOOLS-4.2`), catalogo TTP mappato ad ATT&CK, evidenza firmata dell'esercizio, CLI+Web; nessun avvio senza autorizzazione; demo riproducibile su `labs/mars`. (§42/§43 CALDERA/Atomic Red Team/Sliver)
+- [ ] **REDK-2** — TODO · P3 · dip. `ARCH-4`, scope Helios. **Active Directory attack-path mapping**: enumerazione e analisi dei percorsi d'attacco su una directory **autorizzata** in lab isolato (stile BloodHound/SharpHound, raccolta via Impacket/NetExec), con grafo dei percorsi e priorità di remediation. *Chiusura:* raccolta via porta iniettabile contro AD di laboratorio, grafo dei percorsi riusabile da Argus/Vulcan, evidenza e audit, CLI+Web; test offline su dataset AD sintetico. (§42 BloodHound/Impacket/NetExec)
+- [ ] **REDK-3** — TODO · P2 · dip. `SEC-1` (tetti), scope Nemesis. **Online credential testing**: estendere Nemesis (oggi auditor offline) con una **modalità online autorizzata** di test credenziali (stile Hydra/Medusa) — rate-limited, scope-gated, solo su servizi in scope dichiarati, con lockout-safe e stop su primo successo opzionale. *Chiusura:* esecuzione gated e rate-limited via porta iniettabile, nessun traffico senza manifest/scope, stati canonici ed evidenza, CLI+Web; test con servizio loopback. (§11 Hydra/Medusa)
+- [ ] **REDK-4** — TODO · P2 · scope Themis (governance engine `TOOLS-4`). **Engine offensivi web mancanti**: portare nel catalogo engine governato gli strumenti di exploitation web dell'arsenale non ancora presenti (es. Ghauri, SSRFmap, CRLFuzz, kiterunner; `dalfox`/`xsstrike`/`nosqlmap`/`commix` **già** catalogati), ciascuno con `engine.toml` pinnato, adapter, grammatica d'output (`TOOLS-4.4`) e preflight (`TOOLS-4.1`). *Chiusura:* manifest + adapter + contract test + classificazione d'output per ogni engine aggiunto, pagina/azione Web e CLI, gating d'autorizzazione dei percorsi live. (§42 web/API exploitation)
+- [ ] **REDK-5** — TODO · P3 · scope Helios. **Wireless/mobile offensivo (lab)**: valutare, con criterio d'ingresso misurato, capability wireless/mobile (stile Aircrack-ng/Bettercap per il wireless; Frida/MobSF per l'analisi mobile) in laboratorio fisico/isolato autorizzato. *Chiusura:* decisione documentata (adozione o rinvio) con prerequisiti hardware/lab, e — se adottata — adapter gated con evidenza e audit, CLI+Web. (§17/§18)
+
+**Completato quando:** Ogni voce accettata raggiunge la Definition of Done (criteri funzionali, test
+mirati, documentazione IT/EN, parità CLI/Web, scope-gating) e ogni voce scartata resta documentata con
+la motivazione; nessuna capacità intrusiva o fuori mandato è introdotta.
+
+
+---
+
+
 ## Requisiti trasversali (continui, non milestone)
 
 - [ ] Preservare scope, autorizzazione, isolamento, audit e fail-closed.
@@ -451,7 +538,7 @@ Questa checklist sintetizza i vincoli originari e resta aperta perché continua.
 
 ## Avanzamento per ciclo
 
-Conteggio dei task padre dalle checkbox correnti, aggiornato il 28 novembre 2026.
+Conteggio dei task padre dalle checkbox correnti, aggiornato il 29 novembre 2026.
 
 | Ciclo | Completati | In corso | Da fare | Totale |
 |---|---:|---:|---:|---:|
@@ -464,7 +551,8 @@ Conteggio dei task padre dalle checkbox correnti, aggiornato il 28 novembre 2026
 | Ciclo G — Quality Assurance e validazione in laboratorio | 2 | 2 | 0 | 4 |
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
-| **Totale** | 39 | 29 | 11 | 79 |
+| Ciclo J — Integrazione selettiva dell'arsenale OSINT e Red Team | 0 | 0 | 16 | 16 |
+| **Totale** | 39 | 29 | 27 | 95 |
 
 ---
 

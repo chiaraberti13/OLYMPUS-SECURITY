@@ -244,6 +244,7 @@ network-vuln scanner. La maturità per-engine è in
     - **Runner L3 riproducibile committato (2026-11-21).** `labs/l3/run.sh` esegue un engine mandatory **live** dentro il container indurito (immagine `docker/Dockerfile.scanners`) contro un bersaglio privato autorizzato, producendo **evidenza firmata** owner-only. Lo script applica esattamente i flag che `require_scanner_isolation()` verifica (`--read-only`, `--cap-drop ALL`, `--security-opt no-new-privileges`, `--tmpfs`, utente non-root) e non contiene segreti: la chiave HMAC di engagement arriva da `OLYMPUS_POLICY_LAB_KEY`, la chiave Ed25519 dell'evidenza è generata al volo. Guardia anti-regressione in `tests/unit/test_l3_lab.py` (sintassi + presenza di ogni flag d'isolamento + scope/lab-policy/evidenza + assenza di chiavi committate). **Dimostrato end-to-end su lab Docker ARM (2026-11-21):** il container indurito **passa** `require_scanner_isolation()` e **tutti e tre i mandatory** girano live contro un bersaglio autorizzato su rete privata — `nmap` (`state=live`, porta 80/nginx), `httpx` (3 finding: 200 / nginx 1.31.9 / tecnologia), `nuclei` (15 finding: WAF, Nginx default page, versione, header di sicurezza mancanti) — ciascuno con `real_execution=true` ed **evidenza firmata Ed25519 owner-only** (`{nmap,httpx,nuclei}-evidence.json` + `.sig`). I tre risultati sono poi aggregati in un **report Vulcan consolidato** (ciclo completo scan → evidenza firmata → report). **Runner engagement-signed riproducibile (2026-11-22).** `labs/l3/run_engagement.sh` esegue `nmap` **live** nel container indurito autorizzato da un **manifest di engagement firmato** (chiave Ed25519 dell'approver) invece che da una lab-policy usa-e-getta, e **firma l'evidenza** — la provenance *manifest-bound* che la promozione formale richiede. Chiave approver e chiave evidenza generate a run time (mai committate; si committano solo l'evidenza firmata e la chiave pubblica). Catena firma→autorizzazione validata offline (`authorize_and_save_manifest`), guardia `tests/unit/test_l3_engagement_lab.py`. (httpx/nuclei scansionano URL, non coperti dallo scope host del manifest: restano sulla via lab-policy già dimostrata.) **Promozione L3 formale di `nmap` committata (2026-11-22).** Il runner è stato eseguito su un bersaglio autorizzato (lab Docker ARM, `172.18.0.2`): scansione `nmap` reale (`state=live`, exit 0, porta 80/nginx), autorizzata dal manifest di engagement firmato (`lab_policy_sha256 = null`), con **evidenza firmata Ed25519 pin-verificabile** committata e verificata (`verify_signed` → firma valida, chiave combaciante): [`docs/verify/2026-11-22-nmap-l3-engagement.md`](verify/2026-11-22-nmap-l3-engagement.md) + artefatti (`nmap-engagement-evidence.json` + `.sig` + `evidence_pub.pem`). Dichiarazione L3 per-engine aggiornata in `docs/engines/INVENTORY.md`. Tre bug di portabilità del runner trovati e corretti eseguendolo su una VM pulita (generazione manifest dentro l'immagine scanner con `--entrypoint python3`; `--scope` versionato richiesto da `themis run`; evidenza resa leggibile/pin-verificabile e exit code *findings* tollerato così il read-back e il banner non vengono saltati). **Resta:** promozione L3 committata anche per `httpx`/`nuclei` (scansionano URL; via lab-policy).
     - **2026-11-27 — Gate immagine / image gate.** Il Dockerfile esegue il doctor rigoroso come utente runtime, senza rete. La CI lo ripete dopo lo smoke sulla stessa immagine. The build and post-smoke checks both fail on a nonzero strict diagnostic result. La verifica su immagine e i criteri negativi restano da attestare.
     - **2026-11-28 — Diagnostica immagine / image diagnostics.** Sul commit `5b7d4fe` la [build scanner](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/runs/46127751689) ha superato build rigorosa, smoke e rifiuti per binario mancante e commit di engine/template alterati. Strict diagnostics also check the declared full-dataset memory minimum. The ordinary diagnostic retains its advisory for smaller datasets. La verifica L3 richiede evidenze committate per ciascuno dei tre mandatory.
+    - **2026-11-28 — Coerenza engine distribuiti ↔ inventario (direzione inversa).** Chiuso il criterio «corrispondenza tra engine distribuiti e inventario (`in_scanner_image`)» della lista *Da fare*. Il guard in avanti (`tests/unit/test_engine_dockerfile_pins.py::test_dockerfile_installs_the_manifest_pin`) provava solo che ogni pin governato raggiunge `docker/Dockerfile.scanners`; la direzione inversa era esplicitamente rinviata nel docstring. Ora `olympus.engines.inventory.scanner_image_drift` risolve ogni token di installazione del Dockerfile (`git_pin`/`go install`/`pip_engine`/`gem install`) contro i manifest engine (`in_scanner_image=true`), i manifest dati e i `runtime_packages` dichiarati, e restituisce `(ungoverned, shipped_missing)`: un engine cotto nell'immagine senza manifest, o un flag di catalogo divergente da ciò che l'immagine installa, falliscono ora un controllo offline deterministico in **entrambe** le direzioni. Verificato pulito sul Dockerfile reale (0 install non governati, 16 engine distribuiti tutti presenti) e con due test negativi (install forgiato senza manifest → segnalato; engine distribuito rimosso dal Dockerfile → segnalato) in `test_engine_dockerfile_pins.py`. Resta della lista *Da fare*: prerequisiti runtime oltre `which` (`XML::Writer`/HOME/permessi), compatibilità ambiente (OS/arch/runtime), capacità sandbox (`TOOLS-4.3`), e i tre livelli L1/L2/L3 per-engine.
     - *Dipende da:* `TOOLS-4.1` (controlli condivisi), `TOOLS-4.3`, `PURPLE-2`/`QA-3` (bersaglio L3).
     - *Accettazione:* `doctor --strict` fallisce con exit 8 su immagini a cui manca o è alterato un engine (test negativi: binario rimosso, commit diverso, `ps` assente, template al commit sbagliato, limite memoria insufficiente); JSON validato da schema; build dell'immagine fallisce se `doctor --strict` fallisce; L1/L2 verdi per tutti gli engine distribuiti in CI; L3 eseguito e documentato (evidenza committata) almeno per i 3 mandatory.
 <a id="tools-4.3"></a>
@@ -1268,3 +1269,70 @@ roadmap è il riferimento unico; va aggiornata a ogni intervento completato.*
 
 
 Verifica TOOLS-4.1 del 2026-11-25: [prova container senza nmap, exit 8](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/runs/45702883200).
+
+<a id="j-osint-arsenal"></a>
+
+## J — Integrazione selettiva dell'arsenale OSINT
+
+Dettaglio tecnico del **Ciclo J** della [roadmap](ROADMAP.md#ciclo-j--integrazione-selettiva-dellarsenale-osint).
+Fonte della gap analysis (29 novembre 2026): inventario pubblico di
+[`rawfilejson/awesome-osint-arsenal`](https://github.com/rawfilejson/awesome-osint-arsenal) (v2.1, ~753
+tool in 50 sezioni), letto per intero e **non verificato tool-per-tool**: è una mappa di categorie, non un
+elenco di dipendenze da adottare. Il confronto è con la superficie già matura di Olympus (Argus OSINT,
+Metis CTI, Apollo detection, Artemis web recon, Hermes secret scanning, Themis engine di scansione).
+
+### Principio di adozione
+
+Una capability entra solo se: (1) colma un gap reale non già coperto; (2) è **passiva o offline-first**;
+(3) è **gated da scope/autorizzazione** e opera su dati propri o autorizzati; (4) distingue osservato da
+ipotesi senza promuovere; (5) è esposta **sia da CLI sia da Web UI** sullo stesso backend e con gli stessi
+controlli. I nomi seguono lo schema Olympus (sottocomando del modulo). Ogni voce riusa i primitivi
+esistenti (porte iniettabili dell'enrichment, grafo di investigazione, parser d'output, escaper Markdown)
+invece di creare motori paralleli.
+
+### Già coperto da Olympus (nessuna nuova voce)
+
+- Username/handle enumeration (§1) → Argus `accounts` (registry dichiarativo); ampliato, non ricreato, da `OSINT-4`.
+- Email/phone/IP/DNS/WHOIS/Certificate-Transparency OSINT (§2/§3/§4) → Argus `email`/`phone`/`ip`/`dns`/`whois`/`scan` (CT subdomain discovery).
+- Web app scanning/recon (§14/§16) → Themis (nikto, wpscan, whatweb, httpx, katana, nuclei…) e Artemis.
+- Phishing autorizzato (§15) → Proteus. Credential auditing (§11/§33) → Nemesis (offline, per design).
+- CTI/threat-intel platform (§44) → Metis (MISP, OpenCTI, TAXII 2.1, STIX). Detection su eventi Windows/Sysmon (§43) → Apollo.
+- Grafo/pivoting stile Maltego/SpiderFoot/Recon-ng (§32) → Argus `investigate`/`correlate`.
+
+### Red Team offensivo: adottato con gating, non scartato
+
+Olympus è una piattaforma **Red + Blue + Purple** e `AGENTS.md` (§Governance) dichiara che «non esistono
+vincoli autoimposti che vietino nuovi moduli, riscritture, sostituzioni di stack o capacità». Gli strumenti
+offensivi dell'arsenale (C2, AD attack, cracking online, exploitation web, wireless/mobile) esistono in
+numerosi progetti pubblici e **entrano** in roadmap (`REDK-1…5`), integrati nel telaio di autorizzazione già
+operativo per `themis run`: **manifest d'ingaggio firmato Ed25519 + scope registrato + `--i-am-authorized` +
+laboratorio isolato/autorizzato su bersagli propri o sintetici + evidenza firmata + audit**, fail-closed
+senza autorizzazione, con il **disclaimer d'uso** della roadmap. Olympus li orchestra, non reinventa le
+tecniche. Decisione del team (Technical Lead + Offensive Security + Security Architect + GRC).
+
+### Escluso (limiti netti, non riconducibili al Red Team autorizzato)
+
+- **Denial-of-Service** (es. GoldenEye, §16) — il DoS è escluso: non è validazione di sicurezza ma degrado di disponibilità.
+- **Riconoscimento facciale e people/person-search** (PimEyes, Pipl, Spokeo, FaceCheck, ThatsThem, bot di lookup; §7/§49) — doxxing e trattamento di dati personali di terzi; non è Red Team contro sistemi autorizzati.
+- **Tracciamento di persone** (Grabify, IPLogger, Seeker GPS; §26/§49) e **dork per webcam/telecamere** (§23) — sorveglianza di individui e accesso illecito a dispositivi di terzi.
+- **Dark web / Tor crawling** (§12) — rinviato per rischio operativo/legale; rivalutabile come sorgente CTI gated (Metis) se emerge un requisito.
+- **Fonti country-specific** (sezione Georgia §50), **bot Telegram** (§27), **estensioni browser** (§37), **hardware** (§34), **sistemi operativi** (§35), **materiale formativo/CTF/bug bounty** (§38/§46/§47/§48) — non sono capability di piattaforma.
+
+### Note per-voce
+
+- **OSINT-1 Argus `metadata`** (§6/§22 ExifTool/Metagoofil/Get-Metadata): parser offline di metadati immagine/documento. Difensivo: misura cosa l'org **pubblica** (autore, software, GPS, utenze). Redazione dei valori sensibili nei log come per gli altri output Argus.
+- **OSINT-2 Argus `archive`** (waybackurls/gau, §49): URL storici dal CDX del Wayback. Passivo: nessun crawl del bersaglio; porta HTTP iniettabile, test con risposte registrate.
+- **OSINT-3 Argus `breach`** (§9 HIBP/h8mail): esposizione da breach per dominio/email, **solo conteggi/sorgenti**, mai dump di password; complementa l'esposizione telefonica già presente (Hudson Rock). Osservato vs ipotesi esplicito.
+- **OSINT-4** (§1 WhatsMyName, §8/§32 export Maltego): registry account dati-driven rivedibile + export del grafo (GraphML/Maltego CSV) scaricabile da Web e CLI.
+- **OSINT-5 Argus `asn`** (§4 bgp.he.net): ASN→prefissi via RDAP/BGP per dimensionare la superficie autorizzata; entità `asn` già nel grafo, manca il comando.
+- **INTEL-1** (§4/§44/§49 GreyNoise/AbuseIPDB/abuse.ch/ThreatFox/URLhaus): reputazione IP in Argus + feed in Metis, con provenienza e limiti espliciti; porte iniettabili, zero dipendenza da server reali in CI.
+- **INTEL-2 Metis `screen`** (§20 OpenSanctions): screening sanzioni per due-diligence dell'ingaggio (GRC); dataset offline o API con porta iniettabile.
+- **DET-1 Apollo Sigma** (§43 Sigma/sigma-cli): ingestione di regole Sigma nella valutazione SIEM-lite di Apollo; sottoinsieme supportato dichiarato, fail-closed sulle regole non supportate, crescita della matrice ATT&CK.
+- **DEF-1 honeytoken** (§26 Canary Tokens, variante difensiva): generazione/tracciamento di honeytoken per rilevare accessi non autorizzati durante un ingaggio; innesco correlato in Apollo/Minerva. Non è tracciamento di persone.
+- **EXPO-1 Hermes esposizione pubblica** (§49 git-hound/GrayhatWarfare/trufflehog): scoperta di segreti/asset pubblici di un'org **autorizzata**; redazione dei segreti trovati, correlazione con i finding Hermes.
+- **ART-1 Artemis `snapshot`** (§41/§49 EyeWitness/gowitness/Aquatone): screenshot dei servizi web in scope col Chromium headless preinstallato (`--no-sandbox`), galleria nella Web UI.
+- **REDK-1 Adversary emulation & C2** (§42/§43 CALDERA/Atomic Red Team/Sliver/Mythic): emulazione avversaria guidata dal workflow Purple di Athena in lab autorizzato; esegue TTP mappati ad ATT&CK e chiude il quarto anello di `VAL-3`/`PURPLE-1` (attacco→telemetria→regola→esito). Riusa il runner lab-only isolato e l'evidenza firmata di `TOOLS-4.2`/`TOOLS-4.5`. È il veicolo Purple, non un C2 malevolo generico: scope-bound, fail-closed, auditato.
+- **REDK-2 Helios AD attack-path** (§42 BloodHound/SharpHound/Impacket/NetExec): enumerazione e grafo dei percorsi d'attacco su AD **autorizzata** in lab isolato; priorità di remediation. Raccolta via porta iniettabile, grafo riusabile da Argus/Vulcan. Testabile offline su dataset AD sintetico.
+- **REDK-3 Nemesis online** (§11 Hydra/Medusa): modalità online autorizzata di test credenziali che estende l'auditor offline esistente; rate-limited, lockout-safe, solo su servizi in scope, nessun traffico senza manifest/scope. I tetti sono quelli di `SEC-1` (execution policy).
+- **REDK-4 Themis engine offensivi web** (§42 Ghauri/SSRFmap/CRLFuzz/kiterunner): estensione del catalogo engine governato (`TOOLS-4`); `dalfox`/`xsstrike`/`nosqlmap`/`commix` sono **già** catalogati. Ogni engine aggiunto porta `engine.toml` pinnato, adapter, grammatica d'output (`TOOLS-4.4`) e preflight (`TOOLS-4.1`); i percorsi live restano gated.
+- **REDK-5 Helios wireless/mobile** (§17/§18 Aircrack-ng/Bettercap/Frida/MobSF): criterio d'ingresso **misurato** (richiede hardware/lab fisico). Decisione documentata (adozione o rinvio); se adottata, adapter gated con evidenza e audit. Bassa confidenza finché il lab fisico non è disponibile.
