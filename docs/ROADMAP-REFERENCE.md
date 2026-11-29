@@ -1299,13 +1299,23 @@ invece di creare motori paralleli.
 - CTI/threat-intel platform (§44) → Metis (MISP, OpenCTI, TAXII 2.1, STIX). Detection su eventi Windows/Sysmon (§43) → Apollo.
 - Grafo/pivoting stile Maltego/SpiderFoot/Recon-ng (§32) → Argus `investigate`/`correlate`.
 
-### Scartato per mandato (motivazione)
+### Red Team offensivo: adottato con gating, non scartato
 
-- **Riconoscimento facciale e people/person-search** (PimEyes, Pipl, Spokeo, FaceCheck, ThatsThem, bot di lookup; §7/§49) — doxxing e trattamento di dati personali di terzi non autorizzati; viola i vincoli di privacy di AGENTS.md.
-- **Tracciamento di persone** (Grabify, IPLogger, Seeker GPS; §26/§49) e **dork per webcam/telecamere** (§23) — sorveglianza e accesso illecito.
-- **Post-exploitation e capacità pericolose** (C2 Sliver/Havoc/Mythic/Cobalt Strike, BloodHound/Impacket/AD, Mimikatz, RAT, attacchi Wi-Fi/mobile; §17/§18/§42) — fuori dal modello scan-autorizzato e dalla regola «evita esposizioni involontarie di capacità pericolose».
-- **Cracking live** (Hashcat/Hydra/Medusa; §11) — Nemesis resta auditor offline.
-- **Dark web / Tor crawling** (§12) — rischio operativo e legale.
+Olympus è una piattaforma **Red + Blue + Purple** e `AGENTS.md` (§Governance) dichiara che «non esistono
+vincoli autoimposti che vietino nuovi moduli, riscritture, sostituzioni di stack o capacità». Gli strumenti
+offensivi dell'arsenale (C2, AD attack, cracking online, exploitation web, wireless/mobile) esistono in
+numerosi progetti pubblici e **entrano** in roadmap (`REDK-1…5`), integrati nel telaio di autorizzazione già
+operativo per `themis run`: **manifest d'ingaggio firmato Ed25519 + scope registrato + `--i-am-authorized` +
+laboratorio isolato/autorizzato su bersagli propri o sintetici + evidenza firmata + audit**, fail-closed
+senza autorizzazione, con il **disclaimer d'uso** della roadmap. Olympus li orchestra, non reinventa le
+tecniche. Decisione del team (Technical Lead + Offensive Security + Security Architect + GRC).
+
+### Escluso (limiti netti, non riconducibili al Red Team autorizzato)
+
+- **Denial-of-Service** (es. GoldenEye, §16) — il DoS è escluso: non è validazione di sicurezza ma degrado di disponibilità.
+- **Riconoscimento facciale e people/person-search** (PimEyes, Pipl, Spokeo, FaceCheck, ThatsThem, bot di lookup; §7/§49) — doxxing e trattamento di dati personali di terzi; non è Red Team contro sistemi autorizzati.
+- **Tracciamento di persone** (Grabify, IPLogger, Seeker GPS; §26/§49) e **dork per webcam/telecamere** (§23) — sorveglianza di individui e accesso illecito a dispositivi di terzi.
+- **Dark web / Tor crawling** (§12) — rinviato per rischio operativo/legale; rivalutabile come sorgente CTI gated (Metis) se emerge un requisito.
 - **Fonti country-specific** (sezione Georgia §50), **bot Telegram** (§27), **estensioni browser** (§37), **hardware** (§34), **sistemi operativi** (§35), **materiale formativo/CTF/bug bounty** (§38/§46/§47/§48) — non sono capability di piattaforma.
 
 ### Note per-voce
@@ -1321,3 +1331,8 @@ invece di creare motori paralleli.
 - **DEF-1 honeytoken** (§26 Canary Tokens, variante difensiva): generazione/tracciamento di honeytoken per rilevare accessi non autorizzati durante un ingaggio; innesco correlato in Apollo/Minerva. Non è tracciamento di persone.
 - **EXPO-1 Hermes esposizione pubblica** (§49 git-hound/GrayhatWarfare/trufflehog): scoperta di segreti/asset pubblici di un'org **autorizzata**; redazione dei segreti trovati, correlazione con i finding Hermes.
 - **ART-1 Artemis `snapshot`** (§41/§49 EyeWitness/gowitness/Aquatone): screenshot dei servizi web in scope col Chromium headless preinstallato (`--no-sandbox`), galleria nella Web UI.
+- **REDK-1 Adversary emulation & C2** (§42/§43 CALDERA/Atomic Red Team/Sliver/Mythic): emulazione avversaria guidata dal workflow Purple di Athena in lab autorizzato; esegue TTP mappati ad ATT&CK e chiude il quarto anello di `VAL-3`/`PURPLE-1` (attacco→telemetria→regola→esito). Riusa il runner lab-only isolato e l'evidenza firmata di `TOOLS-4.2`/`TOOLS-4.5`. È il veicolo Purple, non un C2 malevolo generico: scope-bound, fail-closed, auditato.
+- **REDK-2 Helios AD attack-path** (§42 BloodHound/SharpHound/Impacket/NetExec): enumerazione e grafo dei percorsi d'attacco su AD **autorizzata** in lab isolato; priorità di remediation. Raccolta via porta iniettabile, grafo riusabile da Argus/Vulcan. Testabile offline su dataset AD sintetico.
+- **REDK-3 Nemesis online** (§11 Hydra/Medusa): modalità online autorizzata di test credenziali che estende l'auditor offline esistente; rate-limited, lockout-safe, solo su servizi in scope, nessun traffico senza manifest/scope. I tetti sono quelli di `SEC-1` (execution policy).
+- **REDK-4 Themis engine offensivi web** (§42 Ghauri/SSRFmap/CRLFuzz/kiterunner): estensione del catalogo engine governato (`TOOLS-4`); `dalfox`/`xsstrike`/`nosqlmap`/`commix` sono **già** catalogati. Ogni engine aggiunto porta `engine.toml` pinnato, adapter, grammatica d'output (`TOOLS-4.4`) e preflight (`TOOLS-4.1`); i percorsi live restano gated.
+- **REDK-5 Helios wireless/mobile** (§17/§18 Aircrack-ng/Bettercap/Frida/MobSF): criterio d'ingresso **misurato** (richiede hardware/lab fisico). Decisione documentata (adozione o rinvio); se adottata, adapter gated con evidenza e audit. Bassa confidenza finché il lab fisico non è disponibile.
