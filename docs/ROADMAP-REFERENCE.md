@@ -1310,13 +1310,20 @@ laboratorio isolato/autorizzato su bersagli propri o sintetici + evidenza firmat
 senza autorizzazione, con il **disclaimer d'uso** della roadmap. Olympus li orchestra, non reinventa le
 tecniche. Decisione del team (Technical Lead + Offensive Security + Security Architect + GRC).
 
-### Escluso (limiti netti, non riconducibili al Red Team autorizzato)
+### Nessuna esclusione a priori: liceità per autorizzazione e consenso
 
-- **Denial-of-Service** (es. GoldenEye, §16) — il DoS è escluso: non è validazione di sicurezza ma degrado di disponibilità.
-- **Riconoscimento facciale e people/person-search** (PimEyes, Pipl, Spokeo, FaceCheck, ThatsThem, bot di lookup; §7/§49) — doxxing e trattamento di dati personali di terzi; non è Red Team contro sistemi autorizzati.
-- **Tracciamento di persone** (Grabify, IPLogger, Seeker GPS; §26/§49) e **dork per webcam/telecamere** (§23) — sorveglianza di individui e accesso illecito a dispositivi di terzi.
-- **Dark web / Tor crawling** (§12) — rinviato per rischio operativo/legale; rivalutabile come sorgente CTI gated (Metis) se emerge un requisito.
-- **Fonti country-specific** (sezione Georgia §50), **bot Telegram** (§27), **estensioni browser** (§37), **hardware** (§34), **sistemi operativi** (§35), **materiale formativo/CTF/bug bounty** (§38/§46/§47/§48) — non sono capability di piattaforma.
+Sono strumenti dual-use; a renderli leciti è l'uso **autorizzato e consensuale**, non la loro assenza. Le
+categorie prima elencate come escluse entrano in roadmap con lo stesso gating e un **vincolo di liceità**
+esplicito:
+
+- **Resilienza/DoS autorizzato** (§16 GoldenEye) → `REDK-6`: test di disponibilità solo su bersagli propri/autorizzati, con tetti rigidi di durata/intensità (`SEC-1`) e kill-switch. Non un flooder generico.
+- **Tracking di persone in ingaggio** (§26 Grabify/IPLogger/Seeker) → `REDK-7`: link/beacon di telemetria **dentro un ingaggio di social-engineering autorizzato** (cliente consenziente), come la simulazione Proteus già esistente.
+- **OSINT su persone / people-search** e **reverse-image/face-match** (§7/§49 Pipl/Spokeo/ThatsThem/PimEyes) → `OSINT-6`: investigazione su un soggetto nominato con **base di liceità documentata obbligatoria** (consenso o autorità investigativa) registrata nel manifest; biometria/localizzazione = GDPR art. 9, gate aggiuntivo e minimizzazione.
+- **Dispositivi/telecamere esposti** (§23 webcam dork) → `OSINT-7`: scoperta passiva dei **soli asset dell'org in scope**, mai accesso ai flussi né dispositivi di terzi.
+
+**Rinviato (non escluso), rivalutabile con requisito:** dark web / Tor crawling (§12) come sorgente CTI gated (Metis). **Fuori perimetro perché non capability di piattaforma:** fonti country-specific (Georgia §50), bot Telegram (§27), estensioni browser (§37), hardware (§34), sistemi operativi (§35), materiale formativo/CTF/bug bounty (§38/§46/§47/§48).
+
+**Responsabilità e tutela.** Olympus **registra e fa rispettare** autorizzazione, scope e base di liceità (manifest firmato + audit) ma non li sostituisce: l'uso lecito dei dati personali e dei test di disponibilità resta dell'operatore autorizzato. Questo è esattamente il modello «si usa con consenso specifico» richiesto dalla proprietaria del repository.
 
 ### Note per-voce
 
@@ -1336,3 +1343,7 @@ tecniche. Decisione del team (Technical Lead + Offensive Security + Security Arc
 - **REDK-3 Nemesis online** (§11 Hydra/Medusa): modalità online autorizzata di test credenziali che estende l'auditor offline esistente; rate-limited, lockout-safe, solo su servizi in scope, nessun traffico senza manifest/scope. I tetti sono quelli di `SEC-1` (execution policy).
 - **REDK-4 Themis engine offensivi web** (§42 Ghauri/SSRFmap/CRLFuzz/kiterunner): estensione del catalogo engine governato (`TOOLS-4`); `dalfox`/`xsstrike`/`nosqlmap`/`commix` sono **già** catalogati. Ogni engine aggiunto porta `engine.toml` pinnato, adapter, grammatica d'output (`TOOLS-4.4`) e preflight (`TOOLS-4.1`); i percorsi live restano gated.
 - **REDK-5 Helios wireless/mobile** (§17/§18 Aircrack-ng/Bettercap/Frida/MobSF): criterio d'ingresso **misurato** (richiede hardware/lab fisico). Decisione documentata (adozione o rinvio); se adottata, adapter gated con evidenza e audit. Bassa confidenza finché il lab fisico non è disponibile.
+- **REDK-6 Resilienza/DoS autorizzato** (§16 GoldenEye): test di disponibilità/stress solo su bersagli in scope propri/autorizzati, con tetti rigidi non alzabili (`SEC-1`), kill-switch e misura dell'impatto; fuori scope o senza manifest → nessun pacchetto. Rischio 5 (impatto su disponibilità): i tetti e il kill-switch sono il controllo primario.
+- **REDK-7 Proteus tracking di ingaggio** (§26 Grabify/IPLogger/canary): link/beacon di telemetria dentro un ingaggio di social-engineering autorizzato; la telemetria è coperta dalle regole d'ingaggio del cliente consenziente, come la simulazione Proteus. Redazione/retention (`DATA-3`), correlazione in Proteus/Minerva; nessun link senza ingaggio firmato. Complementare al honeytoken difensivo `DEF-1`.
+- **OSINT-6 Argus OSINT su persone** (§7/§49 Pipl/Spokeo/ThatsThem/PimEyes): aggregazione su soggetto nominato con **base di liceità documentata obbligatoria** nel manifest (consenso o autorità investigativa), altrimenti fail-closed; connettore reverse-image/face-match opzionale con gate aggiuntivo GDPR art. 9, minimizzazione e retention. Priorità P4, confidenza bassa: alto onere legale, non tecnico.
+- **OSINT-7 Argus dispositivi/telecamere esposti** (§23): scoperta passiva dei soli asset esposti dell'org **in scope** (query Shodan/Censys/dork), mai accesso ai flussi né a dispositivi di terzi; vincolata allo scope via porta iniettabile, rifiuto fuori scope testato.
