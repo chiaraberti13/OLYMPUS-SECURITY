@@ -468,12 +468,15 @@ registrato + `--i-am-authorized` + esecuzione in laboratorio isolato/autorizzato
 sintetici + evidenza firmata + audit**, ed è **fail-closed senza autorizzazione** (nessun avvio, nessun
 traffico). Il disclaimer non sostituisce l'autorizzazione né giustifica funzionalità incomplete.
 
-**Escluso (limiti netti, non riconducibili al Red Team autorizzato):** (a) **Denial-of-Service** (es.
-GoldenEye) — il DoS resta fuori; (b) **sorveglianza e profilazione di persone fisiche** non bersaglio di un
-ingaggio tecnico: riconoscimento facciale (PimEyes…), people-search/doxxing (Pipl, Spokeo…), link di
-tracciamento IP/GPS (Grabify, Seeker), dork per webcam — non sono Red Team contro sistemi autorizzati ma
-intrusioni nella privacy di individui. Tutto il resto dell'offensive tooling **entra** in roadmap con il
-gating sopra. Il razionale esteso è nel [riferimento tecnico](ROADMAP-REFERENCE.md#j-osint-arsenal).
+**Nessuna categoria è esclusa a priori.** Sono strumenti dual-use: ciò che li rende leciti è l'uso
+**autorizzato e consensuale**, non la loro assenza. Tutte le capacità dell'arsenale — comprese resilienza
+DoS, tracking di ingaggio, OSINT su persone e scoperta di dispositivi esposti — **entrano** in roadmap con
+il gating sopra e il disclaimer. **Vincolo di liceità (non un'esclusione):** le capacità che toccano dati
+personali o la disponibilità di un servizio richiedono, oltre allo scope tecnico, una **base di liceità
+documentata** (consenso dell'interessato o autorità investigativa/contrattuale legittima); i dati biometrici
+e di localizzazione sono categoria particolare (GDPR art. 9) e l'uso resta responsabilità dell'operatore
+autorizzato. Olympus **registra e fa rispettare** questo requisito (manifest + audit); non lo sostituisce.
+Il razionale esteso è nel [riferimento tecnico](ROADMAP-REFERENCE.md#j-osint-arsenal).
 
 ### Valutazione delle proposte accettate
 
@@ -495,6 +498,10 @@ gating sopra. Il razionale esteso è nel [riferimento tecnico](ROADMAP-REFERENCE
 | REDK-3 Nemesis online credential testing | 4 | 3 | 4 | M | media | Password auditing attivo autorizzato |
 | REDK-4 Themis engine offensivi web | 4 | 3 | 3 | M | alta | Copertura exploitation web governata |
 | REDK-5 Helios wireless/mobile offensivo | 3 | 3 | 4 | L | bassa | Perimetro wireless/mobile in lab |
+| REDK-6 Helios/Themis resilienza (DoS autorizzato) | 3 | 3 | 5 | L | bassa | Test di disponibilità autorizzato |
+| REDK-7 Proteus tracking di ingaggio | 3 | 2 | 4 | M | media | Telemetria social-engineering consentita |
+| OSINT-6 Argus OSINT su persone / people-search | 4 | 3 | 5 | L | bassa | Investigazione con base di liceità |
+| OSINT-7 Argus dispositivi/telecamere esposti | 3 | 3 | 4 | M | media | Attack-surface in scope autorizzato |
 
 ### Attività
 
@@ -517,10 +524,14 @@ gating sopra. Il razionale esteso è nel [riferimento tecnico](ROADMAP-REFERENCE
 - [ ] **REDK-3** — TODO · P2 · dip. `SEC-1` (tetti), scope Nemesis. **Online credential testing**: estendere Nemesis (oggi auditor offline) con una **modalità online autorizzata** di test credenziali (stile Hydra/Medusa) — rate-limited, scope-gated, solo su servizi in scope dichiarati, con lockout-safe e stop su primo successo opzionale. *Chiusura:* esecuzione gated e rate-limited via porta iniettabile, nessun traffico senza manifest/scope, stati canonici ed evidenza, CLI+Web; test con servizio loopback. (§11 Hydra/Medusa)
 - [ ] **REDK-4** — TODO · P2 · scope Themis (governance engine `TOOLS-4`). **Engine offensivi web mancanti**: portare nel catalogo engine governato gli strumenti di exploitation web dell'arsenale non ancora presenti (es. Ghauri, SSRFmap, CRLFuzz, kiterunner; `dalfox`/`xsstrike`/`nosqlmap`/`commix` **già** catalogati), ciascuno con `engine.toml` pinnato, adapter, grammatica d'output (`TOOLS-4.4`) e preflight (`TOOLS-4.1`). *Chiusura:* manifest + adapter + contract test + classificazione d'output per ogni engine aggiunto, pagina/azione Web e CLI, gating d'autorizzazione dei percorsi live. (§42 web/API exploitation)
 - [ ] **REDK-5** — TODO · P3 · scope Helios. **Wireless/mobile offensivo (lab)**: valutare, con criterio d'ingresso misurato, capability wireless/mobile (stile Aircrack-ng/Bettercap per il wireless; Frida/MobSF per l'analisi mobile) in laboratorio fisico/isolato autorizzato. *Chiusura:* decisione documentata (adozione o rinvio) con prerequisiti hardware/lab, e — se adottata — adapter gated con evidenza e audit, CLI+Web. (§17/§18)
+- [ ] **REDK-6** — TODO · P3 · dip. `SEC-1` (tetti), scope Helios/Themis. **Resilienza/DoS autorizzato**: test di **disponibilità e resilienza** (flood/stress controllato stile GoldenEye) **solo** su bersagli in scope dichiarati come propri/autorizzati, con **tetti rigidi di durata e intensità** non alzabili (execution policy `SEC-1`), kill-switch e misurazione dell'impatto. Non è un flooder generico: fuori scope o senza manifest → nessun pacchetto. *Chiusura:* esecuzione gated e rate/time-capped via porta iniettabile, metriche di resilienza ed evidenza, CLI+Web, audit; test con servizio loopback e verifica del rifiuto fuori scope. (§16 GoldenEye)
+- [ ] **REDK-7** — TODO · P3 · dip. `PROTEUS`, scope Proteus. **Tracking di ingaggio**: link/beacon di telemetria (stile Grabify/IPLogger/canary) **dentro un ingaggio di social-engineering autorizzato** (cliente consenziente, come la simulazione Proteus già esistente) — chi clicca è coperto dalle regole d'ingaggio. *Chiusura:* generazione dei link legata al manifest d'ingaggio firmato, raccolta della telemetria con redazione e retention (`DATA-3`), correlazione in Proteus/Minerva, CLI+Web; nessun link senza ingaggio. (§26 — variante di ingaggio, complementare al honeytoken difensivo `DEF-1`)
+- [ ] **OSINT-6** — TODO · P4 · scope Argus. **OSINT su persone / people-search**: aggregazione OSINT su un **soggetto nominato** dell'investigazione (stile ThatsThem/Pipl; connettore opzionale di reverse-image/face-match stile PimEyes) con **base di liceità documentata obbligatoria** (consenso o autorità investigativa) registrata nel manifest. Dati biometrici/di localizzazione = categoria particolare (GDPR art. 9): gate aggiuntivo e minimizzazione. *Chiusura:* esecuzione subordinata alla base di liceità nel manifest (altrimenti fail-closed), minimizzazione e retention (`DATA-3`), provenienza e limiti espliciti, CLI+Web, audit; test con sorgenti doppio offline e verifica del rifiuto senza base di liceità. (§7/§49)
+- [ ] **OSINT-7** — TODO · P3 · scope Argus (scope-gated). **Dispositivi/telecamere esposti**: scoperta passiva di dispositivi/telecamere/IoT **esposti dell'organizzazione in scope** (query stile Shodan/Censys, dork), come riduzione della superficie d'attacco — mai accesso ai flussi, mai dispositivi di terzi fuori scope. *Chiusura:* query vincolate allo scope via porta iniettabile, nessun accesso al contenuto del dispositivo, exit code canonici, CLI+Web; test offline con risposte registrate e rifiuto fuori scope. (§23)
 
-**Completato quando:** Ogni voce accettata raggiunge la Definition of Done (criteri funzionali, test
-mirati, documentazione IT/EN, parità CLI/Web, scope-gating) e ogni voce scartata resta documentata con
-la motivazione; nessuna capacità intrusiva o fuori mandato è introdotta.
+**Completato quando:** Ogni voce raggiunge la Definition of Done (criteri funzionali, test mirati,
+documentazione IT/EN, parità CLI/Web, scope-gating) e ogni capacità attiva o che tocca dati personali
+applica il gating di autorizzazione e la base di liceità, fail-closed senza di essi, con disclaimer e audit.
 
 
 ---
@@ -551,8 +562,8 @@ Conteggio dei task padre dalle checkbox correnti, aggiornato il 29 novembre 2026
 | Ciclo G — Quality Assurance e validazione in laboratorio | 2 | 2 | 0 | 4 |
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
-| Ciclo J — Integrazione selettiva dell'arsenale OSINT e Red Team | 0 | 0 | 16 | 16 |
-| **Totale** | 39 | 29 | 27 | 95 |
+| Ciclo J — Integrazione dell'arsenale OSINT e Red Team | 0 | 0 | 20 | 20 |
+| **Totale** | 39 | 29 | 31 | 99 |
 
 ---
 
