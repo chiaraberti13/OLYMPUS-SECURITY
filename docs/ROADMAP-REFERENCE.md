@@ -1269,3 +1269,55 @@ roadmap è il riferimento unico; va aggiornata a ogni intervento completato.*
 
 
 Verifica TOOLS-4.1 del 2026-11-25: [prova container senza nmap, exit 8](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/runs/45702883200).
+
+<a id="j-osint-arsenal"></a>
+
+## J — Integrazione selettiva dell'arsenale OSINT
+
+Dettaglio tecnico del **Ciclo J** della [roadmap](ROADMAP.md#ciclo-j--integrazione-selettiva-dellarsenale-osint).
+Fonte della gap analysis (29 novembre 2026): inventario pubblico di
+[`rawfilejson/awesome-osint-arsenal`](https://github.com/rawfilejson/awesome-osint-arsenal) (v2.1, ~753
+tool in 50 sezioni), letto per intero e **non verificato tool-per-tool**: è una mappa di categorie, non un
+elenco di dipendenze da adottare. Il confronto è con la superficie già matura di Olympus (Argus OSINT,
+Metis CTI, Apollo detection, Artemis web recon, Hermes secret scanning, Themis engine di scansione).
+
+### Principio di adozione
+
+Una capability entra solo se: (1) colma un gap reale non già coperto; (2) è **passiva o offline-first**;
+(3) è **gated da scope/autorizzazione** e opera su dati propri o autorizzati; (4) distingue osservato da
+ipotesi senza promuovere; (5) è esposta **sia da CLI sia da Web UI** sullo stesso backend e con gli stessi
+controlli. I nomi seguono lo schema Olympus (sottocomando del modulo). Ogni voce riusa i primitivi
+esistenti (porte iniettabili dell'enrichment, grafo di investigazione, parser d'output, escaper Markdown)
+invece di creare motori paralleli.
+
+### Già coperto da Olympus (nessuna nuova voce)
+
+- Username/handle enumeration (§1) → Argus `accounts` (registry dichiarativo); ampliato, non ricreato, da `OSINT-4`.
+- Email/phone/IP/DNS/WHOIS/Certificate-Transparency OSINT (§2/§3/§4) → Argus `email`/`phone`/`ip`/`dns`/`whois`/`scan` (CT subdomain discovery).
+- Web app scanning/recon (§14/§16) → Themis (nikto, wpscan, whatweb, httpx, katana, nuclei…) e Artemis.
+- Phishing autorizzato (§15) → Proteus. Credential auditing (§11/§33) → Nemesis (offline, per design).
+- CTI/threat-intel platform (§44) → Metis (MISP, OpenCTI, TAXII 2.1, STIX). Detection su eventi Windows/Sysmon (§43) → Apollo.
+- Grafo/pivoting stile Maltego/SpiderFoot/Recon-ng (§32) → Argus `investigate`/`correlate`.
+
+### Scartato per mandato (motivazione)
+
+- **Riconoscimento facciale e people/person-search** (PimEyes, Pipl, Spokeo, FaceCheck, ThatsThem, bot di lookup; §7/§49) — doxxing e trattamento di dati personali di terzi non autorizzati; viola i vincoli di privacy di AGENTS.md.
+- **Tracciamento di persone** (Grabify, IPLogger, Seeker GPS; §26/§49) e **dork per webcam/telecamere** (§23) — sorveglianza e accesso illecito.
+- **Post-exploitation e capacità pericolose** (C2 Sliver/Havoc/Mythic/Cobalt Strike, BloodHound/Impacket/AD, Mimikatz, RAT, attacchi Wi-Fi/mobile; §17/§18/§42) — fuori dal modello scan-autorizzato e dalla regola «evita esposizioni involontarie di capacità pericolose».
+- **Cracking live** (Hashcat/Hydra/Medusa; §11) — Nemesis resta auditor offline.
+- **Dark web / Tor crawling** (§12) — rischio operativo e legale.
+- **Fonti country-specific** (sezione Georgia §50), **bot Telegram** (§27), **estensioni browser** (§37), **hardware** (§34), **sistemi operativi** (§35), **materiale formativo/CTF/bug bounty** (§38/§46/§47/§48) — non sono capability di piattaforma.
+
+### Note per-voce
+
+- **OSINT-1 Argus `metadata`** (§6/§22 ExifTool/Metagoofil/Get-Metadata): parser offline di metadati immagine/documento. Difensivo: misura cosa l'org **pubblica** (autore, software, GPS, utenze). Redazione dei valori sensibili nei log come per gli altri output Argus.
+- **OSINT-2 Argus `archive`** (waybackurls/gau, §49): URL storici dal CDX del Wayback. Passivo: nessun crawl del bersaglio; porta HTTP iniettabile, test con risposte registrate.
+- **OSINT-3 Argus `breach`** (§9 HIBP/h8mail): esposizione da breach per dominio/email, **solo conteggi/sorgenti**, mai dump di password; complementa l'esposizione telefonica già presente (Hudson Rock). Osservato vs ipotesi esplicito.
+- **OSINT-4** (§1 WhatsMyName, §8/§32 export Maltego): registry account dati-driven rivedibile + export del grafo (GraphML/Maltego CSV) scaricabile da Web e CLI.
+- **OSINT-5 Argus `asn`** (§4 bgp.he.net): ASN→prefissi via RDAP/BGP per dimensionare la superficie autorizzata; entità `asn` già nel grafo, manca il comando.
+- **INTEL-1** (§4/§44/§49 GreyNoise/AbuseIPDB/abuse.ch/ThreatFox/URLhaus): reputazione IP in Argus + feed in Metis, con provenienza e limiti espliciti; porte iniettabili, zero dipendenza da server reali in CI.
+- **INTEL-2 Metis `screen`** (§20 OpenSanctions): screening sanzioni per due-diligence dell'ingaggio (GRC); dataset offline o API con porta iniettabile.
+- **DET-1 Apollo Sigma** (§43 Sigma/sigma-cli): ingestione di regole Sigma nella valutazione SIEM-lite di Apollo; sottoinsieme supportato dichiarato, fail-closed sulle regole non supportate, crescita della matrice ATT&CK.
+- **DEF-1 honeytoken** (§26 Canary Tokens, variante difensiva): generazione/tracciamento di honeytoken per rilevare accessi non autorizzati durante un ingaggio; innesco correlato in Apollo/Minerva. Non è tracciamento di persone.
+- **EXPO-1 Hermes esposizione pubblica** (§49 git-hound/GrayhatWarfare/trufflehog): scoperta di segreti/asset pubblici di un'org **autorizzata**; redazione dei segreti trovati, correlazione con i finding Hermes.
+- **ART-1 Artemis `snapshot`** (§41/§49 EyeWitness/gowitness/Aquatone): screenshot dei servizi web in scope col Chromium headless preinstallato (`--no-sandbox`), galleria nella Web UI.
