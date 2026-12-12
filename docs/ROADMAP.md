@@ -567,4 +567,16 @@ Conteggio dei task padre dalle checkbox correnti, aggiornato il 29 novembre 2026
 
 ---
 
+## Identità di ecosistema — anteprima statica (2026-12-12)
+
+Ciclo F (deployment, demo e documentazione) PARZIALE: la palette dell'anteprima statica (`scripts/build_preview.py`, `_STYLE`) è stata allineata ai token dello Studio Design System canonico, condiviso con gli altri repository dell'ecosistema, così che l'anteprima di Olympus legga come parte della stessa suite senza somigliare a un artefatto generico. Modifiche di sola presentazione, nessun cambio di contenuto, logica o dati:
+
+- Rail dell'header `#285784` → ciano accent `#22d3ee`; link in chiaro `#1d4ed8` → primario `#0e7490`.
+- Tema scuro: canvas `#0b0f19` → `#020617`; testo `#e5e7eb` → `#f1f5f9`; superfici/bordi tabella `#1f2937`/`#374151` → `#1e293b`; link `#93c5fd` → `#22d3ee`.
+- I riempimenti dei grafici di severità (`.sev-*`) restano invariati per leggibilità del dato.
+
+Pagine rigenerate con `PYTHONPATH=src python3 scripts/build_preview.py` (14 pagine) e `python3 scripts/build_docs_site.py` (87 pagine). Quest'ultimo era in deriva su `main`: la pagina `public/docs/DESIGN_SYSTEM.html` mancava e `COMPETENZE.html`/`index.html` erano obsolete (difetto preesistente, non introdotto da questa modifica). Verifiche: `tests/unit/test_themis_preview_cli.py` 8/8, `tests/unit/test_docs_site.py` 9/9 (sito ora in sincrono), screenshot Chromium chiaro/scuro di `public/index.html` confermano la palette ecosistema. Nessun gestore inline aggiunto; CSP invariata. Residuo: osservazione su deploy reale.
+
+---
+
 © Chiara Berti — 2026
