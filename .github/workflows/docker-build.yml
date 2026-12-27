@@ -101,7 +101,7 @@ jobs:
 
           report, raw_doctor = json.loads((Path(os.environ["RUNNER_TEMP"]) / "diagnostics.json").read_text())
           assert raw_doctor["schema_name"] == "olympus.engine-doctor"
-          assert raw_doctor["schema_version"] == "1.0.0"
+          assert raw_doctor["schema_version"] == "2.0.0"
           doctor = EngineDoctorReport.model_validate(raw_doctor)
           assert doctor.exit_code == 8 and "nmap" in doctor.blocking
           assert any(e.name == "nmap" and e.state == "missing" for e in doctor.engines)

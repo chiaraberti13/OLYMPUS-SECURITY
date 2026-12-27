@@ -76,7 +76,7 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 
 **Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 sono chiuse `ARCH-5`, `API-3`, `TOOLS-4.3` e `WEB-6`.
 
-**Prima attività da riprendere:** `TOOLS-4.2` e `TOOLS-4.6`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** evidenza L3 di `httpx` e `nuclei` (`TOOLS-4.2`), poi `ARCH-4`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -240,12 +240,12 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [ ] **TOOLS-3** — Promuovere adapter a *live-tested* in lab autorizzato (con evidenze committate) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 - [ ] **TOOLS-4** — Governance supply-chain degli engine esterni — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.1** — (P0) Preflight fail-closed condiviso (CLI, API, Web, worker, step Athena) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-  - [ ] **TOOLS-4.2** — (P1) Diagnostica rigorosa: `olympus engines doctor --strict` — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+  - [ ] **TOOLS-4.2** — (P1) Diagnostica rigorosa: `olympus engines doctor --strict` — **In corso**: dal 27 dicembre 2026 tre livelli separati per motore (presenza, avvio, scansione reale), moduli Perl e idoneità dell'host, contratto `olympus.engine-doctor` 2.0.0. Residuo: evidenza L3 committata per `httpx` e `nuclei` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.3** — (P1) Risorse, timeout e profili per engine — **FEATURE_DONE** il 27 dicembre 2026: profili fissi nel manifest (`nuclei quick`), durata massima per job, controllo di memoria libera (host e contenitore) e spazio temporaneo prima della scansione; stesso esito su CLI, API, Web e worker. Verifica differita: misure reali degli altri motori, con `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.4** — (P0) Gestione rigorosa degli output e stati canonici · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.5** — (P0) Evidenze firmate e coerenza tra percorsi di esecuzione · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-  - [ ] **TOOLS-4.6** — (P1) Supply chain e distribuzione — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-- [ ] **TOOLS-5** — Debito tecnico immagine scanner ed engine · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+  - [ ] **TOOLS-4.6** — (P1) Supply chain e distribuzione — **In corso**: dal 27 dicembre 2026 `engines check-updates` ed `engines update` con rollback provato, lock con hash per ogni motore Python e Ruby, `pip-audit` sui lock in CI. Residuo: vulnerabilità dei motori Go e Ruby, SBOM dell'immagine, confronto fra due build, parere sulle licenze (decisione del proprietario) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+- [ ] **TOOLS-5** — Debito tecnico immagine scanner ed engine — **In corso**: immagine su Python 3.12, nikto incluso, wapiti 3.3.8, nessun compilatore nell'immagine finale. `nosqlmap` (Python 2) e `theharvester` (nessun adapter) restano fuori con motivazione. Residuo: valori misurati per gli altri motori, con `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 
 ### Piano di integrazione dei tool
 
@@ -601,7 +601,7 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicem
 
 | Ciclo | Completati | In corso | Da fare | Totale |
 |---|---:|---:|---:|---:|
-| Ciclo A — Integrità, sicurezza e governance degli engine | 10 | 5 | 2 | 17 |
+| Ciclo A — Integrità, sicurezza e governance degli engine | 10 | 6 | 1 | 17 |
 | Ciclo B — Architettura, Execution Engine e persistenza | 10 | 5 | 0 | 15 |
 | Ciclo C — Capacità Red, Blue e Purple Team | 2 | 6 | 0 | 8 |
 | Ciclo D — Correlazione, spiegabilità e validazione continua | 3 | 4 | 0 | 7 |
@@ -610,8 +610,8 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicem
 | Ciclo G — Quality Assurance e validazione in laboratorio | 3 | 1 | 0 | 4 |
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
-| Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 0 | 20 | 20 |
-| **Totale** | **43** | **25** | **31** | **99** |
+| Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 2 | 18 | 20 |
+| **Totale** | **43** | **28** | **28** | **99** |
 
 Rispetto al 29 novembre: `SEC-4` e `DOCS-3` riaperte, `DET-1` e `OSINT-4` passate da «da fare» a «in corso».
 
@@ -665,6 +665,8 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **Decisione:** il punto di controllo non riprende uno scanner a metà, perché gli strumenti non offrono un modo comune per farlo. Distingue invece un'interruzione innocua da una che può aver raggiunto il bersaglio.
 - **Compatibilità:** i database dei job passano alla versione 4 al primo avvio. Per tornare indietro serve la copia fatta con `themis jobs backup`.
 - **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale completa (restano i sei test della sandbox impossibili in questo ambiente), migrazione da database versione 2 e 3.
+- **Motori:** `TOOLS-4.2`, `TOOLS-4.6` e `TOOLS-5` avanzate. Ogni pin è stato trovato all'upstream e sei motori sono stati aggiornati. Il primo audit dei lock ha trovato una `cryptography` vulnerabile richiesta da dirsearch, ora corretta.
+- **Limite:** la base Debian dell'immagine non è scaricabile in questo ambiente. La ricetta è stata provata su Ubuntu 24.04 con lo stesso Python; la prova sulla base reale è il job CI `scanner-image`.
 
 ---
 

@@ -2,15 +2,16 @@
 name = "nikto"
 category = "web"
 upstream = "https://github.com/sullo/nikto"
-upstream_verified = false
+upstream_verified = true
 language = "Perl"
-license = "GPL-2.0"
+license = "GPL-3.0 (databases not GPL)"
 distribution = "git"
 pinned_version = "2.6.1"
 evidence_version = "2.5"
 update_policy = "manual"
 mandatory = false
 presence_probe = ["nikto", "-Version"]
+requires_perl_modules = ["XML::Writer", "Net::SSLeay"]
 capability = "web.scan"
 
 [engine.source]

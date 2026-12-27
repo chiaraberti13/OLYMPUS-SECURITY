@@ -1,0 +1,18 @@
+#!/bin/bash
+# gem_lock <engine>: download the locked gems for this architecture, check each SHA-256 and
+# install them, without resolving anything, in the gem home of the engine.
+set -euo pipefail
+arch="$(uname -m)"
+work="$(mktemp -d)"
+grep -v '^#' "/locks/$1.txt" | while read -r name version platform sha; do
+    case "$platform" in
+        ruby) file="$name-$version.gem" ;;
+        "$arch"-*) file="$name-$version-$platform.gem" ;;
+        *) continue ;;
+    esac
+    curl -fsSL --retry 3 -o "$work/$file" "https://rubygems.org/gems/$file"
+    echo "$sha  $work/$file" | sha256sum -c -
+done
+gem install --local --ignore-dependencies --no-document \
+    --install-dir "/opt/gems/$1" "$work"/*.gem
+rm -r "$work"

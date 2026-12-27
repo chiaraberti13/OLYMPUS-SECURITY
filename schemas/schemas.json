@@ -2529,6 +2529,9 @@
       "DoctorEngineStatus": {
         "additionalProperties": false,
         "properties": {
+          "authorized_scan": {
+            "$ref": "#/$defs/Level"
+          },
           "configured": {
             "anyOf": [
               {
@@ -2618,6 +2621,34 @@
             ],
             "title": "Pinned Version"
           },
+          "presence": {
+            "$ref": "#/$defs/Level"
+          },
+          "scan_document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Document"
+          },
+          "scan_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Version"
+          },
+          "startup": {
+            "$ref": "#/$defs/Level"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -2648,10 +2679,75 @@
           "configured",
           "in_scanner_image",
           "notes",
+          "presence",
+          "startup",
+          "authorized_scan",
+          "scan_version",
+          "scan_document",
           "data"
         ],
         "title": "DoctorEngineStatus",
         "type": "object"
+      },
+      "DoctorHostStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "machine": {
+            "title": "Machine",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "sandbox_memory_bytes": {
+            "title": "Sandbox Memory Bytes",
+            "type": "integer"
+          },
+          "scratch_dir": {
+            "title": "Scratch Dir",
+            "type": "string"
+          },
+          "scratch_free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scratch Free Bytes"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system",
+          "machine",
+          "scratch_dir",
+          "scratch_free_bytes",
+          "sandbox_memory_bytes",
+          "problems"
+        ],
+        "title": "DoctorHostStatus",
+        "type": "object"
+      },
+      "Level": {
+        "enum": [
+          "passed",
+          "failed",
+          "not-checked",
+          "outdated",
+          "not-proven"
+        ],
+        "title": "Level",
+        "type": "string"
       }
     },
     "additionalProperties": false,
@@ -2674,6 +2770,9 @@
         "title": "Exit Code",
         "type": "integer"
       },
+      "host": {
+        "$ref": "#/$defs/DoctorHostStatus"
+      },
       "optional_missing": {
         "items": {
           "type": "string"
@@ -2688,13 +2787,14 @@
         "type": "string"
       },
       "schema_version": {
-        "const": "1.0.0",
-        "default": "1.0.0",
+        "const": "2.0.0",
+        "default": "2.0.0",
         "title": "Schema Version",
         "type": "string"
       }
     },
     "required": [
+      "host",
       "engines",
       "blocking",
       "optional_missing",
@@ -3672,6 +3772,146 @@
       "evidence"
     ],
     "title": "EvidenceVerificationReport",
+    "type": "object"
+  },
+  "olympus.engine-updates": {
+    "$defs": {
+      "PinStatus": {
+        "additionalProperties": false,
+        "description": "What the upstream says about one pin.",
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "enum": [
+                  "patch",
+                  "minor",
+                  "major"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "engine",
+              "data"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "state": {
+            "$ref": "#/$defs/UpdateState"
+          },
+          "update_policy": {
+            "title": "Update Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "source",
+          "pinned",
+          "latest",
+          "change",
+          "update_policy",
+          "state",
+          "detail"
+        ],
+        "title": "PinStatus",
+        "type": "object"
+      },
+      "UpdateState": {
+        "enum": [
+          "current",
+          "update-available",
+          "held-by-policy",
+          "pin-not-found",
+          "pin-moved",
+          "unreachable",
+          "external-product"
+        ],
+        "title": "UpdateState",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "exit_code": {
+        "title": "Exit Code",
+        "type": "integer"
+      },
+      "pins": {
+        "items": {
+          "$ref": "#/$defs/PinStatus"
+        },
+        "title": "Pins",
+        "type": "array"
+      },
+      "schema_name": {
+        "const": "olympus.engine-updates",
+        "default": "olympus.engine-updates",
+        "title": "Schema Name",
+        "type": "string"
+      },
+      "schema_version": {
+        "const": "1.0.0",
+        "default": "1.0.0",
+        "title": "Schema Version",
+        "type": "string"
+      }
+    },
+    "required": [
+      "pins",
+      "exit_code"
+    ],
+    "title": "EngineUpdatesReport",
     "type": "object"
   },
   "olympus.event": {

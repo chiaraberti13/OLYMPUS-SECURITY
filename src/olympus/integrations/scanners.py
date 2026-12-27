@@ -112,10 +112,10 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
         msg("Web server misconfiguration scan"),
         "web",
         "nikto",
-        "GPL-2.0",
+        "GPL-3.0 (databases not GPL)",
         "conditional",
         "apt-get install nikto",
-        False,
+        True,
     ),
     ScannerSpec(
         "whatweb",

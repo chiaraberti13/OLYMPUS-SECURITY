@@ -53,7 +53,7 @@ def test_pins_come_from_the_manifests_not_from_a_second_list() -> None:
     assert {"name": "olympus:commit", "value": "65dd68ae9051ce7cecf3be23fbda6e329d8580af"} in git[
         "properties"
     ]
-    assert by_ref["engine:wapiti"]["purl"] == "pkg:pypi/wapiti3@3.2.3"
+    assert by_ref["engine:wapiti"]["purl"] == "pkg:pypi/wapiti3@3.3.8"
 
 
 def test_external_products_carry_no_invented_version() -> None:

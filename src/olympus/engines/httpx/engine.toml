@@ -2,11 +2,11 @@
 name = "httpx"
 category = "web"
 upstream = "https://github.com/projectdiscovery/httpx"
-upstream_verified = false
+upstream_verified = true
 language = "Go"
 license = "MIT"
 distribution = "go"
-pinned_version = "v1.11.0"
+pinned_version = "v1.13.1"
 evidence_version = "1.x"
 update_policy = "minor"
 mandatory = true

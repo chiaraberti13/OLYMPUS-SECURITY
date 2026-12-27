@@ -1,0 +1,9 @@
+#!/bin/bash
+# pip_engine <engine> <package==version> <command>: one virtualenv, from its hash lock only.
+set -euo pipefail
+lock="/locks/$1.txt"
+grep -qF "$2 " "$lock" # the lock must be the one of this pin
+python -m venv "/opt/venvs/$1"
+# --no-deps: the lock is complete, and it may hold a security fix the engine did not pin yet.
+"/opt/venvs/$1/bin/pip" install --no-cache-dir --no-deps --require-hashes -r "$lock"
+test -x "/opt/venvs/$1/bin/$3"

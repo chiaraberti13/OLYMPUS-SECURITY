@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "PinStatus": {
+      "additionalProperties": false,
+      "description": "What the upstream says about one pin.",
+      "properties": {
+        "change": {
+          "anyOf": [
+            {
+              "enum": [
+                "patch",
+                "minor",
+                "major"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Change"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "engine",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "pinned": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pinned"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source"
+        },
+        "state": {
+          "$ref": "#/$defs/UpdateState"
+        },
+        "update_policy": {
+          "title": "Update Policy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "source",
+        "pinned",
+        "latest",
+        "change",
+        "update_policy",
+        "state",
+        "detail"
+      ],
+      "title": "PinStatus",
+      "type": "object"
+    },
+    "UpdateState": {
+      "enum": [
+        "current",
+        "update-available",
+        "held-by-policy",
+        "pin-not-found",
+        "pin-moved",
+        "unreachable",
+        "external-product"
+      ],
+      "title": "UpdateState",
+      "type": "string"
+    }
+  },
+  "$id": "urn:olympus:schema:olympus.engine-updates:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "exit_code": {
+      "title": "Exit Code",
+      "type": "integer"
+    },
+    "pins": {
+      "items": {
+        "$ref": "#/$defs/PinStatus"
+      },
+      "title": "Pins",
+      "type": "array"
+    },
+    "schema_name": {
+      "const": "olympus.engine-updates",
+      "default": "olympus.engine-updates",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pins",
+    "exit_code"
+  ],
+  "title": "EngineUpdatesReport",
+  "type": "object"
+}

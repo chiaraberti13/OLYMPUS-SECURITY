@@ -32,19 +32,17 @@ def _expected_fragments(manifest: EngineManifest) -> list[str]:
         case "git":
             fragments = [f"git_pin {source.repo} {source.commit} {source.checkout_path}"]
             fragments += source.build_args
-            for item in source.runtime_packages:
-                package, _, version = item.partition("==")
-                if source.runtime == "ruby":
-                    fragments.append(f"gem install --no-document {package} -v {version}")
-                else:
-                    fragments.append(f"'{item}'")
+            if source.runtime_packages:
+                # The packages themselves are in the lock (tests/unit/test_engine_locks.py).
+                ruby = source.runtime == "ruby"
+                fragments.append(f"gem_lock {engine.name}" if ruby else f"{engine.name}.txt")
             return fragments
         case "pip":
             # one virtualenv per engine: the line also names the console script it links
             pin = f"'{source.package}=={engine.pinned_version}'"
             return [f"pip_engine {engine.name} {pin} {engine.presence_probe[0]}"]
         case "gem":
-            return [f"gem install {source.package} -v {engine.pinned_version}"]
+            return [f"gem_lock {engine.name}"]
         case _:
             return []  # api engines are not installed by this image
 
@@ -88,7 +86,7 @@ def test_go_toolchain_is_pinned_before_the_first_go_command_and_sumdb_stays_on()
         if not line.lstrip().startswith("#")
     )
     first_go = min(code.index(token) for token in ("go install", "go version", "go env"))
-    assert code.index("GOTOOLCHAIN=go1.26") < first_go
+    assert code.index("GOTOOLCHAIN=go1.27") < first_go
     assert code.index("GOSUMDB=sum.golang.org") < first_go
     assert "GOSUMDB=off" not in code and "GONOSUMDB" not in code and "GOFLAGS" not in code
     assert "GOINSECURE" not in code
@@ -101,6 +99,15 @@ def test_image_ships_the_licence_notice_and_the_nmap_licence_text() -> None:
     notice = (DOCKERFILE.parent / "NOTICE").read_text(encoding="utf-8")
     assert "Nmap Public Source License" in notice and "https://nmap.org/npsl/" in notice
     assert "nikto" in notice and "databases" in notice
+    assert "cp /opt/nikto/COPYING*" in code
+
+
+def test_the_final_image_has_no_compiler_and_no_go_toolchain() -> None:
+    final = DOCKERFILE.read_text(encoding="utf-8").rpartition("\nFROM ")[2]
+    for tool in ("build-essential", "golang-go", "ruby-dev", "go install", "COPY . "):
+        assert tool not in final, tool
+    # Olympus is copied after every engine, so changing it does not rebuild them.
+    assert final.index("COPY src ./src") > final.index("COPY --from=go-engines")
 
 
 def test_dockerfile_has_no_best_effort_installs_or_moving_references() -> None:
@@ -115,7 +122,7 @@ def test_dockerfile_has_no_best_effort_installs_or_moving_references() -> None:
     assert "--branch" not in code and "clone --depth 1" not in code  # HEAD of a branch
     assert 'SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]' in code
     assert "apt-get install" in code and "nmap=" not in code  # no apt-installed engine
-    assert "GOTOOLCHAIN=go1.26" in code  # the Go toolchain is pinned too
+    assert "GOTOOLCHAIN=go1.27" in code  # the Go toolchain is pinned too
 
 
 def test_every_pin_in_the_dockerfile_belongs_to_a_manifest() -> None:
@@ -125,7 +132,8 @@ def test_every_pin_in_the_dockerfile_belongs_to_a_manifest() -> None:
     text = DOCKERFILE.read_text(encoding="utf-8")
     manifests = load_all().values()
     commits = {m.engine.source.commit for m in manifests if m.engine.source.commit}
-    for repo, commit, _path in re.findall(r"git_pin (\S+) ([0-9a-f]{40}) (\S+);", text):
+    commits |= {m.data.source.commit for m in load_all_data().values()}
+    for repo, commit, _path in re.findall(r"git_pin (\S+) ([0-9a-f]{40}) (\S+)", text):
         assert commit in commits, f"git_pin {repo} {commit} has no engine.toml"
     modules = {f"{m.engine.source.module}@{m.engine.pinned_version}" for m in manifests}
     for target in re.findall(r"go install (\S+)", text):
@@ -161,13 +169,12 @@ def test_python_engines_never_share_an_interpreter_with_each_other_or_with_olymp
     bare = [
         line.strip()
         for line in code.splitlines()
-        if "pip install" in line
-        and "/opt/venvs/" not in line
-        and '".[api,report]"' not in line
-        and "typing_extensions" not in line
+        if "pip install" in line and "/opt/venvs/" not in line and '".[api,report]"' not in line
     ]
     assert bare == [], f"engine installed into the system interpreter: {bare}"
-    assert code.count("python -m venv") >= 2
+    helper = (DOCKERFILE.parent / "bin" / "pip_engine").read_text(encoding="utf-8")
+    assert 'python -m venv "/opt/venvs/$1"' in helper
+    assert "python -m venv /opt/venvs/xsstrike" in code
 
 
 def test_the_image_sets_the_sandbox_memory_nuclei_was_measured_to_need() -> None:
@@ -209,7 +216,7 @@ def test_scanner_image_drift_flags_a_shipped_engine_the_image_omits() -> None:
         "go": f"go install {source.module}@",
         "git": f"git_pin {source.repo} ",
         "pip": f"pip_engine {shipped} ",
-        "gem": f"gem install {source.package} -v",
+        "gem": f"gem_lock {shipped}",
     }[manifests[shipped].engine.distribution]
     text = DOCKERFILE.read_text(encoding="utf-8")
     # Remove every install line that mentions this engine's token.

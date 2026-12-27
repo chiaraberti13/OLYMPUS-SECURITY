@@ -2,7 +2,7 @@
 name = "whatweb"
 category = "web"
 upstream = "https://github.com/urbanadventurer/WhatWeb"
-upstream_verified = false
+upstream_verified = true
 language = "Ruby"
 license = "GPL-2.0"
 distribution = "git"

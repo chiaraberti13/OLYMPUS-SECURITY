@@ -398,6 +398,16 @@ jobs:
             [ -n "$vuln_id" ] && ignore_args+=(--ignore-vuln "$vuln_id")
           done < <(python scripts/check_audit_exceptions.py --emit-ignores)
           pip-audit -r "$RUNNER_TEMP/closure.txt" --progress-spinner off "${ignore_args[@]}"
+          # The Python engines of the scanner image, from the hash locks it installs. A fix
+          # goes in SECURITY_OVERRIDES of scripts/lock_engine_environments.py.
+          status=0
+          for lock in docker/locks/*.txt; do
+            head -1 "$lock" | grep -q '^# pip ' || continue
+            echo "== $lock"
+            pip-audit --disable-pip --require-hashes -r "$lock" --progress-spinner off \
+              "${ignore_args[@]}" || status=1
+          done
+          exit "$status"
 
   secret-scan:
     name: gitleaks (blocking working-tree + history scan)

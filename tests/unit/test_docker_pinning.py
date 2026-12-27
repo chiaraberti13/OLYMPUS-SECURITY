@@ -33,8 +33,12 @@ def _lines(path: Path) -> list[str]:
 def test_scanner_image_base_is_pinned_by_digest() -> None:
     from_lines = [ln for ln in _lines(_DOCKERFILE_SCANNERS) if ln.startswith("FROM ")]
     assert from_lines, "Dockerfile.scanners has no FROM line"
+    stages: set[str] = set()
     for line in from_lines:
-        assert _DIGEST.search(line), f"base image is not digest-pinned: {line!r}"
+        image, _, stage = line.removeprefix("FROM ").partition(" AS ")
+        if image not in stages:  # a stage built above starts from a pinned image itself
+            assert _DIGEST.search(line), f"base image is not digest-pinned: {line!r}"
+        stages.add(stage)
         assert ":latest" not in line
 
 

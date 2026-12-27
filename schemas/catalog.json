@@ -122,9 +122,9 @@
     {
       "direction": "output",
       "name": "olympus.engine-doctor",
-      "path": "contracts/olympus.engine-doctor/1.0.0.schema.json",
-      "schema_version": "1.0.0",
-      "sha256": "b8db09d7d36bd539a13f60f92f3d7e4f4015a45285c55d88e2119131365eb88e"
+      "path": "contracts/olympus.engine-doctor/2.0.0.schema.json",
+      "schema_version": "2.0.0",
+      "sha256": "7bbbe0f7bcbd630ad80611e7a3f295889b9d1c5ef1c5f4e952ca037cfe780bc4"
     },
     {
       "direction": "output",
@@ -153,6 +153,13 @@
       "path": "contracts/olympus.engine-run-evidence-verification/1.0.0.schema.json",
       "schema_version": "1.0.0",
       "sha256": "932087ef07bc6487a40ab739a12691eda43b7cc9df0fba8cf3af2d9eb06f856c"
+    },
+    {
+      "direction": "output",
+      "name": "olympus.engine-updates",
+      "path": "contracts/olympus.engine-updates/1.0.0.schema.json",
+      "schema_version": "1.0.0",
+      "sha256": "c63a0dd70747a169b32f8901d93ef63b05fe32de270dcfa8ce49ec2e90e680c2"
     },
     {
       "direction": "shared",

@@ -2,7 +2,7 @@
 name = "dirsearch"
 category = "web"
 upstream = "https://github.com/maurosoria/dirsearch"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "GPL-2.0"
 distribution = "pip"

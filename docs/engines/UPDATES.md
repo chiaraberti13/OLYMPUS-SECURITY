@@ -5,12 +5,14 @@ sua dipendenza dati) a una nuova versione **in modo controllato e riproducibile*
 Il principio è uno solo: la versione che gira è **esattamente** quella dichiarata nel
 manifest, e il manifest è l'**unica fonte di verità**.
 
-> **Stato dell'automazione.** I comandi `olympus engines check-updates` e
-> `olympus engines update <nome> --to <tag>` descritti come obiettivo in `TOOLS-4`
-> **non esistono ancora** (Fase 4). Finché non ci sono, l'aggiornamento è la
-> procedura **manuale** descritta qui sotto. `olympus engines list` e
-> `olympus engines doctor` esistono e sono il modo supportato per *ispezionare* pin e
-> presenza; non modificano nulla.
+In breve:
+
+| Che cosa | Comando |
+| --- | --- |
+| C'è una versione nuova? Il pin esiste ancora? | `olympus engines check-updates` |
+| Vedere la modifica senza scrivere nulla | `olympus engines update httpx --to v1.13.1` |
+| Scrivere la modifica nei file | lo stesso comando con `--apply` |
+| Rifare i lock delle dipendenze | `python scripts/lock_engine_environments.py wapiti` |
 
 ## 1. Che cosa è pinnato, e dove
 
@@ -56,33 +58,39 @@ Un cambio di **major**, o il passaggio di un engine `git` a un nuovo commit che
 altera il formato di output, **non è mai** un semplice bump del pin: va accompagnato
 dall'adeguamento del parser dell'adapter e dei test di contratto (vedi §4).
 
-## 3. Procedura manuale di aggiornamento
+## 3. Procedura
 
-Esempio: portare un engine `go` da `vA` a `vB`.
+1. **Controlla gli upstream.** `olympus engines check-updates` interroga GitHub, PyPI e
+   RubyGems e non modifica nulla. Ogni pin riceve uno stato:
 
-1. **Scegli la versione** rispettando `update_policy` e leggi le note di rilascio
-   upstream (cosa cambia nell'output che l'adapter parsa).
-2. **Modifica il manifest** `src/olympus/engines/<nome>/engine.toml`:
-   - `go`/`pip`/`gem`: aggiorna `pinned_version` (e `source.package` se cambia).
-   - `git`: aggiorna `source.commit` (SHA-1 completo) e il `pinned_version` leggibile.
-   - `binary`: aggiorna `source.url` **e** `source.sha256`.
-   - `docker`: aggiorna `source.digest`.
-   Se l'engine è nell'immagine scanner, aggiorna il pin corrispondente in
-   `docker/Dockerfile.scanners` (il formato è verificato, vedi §4).
-3. **Rigenera l'inventario**:
-   `python scripts/generate_engine_inventory.py --write` (riscrive
-   `docs/engines/INVENTORY.md`; il gate CI usa `--check`).
-4. **Adegua adapter e test** se il formato di output cambia: `build_argv`
-   dall'allow-list del manifest, `parse`, `recognises`, le fixture di contratto.
-   Aggiorna `evidence_version`/`reported_version` se differiscono dal tag, e metti
-   `reviewed = true` **solo** quando `timeout_seconds`/`resource_profile` sono stati
-   *misurati*, non stimati.
-5. **Esegui i controlli locali** (§4) e correggi finché sono verdi.
-6. **Commit** con un messaggio che cita il salto di versione e la `update_policy`
-   applicata, così il diff di audit resta leggibile.
+   | Stato | Significato |
+   | --- | --- |
+   | `current` | il pin è l'ultima versione stabile |
+   | `update-available` | c'è una versione nuova e la `update_policy` la ammette (exit 1) |
+   | `held-by-policy` | c'è una versione nuova, ma il salto va deciso a mano |
+   | `pin-not-found` | la versione pinnata non è più pubblicata (exit 6) |
+   | `pin-moved` | il tag punta a un commit diverso da quello pinnato: possibile manomissione (exit 6) |
+   | `unreachable` | l'indirizzo è sbagliato o non risponde (exit 6) |
 
-L'aggiornamento di una **dipendenza dati** è identico sul rispettivo
-`_data/<nome>.toml` (nuovo `source.commit` e `pinned_version`).
+2. **Leggi le note di rilascio**, cercando cambi nell'output che l'adapter legge.
+3. **Prepara la modifica** dalla radice di un checkout dei sorgenti:
+   `olympus engines update <nome> --to <versione>`. Il comando cerca la versione
+   all'upstream, risolve il commit completo per gli engine `git` e mostra le differenze
+   di manifest e `docker/Dockerfile.scanners`. Un salto oltre la `update_policy` richiede
+   `--beyond-policy`. Con `--apply` scrive i file; se il manifest risultante non è valido,
+   li rimette com'erano.
+4. **Rifai il lock** per gli engine Python e Ruby:
+   `python scripts/lock_engine_environments.py <nome>`. Il file `docker/locks/<nome>.txt`
+   elenca ogni dipendenza con versione e hash; l'immagine non installa altro. Per gli
+   engine Go le dipendenze sono quelle del loro `go.mod`, verificate con `sum.golang.org`.
+5. **Rigenera l'inventario**: `python scripts/generate_engine_inventory.py --write`.
+6. **Adegua adapter e test** se il formato di output cambia. Metti `reviewed = true`
+   **solo** quando `timeout_seconds` e `resource_profile` sono stati *misurati*.
+7. **Esegui i controlli** (§4) e pubblica con un messaggio che cita il salto di versione.
+
+Una dipendenza con vulnerabilità note, che l'engine fissa a una versione vecchia, si
+sposta alla versione corretta in `SECURITY_OVERRIDES` dello script dei lock (primo caso:
+`cryptography` di dirsearch).
 
 ## 4. Verifica (gate che tengono il pin onesto)
 
@@ -96,6 +104,8 @@ Nessun aggiornamento è "fatto" senza questi controlli verdi:
   - `tests/unit/test_engine_dockerfile_pins.py`: `docker/Dockerfile.scanners`
     installa **esattamente** il pin del manifest (tag per go, `==`/`-v` per
     pip/gem, `git_pin … <commit> …` per git).
+  - `tests/unit/test_engine_locks.py`: ogni ambiente Python e Ruby ha il suo lock, con il
+    pin del manifest e un hash per ogni file.
   - `tests/unit/test_engine_inventory_doc.py`: `docs/engines/INVENTORY.md` è
     rigenerato.
 - `ruff check` · `ruff format --check` · `mypy --strict src/olympus`.
@@ -112,24 +122,19 @@ Se un controllo applicabile fallisce, si corregge e si ripete **prima** del push
 
 ## 5. Rollback
 
-Il pin è dati in git: per tornare indietro si **ripristina la versione precedente
-del manifest** (e del `Dockerfile.scanners`/`_data` se toccati) e si rieseguono i
-gate della §4. Poiché tutto deriva dal manifest, non restano stati nascosti da
-ripulire; `olympus engines doctor` riconferma lo stato dopo il ripristino.
+Il pin è un dato in git, quindi ci sono due modi equivalenti di tornare indietro:
 
-## 6. Automazione pianificata (TOOLS-4, Fase 4 — non ancora disponibile)
+- `olympus engines update <nome> --to <versione precedente> --beyond-policy --apply`;
+- ripristinare i file con git.
 
-Questi strumenti renderanno la procedura sopra assistita e verificabile in CI; sono
-**obiettivi**, non funzioni esistenti:
+Un test (`tests/unit/test_engine_updates.py`) applica un aggiornamento, torna alla versione
+precedente e verifica che ogni file sia identico a prima. Rifai poi il lock e i controlli
+della §4.
 
-- `olympus engines check-updates`: risolve gli upstream, confronta i tag disponibili
-  con il pin e riporta le differenze **senza aggiornare nulla**; segna
-  `upstream_verified` come esito.
-- `olympus engines update <nome> --to <tag>`: aggiorna il pin nel manifest, il
-  lockfile/submodule corrispondente, riesegue i test dell'adapter e produce un diff
-  di audit.
-- osv-scanner sugli engine (oltre alla chiusura Python già coperta) e SBOM esteso
-  alle dipendenze transitive degli engine, pubblicato come artefatto CI.
+## 6. Che cosa resta manuale
 
-Fino ad allora, l'unica procedura supportata è quella **manuale** di questo
-documento.
+- La lettura delle note di rilascio e l'adeguamento del parser.
+- La scansione di vulnerabilità degli engine Go e Ruby: `pip-audit` in CI copre solo i lock
+  Python.
+- Il livello L3 (scansione reale con evidenza firmata) va ripetuto sulla nuova versione:
+  fino ad allora `engines doctor` lo segna `outdated`.

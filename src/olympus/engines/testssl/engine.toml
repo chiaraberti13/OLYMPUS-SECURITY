@@ -2,7 +2,7 @@
 name = "testssl"
 category = "tls"
 upstream = "https://github.com/testssl/testssl.sh"
-upstream_verified = false
+upstream_verified = true
 language = "Bash"
 license = "GPL-2.0"
 distribution = "git"

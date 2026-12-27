@@ -14,6 +14,7 @@ from olympus.core.output import OutputFormat, render_table
 from olympus.engines.commands import UnknownCommandError, require_known
 from olympus.engines.doctor import (
     Environment,
+    HostFacts,
     build_report,
     check_all,
     verdict,
@@ -25,7 +26,7 @@ from olympus.engines.preflight import UnknownEngineError, build_preflight_report
 _MAX_PUBLIC_KEY_BYTES = 16 * 1024
 
 app = typer.Typer(
-    help="External scanner engines: pins, presence and install commands (no network, no target).",
+    help="External scanner engines: pins, presence, updates and install commands. Never a target.",
     no_args_is_help=True,
 )
 
@@ -59,7 +60,13 @@ def system_environment() -> Environment:
         memory = SandboxPolicy.from_environment().memory_bytes
     except (SandboxError, ValueError):
         memory = SandboxPolicy().memory_bytes
-    return Environment(which=which, probe=probe, git_head=git_head, sandbox_memory_bytes=memory)
+    return Environment(
+        which=which,
+        probe=probe,
+        git_head=git_head,
+        sandbox_memory_bytes=memory,
+        host=HostFacts.from_system(),
+    )
 
 
 @app.command("list")
@@ -110,15 +117,20 @@ def engines_doctor(
     Exit 0 when every mandatory engine is present at its pin; 8 (engine missing) when one is
     not. With --strict the same applies to every engine the scanner image ships. Optional
     engines that are missing are reported but do not change the exit code.
+
+    Three levels are shown apart: L1 presence (the right engine at its pin), L2 startup (it
+    answers here) and L3 real scan (the repository holds signed evidence of an authorized scan
+    by this version).
     """
     try:
-        statuses = check_all(system_environment(), tuple(engine), strict=strict)
+        environment = system_environment()
+        statuses = check_all(environment, tuple(engine), strict=strict)
     except KeyError as exc:
         typer.echo(f"olympus: unknown engine: {exc.args[0]}", err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    result = verdict(statuses, strict=strict)
+    result = verdict(statuses, strict=strict, host=environment.host)
     if output_format is OutputFormat.JSON:
-        report = build_report(statuses, result)
+        report = build_report(statuses, result, environment)
         typer.echo(json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True))
     else:
         rows = [
@@ -126,11 +138,15 @@ def engines_doctor(
                 status.name,
                 status.state.value,
                 "yes" if status.mandatory else "-",
+                status.levels,
                 status.detected_version or status.detail or "-",
             ]
             for status in statuses
         ]
-        typer.echo(render_table(["engine", "state", "mandatory", "detail"], rows, title="engines"))
+        columns = ["engine", "state", "mandatory", "levels", "detail"]
+        typer.echo(render_table(columns, rows, title="engines"))
+        for problem in result.host_problems:
+            typer.echo(f"HOST: {problem}", err=True)
         for status in statuses:
             for note in status.notes:
                 typer.echo(f"note: {status.name}: {note}", err=True)
@@ -140,6 +156,85 @@ def engines_doctor(
                 if status.install_command:
                     typer.echo(f"  install: {status.install_command}", err=True)
     raise typer.Exit(code=result.exit_code)
+
+
+@app.command("check-updates")
+def engines_check_updates(
+    engine: list[str] = typer.Option([], "--engine", help="Check only this pin. Repeatable."),
+    output_format: OutputFormat = typer.Option(
+        OutputFormat.TABLE, "--format", help="table or json."
+    ),
+) -> None:
+    """Compare every pin with its upstream (GitHub, PyPI, RubyGems). Changes nothing.
+
+    Exit 0 when no update is due, 1 when the update policy allows a newer release, 6 when an
+    upstream does not answer, or no longer publishes the pinned release at the pinned commit.
+    """
+    from olympus.engines.updates import check_updates
+
+    try:
+        report = check_updates(tuple(engine))
+    except KeyError as exc:
+        typer.echo(f"olympus: unknown engine: {exc.args[0]}", err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    if output_format is OutputFormat.JSON:
+        typer.echo(json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True))
+    else:
+        rows = [
+            [
+                pin.name,
+                pin.pinned or "-",
+                pin.latest or "-",
+                pin.state.value,
+                safe_terminal_text(pin.detail),
+            ]
+            for pin in report.pins
+        ]
+        columns = ["pin", "pinned", "newest", "state", "detail"]
+        typer.echo(render_table(columns, rows, title="engine updates"))
+    raise typer.Exit(code=report.exit_code)
+
+
+@app.command("update")
+def engines_update(
+    name: str = typer.Argument(..., help="Engine or data dependency, e.g. httpx."),
+    to: str = typer.Option(..., "--to", help="Exact release to pin, e.g. v1.13.1."),
+    apply: bool = typer.Option(False, "--apply", help="Write the files. Default: show the diff."),
+    beyond_policy: bool = typer.Option(
+        False,
+        "--beyond-policy",
+        help="Accept a jump larger than the update policy of the engine allows.",
+    ),
+    repository: Path = typer.Option(
+        Path(), "--repository", help="Olympus source checkout to change."
+    ),
+) -> None:
+    """Prepare a new pin in a source checkout: manifest and scanner image, as one diff.
+
+    The release is looked up upstream first, and a git engine is pinned by its full commit.
+    Installs nothing. After --apply, run the checks that the command prints.
+    """
+    from olympus.engines.updates import UpdateError, UpstreamError, apply_update, plan_update
+
+    root = repository.resolve()
+    try:
+        plan = plan_update(name, to, root=root, beyond_policy=beyond_policy)
+        typer.echo(plan.diff(root), nl=False)
+        if apply:
+            apply_update(plan)
+    except UpstreamError as exc:
+        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        raise typer.Exit(code=ExitCode.FAILED) from exc
+    except (UpdateError, ManifestError) as exc:
+        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    if not apply:
+        typer.echo("Nothing was written. Repeat with --apply to change the files.", err=True)
+        return
+    typer.echo(f"Updated {name}: {plan.old} -> {plan.new}. Now run:", err=True)
+    typer.echo("  python scripts/generate_engine_inventory.py --write", err=True)
+    typer.echo("  pytest tests/unit -k engine", err=True)
+    typer.echo("To go back: olympus engines update, or restore the files with git.", err=True)
 
 
 @app.command("preflight")

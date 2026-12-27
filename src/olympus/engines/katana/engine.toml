@@ -2,11 +2,11 @@
 name = "katana"
 category = "web"
 upstream = "https://github.com/projectdiscovery/katana"
-upstream_verified = false
+upstream_verified = true
 language = "Go"
 license = "MIT"
 distribution = "go"
-pinned_version = "v1.7.0"
+pinned_version = "v1.9.0"
 evidence_version = "1.x"
 update_policy = "minor"
 mandatory = false

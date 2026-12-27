@@ -2,7 +2,7 @@
 name = "xsstrike"
 category = "web"
 upstream = "https://github.com/s0md3v/XSStrike"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "GPL-3.0"
 distribution = "git"

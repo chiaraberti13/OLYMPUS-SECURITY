@@ -401,8 +401,10 @@ def test_adapter_backed_manifests_are_not_catalog_only_and_vice_versa() -> None:
         assert (stage is Maturity.CATALOG_ONLY) == (manifest.adapter is None), name
 
 
-def test_every_manifest_is_unverified_until_check_updates_says_otherwise() -> None:
-    assert not [n for n, m in load_all().items() if m.engine.upstream_verified]
+def test_the_upstream_of_every_installable_engine_was_resolved() -> None:
+    """``engines check-updates`` found each pin upstream; external products have no pin to find."""
+    unverified = {n for n, m in load_all().items() if not m.engine.upstream_verified}
+    assert unverified == {n for n, m in load_all().items() if m.engine.distribution == "api"}
 
 
 def test_api_engines_are_the_five_external_products() -> None:

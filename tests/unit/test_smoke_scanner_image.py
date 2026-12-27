@@ -59,7 +59,7 @@ def test_every_shipped_engine_is_probed_and_nothing_else() -> None:
         if spec.in_scanner_image and spec.binary is not None
     }
     assert expected <= set(probed)
-    assert "nikto" not in probed and "zap" not in probed  # not shipped
+    assert "nosqlmap" not in probed and "zap" not in probed  # not shipped
 
 
 def test_a_failing_probe_and_a_wrong_commit_are_both_reported() -> None:

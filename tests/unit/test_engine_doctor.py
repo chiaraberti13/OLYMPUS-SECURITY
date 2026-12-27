@@ -17,6 +17,8 @@ from olympus.engines.doctor import (
     EngineState,
     EngineStatus,
     Environment,
+    HostFacts,
+    Level,
     _installed_cli_version,
     adapter_for,
     check_all,
@@ -31,7 +33,7 @@ NUCLEI_BANNER = "[INF] Nuclei Engine Version: v3.11.1"
 VERSIONS = {
     "nmap": "Nmap version 7.992 ( https://nmap.org )",
     "nuclei": f"{NUCLEI_BANNER}\n[INF] Nuclei Config Directory: /x",
-    "httpx": "  __ __\n[INF] Current Version: v1.11.0",
+    "httpx": "  __ __\n[INF] Current Version: v1.13.1",
     "xsstrike": "XSStrike v3.1.5",
 }
 MANDATORY = ("nmap", "nuclei", "httpx")
@@ -149,7 +151,7 @@ def test_help_only_pip_probe_uses_installed_package_version(installed: str | Non
 # --- runtime prerequisite commands (TOOLS-4.2) ------------------------------ #
 def _testssl_env(*, hexdump: bool, ps: bool = True) -> Environment:
     # testssl is present and pinned; only the auxiliary command varies.
-    present = {"testssl.sh": "testssl 3.2.4 from https://testssl.sh/"}
+    present = {"testssl.sh": "testssl 3.2.4 from https://testssl.sh/", "bash": ""}
     if ps:
         present["ps"] = "procps"
     if hexdump:
@@ -223,7 +225,7 @@ def test_strict_extends_the_requirement_to_every_engine_the_image_ships() -> Non
     assert verdict(statuses).exit_code is ExitCode.OK
     strict = verdict(statuses, strict=True)
     assert strict.exit_code is ExitCode.ENGINE_MISSING and "sqlmap" in strict.blocking
-    assert "nikto" not in strict.blocking  # not shipped in the image
+    assert "nosqlmap" not in strict.blocking  # not shipped in the image
 
 
 def test_an_unknown_engine_is_refused() -> None:
@@ -279,7 +281,7 @@ def test_cli_doctor_json_output_is_a_versioned_contract(
     assert result.exit_code == 0
     document = json.loads(result.stdout)
     assert document["schema_name"] == "olympus.engine-doctor"
-    assert document["schema_version"] == "1.0.0"
+    assert document["schema_version"] == "2.0.0"
     # the published JSON validates straight back into the versioned model
     report = EngineDoctorReport.model_validate(document)
     assert report.exit_code == 0
@@ -292,7 +294,7 @@ def test_engine_doctor_is_a_published_output_contract() -> None:
     catalog = json.loads(catalog_files()[Path("catalog.json")])
     entry = next(c for c in catalog["contracts"] if c["name"] == "olympus.engine-doctor")
     assert entry["direction"] == "output"
-    assert entry["schema_version"] == "1.0.0"
+    assert entry["schema_version"] == "2.0.0"
 
 
 def test_cli_doctor_strict_single_engine_and_usage(
@@ -361,3 +363,96 @@ def test_strict_cli_enforces_full_dataset_memory(
     assert report.blocking == (["nuclei"] if expected else [])
     if expected:
         assert "needs 4 GiB" in report.engines[0].detail
+
+
+# --- three levels, and the host itself -------------------------------------- #
+def _nikto_env(*, module: bool, starts: bool = True) -> Environment:
+    def probe(argv: list[str]) -> tuple[int, str]:
+        if argv[0] == "perl":
+            return (0 if module else 2), ""
+        return (0, "Nikto 2.6.1") if starts else (1, "ERROR: Required module not found")
+
+    return Environment(
+        which=lambda binary: f"/usr/bin/{binary}",
+        probe=probe,
+        git_head=lambda path: _commit("nikto") if path == "/opt/nikto" else None,
+        environ={},
+    )
+
+
+def test_a_missing_perl_module_is_named() -> None:
+    assert _status("nikto", _nikto_env(module=True)).ok
+    present = _status("nikto", _nikto_env(module=False))
+    assert present.state is EngineState.PREREQUISITE_MISSING
+    assert "Perl module XML::Writer" in present.detail
+    broken = _status("nikto", _nikto_env(module=False, starts=False))
+    assert broken.state is EngineState.UNUSABLE and "XML::Writer" in broken.detail
+    assert broken.startup is Level.FAILED
+
+
+def test_each_level_is_reported_on_its_own() -> None:
+    nmap = _status("nmap", _healthy())
+    assert (nmap.presence, nmap.startup, nmap.authorized_scan) == (Level.PASSED,) * 3
+    assert nmap.scan_document == "docs/verify/2026-11-22-nmap-l3-engagement.md"
+    # The proof is about the version, not about this machine.
+    absent = _status("nmap", _env())
+    assert absent.presence is Level.FAILED and absent.startup is Level.NOT_CHECKED
+    assert absent.authorized_scan is Level.PASSED
+    # Installed and running never counts as a real scan.
+    xsstrike = _env(
+        present={"xsstrike": VERSIONS["xsstrike"]}, heads={"/opt/xsstrike": _commit("xsstrike")}
+    )
+    status = _status("xsstrike", xsstrike)
+    assert status.ok and status.authorized_scan is Level.NOT_PROVEN
+
+
+def test_a_real_scan_by_an_older_version_is_outdated() -> None:
+    source = (ENGINES_ROOT / "nmap" / "engine.toml").read_text(encoding="utf-8")
+    older = parse_manifest(
+        source.replace('version = "v7.992"\ndocument', 'version = "v7.95"\ndocument')
+    )
+    status = inspect_engine("nmap", older, _healthy())
+    assert status.ok and status.authorized_scan is Level.OUTDATED
+
+
+def test_every_declared_scan_has_signed_evidence_of_that_version() -> None:
+    from olympus.engines.evidence import verify_signed
+
+    root = Path(__file__).resolve().parents[2]
+    declared = {n: m.engine.authorized_scan for n, m in load_all().items()}
+    proven = {name: proof for name, proof in declared.items() if proof is not None}
+    assert "nmap" in proven
+    for name, proof in proven.items():
+        document = root / proof.document
+        assert document.is_file(), name
+        folder = document.with_suffix("")
+        (evidence_file,) = folder.glob(f"{name}-*evidence.json")
+        evidence = verify_signed(
+            evidence_file, public_pem=(folder / "evidence_pub.pem").read_text(encoding="utf-8")
+        )
+        assert evidence.engine.name == name and evidence.outcome.state == "live", name
+        assert evidence.engine.pinned_version == proof.version, name
+
+
+@pytest.mark.parametrize(
+    ("host", "reason"),
+    [
+        (HostFacts(system="Windows"), "WSL2"),
+        (HostFacts(scratch_writable=False), "TMPDIR"),
+        (HostFacts(scratch_free_bytes=1024), "full"),
+    ],
+)
+def test_a_host_where_nothing_can_run_blocks(
+    host: HostFacts, reason: str, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    environment = replace(_healthy(), host=host)
+    monkeypatch.setattr(engines_cli, "system_environment", lambda: environment)
+    result = runner.invoke(app, ["engines", "doctor", "--engine", "nmap"])
+    assert result.exit_code == ExitCode.ENGINE_MISSING
+    assert reason in result.output
+    assert HostFacts().problems() == ()
+
+
+def test_the_real_host_can_be_described() -> None:
+    facts = HostFacts.from_system()
+    assert facts.system and facts.machine and facts.scratch_writable

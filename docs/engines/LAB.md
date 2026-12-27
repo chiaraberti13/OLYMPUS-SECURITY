@@ -16,7 +16,7 @@ drift). The `olympus-lab` cloud environment runs the same recipe at session star
 | --- | --- | --- |
 | `nmap` | `v7.992` (commit `0ee5616…`) | built from source, same recipe as `docker/Dockerfile.scanners` |
 | `nuclei` | `v3.11.1` | `go install` |
-| `httpx` | `v1.11.0` | `go install` (ProjectDiscovery's, not the PyPI `httpx` CLI) |
+| `httpx` | `v1.13.1` | `go install` (ProjectDiscovery's, not the PyPI `httpx` CLI) |
 | `nuclei-templates` | `v10.5.1` (commit `79fb682…`) | `git` checkout at `/opt/nuclei-templates` |
 
 Plus a loopback target with files that trigger real `http/exposures` detections

@@ -2,7 +2,7 @@
 name = "nuclei"
 category = "web"
 upstream = "https://github.com/projectdiscovery/nuclei"
-upstream_verified = false
+upstream_verified = true
 language = "Go"
 license = "MIT"
 distribution = "go"

@@ -29,7 +29,7 @@ BLOCK_END = "<!-- GENERATED:engine-inventory END -->"
 _GO_INSTALL = re.compile(r"\bgo install\s+(\S+?)@")
 _GIT_PIN = re.compile(r"\bgit_pin\s+(\S+)\s")
 _PIP_ENGINE = re.compile(r"\bpip_engine\s+(\S+)\s")
-_GEM_INSTALL = re.compile(r"\bgem install\s+(?:--no-document\s+)?(\S+)\s+-v")
+_GEM_LOCK = re.compile(r"\bgem_lock\s+([a-z0-9-]+)")
 
 
 def _governed_install_tokens() -> tuple[dict[tuple[str, str], str], set[str]]:
@@ -37,9 +37,8 @@ def _governed_install_tokens() -> tuple[dict[tuple[str, str], str], set[str]]:
 
     Returns ``(engine_tokens, support_packages)``. ``engine_tokens`` maps a
     ``(kind, key)`` install token to the governed engine or data dependency that owns
-    it; ``support_packages`` is the set of runtime gem/pip package names a shipped
-    engine declares (e.g. whatweb's ``addressable``), which the forward pin test
-    already binds to the manifest.
+    it; ``support_packages`` is the set of shipped git engines that declare runtime
+    packages (e.g. whatweb's ``addressable``), installed from the engine's own lock.
     """
     manifests = load_all()
     tokens: dict[tuple[str, str], str] = {}
@@ -58,9 +57,9 @@ def _governed_install_tokens() -> tuple[dict[tuple[str, str], str], set[str]]:
                 # The ``pip_engine`` helper is called with the engine name, one venv each.
                 tokens[("pip", name)] = name
             case "gem" if source.package is not None:
-                tokens[("gem", source.package)] = name
-        for item in source.runtime_packages:
-            support.add(item.split("==", 1)[0])
+                tokens[("gem", name)] = name
+        if source.runtime_packages:
+            support.add(name)
     for name, data_manifest in load_all_data().items():
         repo = data_manifest.data.source.repo
         if repo is not None:
@@ -74,7 +73,7 @@ def installed_engine_tokens(dockerfile_text: str) -> list[tuple[str, str]]:
     found += [("pip", match.group(1)) for match in _PIP_ENGINE.finditer(dockerfile_text)]
     found += [("go", match.group(1)) for match in _GO_INSTALL.finditer(dockerfile_text)]
     found += [("git", match.group(1)) for match in _GIT_PIN.finditer(dockerfile_text)]
-    found += [("gem", match.group(1)) for match in _GEM_INSTALL.finditer(dockerfile_text)]
+    found += [("gem", match.group(1)) for match in _GEM_LOCK.finditer(dockerfile_text)]
     return found
 
 
@@ -139,6 +138,17 @@ def _adapter_text(manifest: EngineManifest) -> str:
     return "sì" if manifest.adapter.reviewed else "sì (timeout/profilo non rivisti)"
 
 
+def _levels_text(manifest: EngineManifest, in_image: bool) -> str:
+    """L1 and L2 are what the image build checks on every change; L3 is committed evidence."""
+    held = ["L1", "L2"] if in_image else []
+    proof = manifest.engine.authorized_scan
+    if proof is not None:
+        current = proof.version == manifest.engine.pinned_version
+        link = f"[L3](../{proof.document.removeprefix('docs/')})"
+        held.append(link if current else f"{link} solo su `{proof.version}`")
+    return " ".join(held) or "-"
+
+
 def _row_local(name: str, manifest: EngineManifest) -> str:
     engine = manifest.engine
     spec = by_name(name)
@@ -159,6 +169,7 @@ def _row_local(name: str, manifest: EngineManifest) -> str:
         _pin_text(manifest),
         f"{engine.evidence_version or '-'} ({verdict})",
         "sì" if spec.in_scanner_image else "no",
+        _levels_text(manifest, spec.in_scanner_image),
     ]
     return "| " + " | ".join(cells) + " |"
 
@@ -193,8 +204,9 @@ def render_inventory_block() -> str:
         "### Engine locali (installabili)",
         "",
         "| Engine | Categoria | Stato | Adapter | Mandatory | Upstream | Upstream verificato | "
-        "Licenza | Linguaggio | Distribuzione | Pin | Evidenza (esito pin) | In immagine |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "Licenza | Linguaggio | Distribuzione | Pin | Evidenza (esito pin) | In immagine | "
+        "Livelli |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         *(_row_local(name, manifest) for name, manifest in local),
         "",
         "### Engine che richiedono un prodotto esterno (solo manifest, `catalog-only`)",

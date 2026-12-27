@@ -2,7 +2,7 @@
 name = "commix"
 category = "web"
 upstream = "https://github.com/commixproject/commix"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "GPL-3.0"
 distribution = "git"

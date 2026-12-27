@@ -2,7 +2,7 @@
 name = "nosqlmap"
 category = "web"
 upstream = "https://github.com/codingo/NoSQLMap"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "GPL-3.0"
 distribution = "git"

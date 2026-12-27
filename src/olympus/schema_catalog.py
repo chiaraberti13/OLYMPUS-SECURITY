@@ -40,6 +40,7 @@ from olympus.engines.doctor import EngineDoctorReport
 from olympus.engines.evidence import EngineRunEvidence, EvidenceVerificationReport
 from olympus.engines.listing import EngineListReport
 from olympus.engines.preflight import EnginePreflightReport
+from olympus.engines.updates import EngineUpdatesReport
 from olympus.metis.models import EngagementPlan, IntelCaseDocument
 
 # The versioned per-tool API response envelopes (ARCH-4). These are pure Pydantic
@@ -124,6 +125,7 @@ PUBLISHED_CONTRACTS = (
         "olympus.engine-run-evidence-verification", "output", EvidenceVerificationReport
     ),
     PublishedContract("olympus.engine-doctor", "output", EngineDoctorReport),
+    PublishedContract("olympus.engine-updates", "output", EngineUpdatesReport),
     PublishedContract("olympus.engine-preflight", "output", EnginePreflightReport),
     PublishedContract("olympus.engine-list", "output", EngineListReport),
     PublishedContract("olympus.legacy-vap-snapshot", "output", LegacyVapSnapshot),

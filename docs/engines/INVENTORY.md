@@ -15,9 +15,9 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
   `recommended_scanner`, dello Smart Scan e del profilo Athena `deep`. Un test blocca l'insieme: allargarlo è una
   decisione da rivedere, non un effetto collaterale. Gli altri engine con adapter useranno `required_for_commands`
   (Fase 3, con la mappa dei comandi); l'engine nominato esplicitamente da un comando è sempre richiesto.
-- **Upstream verificato**: `no` per tutti. Lo diventa solo quando `olympus engines check-updates` (Fase 4) risolve
-  l'URL e trova tag compatibili col pin. Il 2026-11-03 i 21 repo GitHub rispondevano a `git ls-remote`; i siti dei
-  tre prodotti commerciali non sono stati controllati.
+- **Upstream verificato**: `sì` quando `olympus engines check-updates` ha trovato all'upstream la versione pinnata
+  (e, per gli engine git, lo stesso commit). Verificato il 2026-12-27 per tutti gli engine installabili e per i
+  template. I cinque prodotti esterni non hanno un pin da cercare.
 - **Pin**: versione/tag esatto; per gli engine git anche il commit (7 caratteri) che il probe dovrà verificare con
   `git rev-parse HEAD`. Nessun `latest`, `main` o `master`.
 - **Evidenza (esito pin)**: versione su cui è stata catturata l'evidenza di maturità
@@ -28,31 +28,37 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 - **In immagine**: se `docker/Dockerfile.scanners` lo installa davvero. Un test confronta ogni pin dei manifest con
   il Dockerfile e, in senso inverso, ogni pin del Dockerfile con un manifest.
 
+- **Livelli**: `L1` presenza (engine giusto, versione e commit), `L2` avvio (risponde come utente del runtime,
+  senza rete), `L3` scansione autorizzata reale con evidenza firmata. L1 e L2 sono provati per ogni engine
+  dell'immagine a ogni build in CI. L3 è dichiarato nel manifest (`[engine.authorized_scan]`) e un test ne verifica
+  la firma e la versione: non si deduce mai dagli altri due. `olympus engines doctor` riporta gli stessi tre
+  livelli per la macchina su cui gira.
+
 <!-- GENERATED:engine-inventory START -->
 
 ### Engine locali (installabili)
 
-| Engine | Categoria | Stato | Adapter | Mandatory | Upstream | Upstream verificato | Licenza | Linguaggio | Distribuzione | Pin | Evidenza (esito pin) | In immagine |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `arjun` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/Arjun | no | AGPL-3.0 | Python | pip | `2.2.7` | 2.x (compatible) | sì |
-| `commix` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/commixproject/commix | no | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì |
-| `dalfox` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/hahwul/dalfox | no | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì |
-| `dirsearch` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/maurosoria/dirsearch | no | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì |
-| `httpx` | web | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/projectdiscovery/httpx | no | MIT | Go | go | `v1.11.0` | 1.x (compatible) | sì |
-| `katana` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/katana | no | MIT | Go | go | `v1.7.0` | 1.x (compatible) | sì |
-| `nikto` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sullo/nikto | no | GPL-2.0 | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | no |
-| `nmap` | network | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/nmap/nmap | no | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì |
-| `nosqlmap` | web | catalog-only | no | - | https://github.com/codingo/NoSQLMap | no | GPL-3.0 | Python | git | `0.5` @ `898a60b` | - (-) | no |
-| `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | no | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì |
-| `sqlmap` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sqlmapproject/sqlmap | no | GPL-2.0 | Python | pip | `1.10.11` | 1.10.8 (RECONFIRM) | sì |
-| `subfinder` | dns | catalog-only | no | - | https://github.com/projectdiscovery/subfinder | no | MIT | Go | go | `v2.16.0` | - (-) | sì |
-| `testssl` | tls | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/testssl/testssl.sh | no | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì |
-| `theharvester` | dns | catalog-only | no | - | https://github.com/laramies/theHarvester | no | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no |
-| `wafw00f` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/EnableSecurity/wafw00f | no | BSD-3-Clause | Python | pip | `2.4.2` | 2.x (compatible) | sì |
-| `wapiti` | web | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/wapiti-scanner/wapiti | no | GPL-2.0 | Python | pip | `3.2.3` | - (-) | sì |
-| `whatweb` | web | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/urbanadventurer/WhatWeb | no | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | - (-) | sì |
-| `wpscan` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/wpscanteam/wpscan | no | WPScan Public Source (non-OSI) | Ruby | gem | `4.2.0` | - (-) | sì |
-| `xsstrike` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/XSStrike | no | GPL-3.0 | Python | git | `3.1.6` @ `65dd68a` (l'engine stampa `3.1.5`: pin = commit) | 3.1.5 (RECONFIRM) | sì |
+| Engine | Categoria | Stato | Adapter | Mandatory | Upstream | Upstream verificato | Licenza | Linguaggio | Distribuzione | Pin | Evidenza (esito pin) | In immagine | Livelli |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `arjun` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/Arjun | sì | AGPL-3.0 | Python | pip | `2.2.7` | 2.x (compatible) | sì | L1 L2 |
+| `commix` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/commixproject/commix | sì | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì | L1 L2 |
+| `dalfox` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/hahwul/dalfox | sì | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì | L1 L2 |
+| `dirsearch` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/maurosoria/dirsearch | sì | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì | L1 L2 |
+| `httpx` | web | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 |
+| `katana` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/katana | sì | MIT | Go | go | `v1.9.0` | 1.x (compatible) | sì | L1 L2 |
+| `nikto` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sullo/nikto | sì | GPL-3.0 (databases not GPL) | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | sì | L1 L2 |
+| `nmap` | network | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/nmap/nmap | sì | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì | L1 L2 [L3](../verify/2026-11-22-nmap-l3-engagement.md) |
+| `nosqlmap` | web | catalog-only | no | - | https://github.com/codingo/NoSQLMap | sì | GPL-3.0 | Python | git | `0.5` @ `898a60b` | - (-) | no | - |
+| `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | sì | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì | L1 L2 |
+| `sqlmap` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
+| `subfinder` | dns | catalog-only | no | - | https://github.com/projectdiscovery/subfinder | sì | MIT | Go | go | `v2.17.0` | - (-) | sì | L1 L2 |
+| `testssl` | tls | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 |
+| `theharvester` | dns | catalog-only | no | - | https://github.com/laramies/theHarvester | sì | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no | - |
+| `wafw00f` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/EnableSecurity/wafw00f | sì | BSD-3-Clause | Python | pip | `2.4.2` | 2.x (compatible) | sì | L1 L2 |
+| `wapiti` | web | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/wapiti-scanner/wapiti | sì | GPL-2.0 | Python | pip | `3.3.8` | - (-) | sì | L1 L2 |
+| `whatweb` | web | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/urbanadventurer/WhatWeb | sì | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | - (-) | sì | L1 L2 |
+| `wpscan` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/wpscanteam/wpscan | sì | WPScan Public Source (non-OSI) | Ruby | gem | `4.2.1` | - (-) | sì | L1 L2 |
+| `xsstrike` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/XSStrike | sì | GPL-3.0 | Python | git | `3.1.6` @ `65dd68a` (l'engine stampa `3.1.5`: pin = commit) | 3.1.5 (RECONFIRM) | sì | L1 L2 |
 
 ### Engine che richiedono un prodotto esterno (solo manifest, `catalog-only`)
 
@@ -72,7 +78,7 @@ Non sono codice ma decidono cosa trova l'engine: un insieme di template mobile c
 
 | Dipendenza | Usata da | Upstream | Verificato | Licenza | Pin |
 | --- | --- | --- | --- | --- | --- |
-| `nuclei-templates` | `nuclei` | https://github.com/projectdiscovery/nuclei-templates | no | MIT | `v10.5.1` @ `79fb682` |
+| `nuclei-templates` | `nuclei` | https://github.com/projectdiscovery/nuclei-templates | sì | MIT | `v10.5.1` @ `79fb682` |
 
 <!-- GENERATED:engine-inventory END -->
 
@@ -115,12 +121,14 @@ evidenza firmata) non si deduce mai da L1/L2 e vale solo con evidenza **committa
 | Tema | Fatto verificato | Decisione |
 | --- | --- | --- |
 | `pip install commix` | Il pacchetto PyPI `commix` 0.1 è di un autore terzo (*Bhai4You*), non di `commixproject/commix`. Era nell'immagine. | Installato da git (`v4.1`, commit pinnato). Lo schema rifiuta un manifest `pip` che nomini `commix` o `theHarvester`. |
-| `theHarvester` | PyPI `theHarvester` 0.0.1 è una release obsoleta; la 4.11.1 richiede Python >= 3.12, l'immagine è 3.11. | Fuori dall'immagine, `catalog-only`, TODO nel Dockerfile. Debito tecnico: portare la base a Python 3.12. |
-| `nikto` | Non è più installabile da apt; la 2.6.1 da git richiede il modulo Perl `XML::Writer`. | Fuori dall'immagine finché la build non è verificata (TODO nel Dockerfile). |
-| Toolchain Go | I `go.mod` dei pin richiedono Go 1.25-1.26; nessun `golang-go` Debian è così recente (la base è trixie, 1.24). Il vecchio `\|\| true` mascherava il fallimento. | `GOTOOLCHAIN=go1.26.10` pinnato; i 5 engine Go compilati e avviati in sandbox con questi pin. |
+| `theHarvester` | PyPI `theHarvester` 0.0.1 è una release obsoleta; la 4.11.1 si installa da git. | Fuori dall'immagine: non ha un adapter, quindi nessun comando potrebbe eseguirlo, e porterebbe con sé un driver di browser e un server Web. |
+| `nikto` | Non è più installabile da apt; la 2.6.1 da git richiede il modulo Perl `XML::Writer`. | Nell'immagine, da git, con i due moduli Perl. `engines doctor` nomina il modulo che manca. |
+| `nosqlmap` | La versione pinnata (0.5) è codice Python 2: su Python 3 non si compila. | Fuori dall'immagine. Python 2 non riceve correzioni di sicurezza dal 2020. |
+| Toolchain Go | I `go.mod` dei pin richiedono fino a Go 1.27; nessun `golang-go` Debian è così recente (la base è trixie, 1.24). Il vecchio `\|\| true` mascherava il fallimento. | `GOTOOLCHAIN=go1.27.5` pinnato. Il compilatore resta in uno stage di build e non arriva nell'immagine finale. |
 | apt | Debian rimuove le versioni vecchie e `snapshot.debian.org` non era raggiungibile. | Nessun engine via apt. `nmap` è compilato dal commit pinnato (il tarball firmato su nmap.org non era raggiungibile). |
-| Licenze | `nmap` è sotto Nmap Public Source License 0.95 (non OSI), non GPL-2.0; `whatweb` è GPL-2.0, non GPL-3.0; `arjun` è AGPL-3.0 (corretto nel registry; i metadati PyPI dicono GPL-3). | Registry corretto. La NPSL e l'AGPL hanno implicazioni sulla ridistribuzione dell'immagine: da far valutare prima di pubblicarla. `nikto` ha una licenza propria (codice GPL, database non GPL, distribuibili solo con nikto): non modificata, da rivedere. |
-| `wapiti3` | `3.3.x` richiede Python >= 3.12 (scoperto dal primo build CI: `No matching distribution found`). | Pin a `3.2.3`, l'ultima versione per Python 3.11. Debito: base Python 3.12 (TOOLS-5). |
+| Licenze | `nmap` è sotto Nmap Public Source License 0.95 (non OSI), non GPL-2.0; `whatweb` è GPL-2.0, non GPL-3.0; `arjun` è AGPL-3.0 (corretto nel registry; i metadati PyPI dicono GPL-3). | Registry corretto. La NPSL e l'AGPL hanno implicazioni sulla ridistribuzione dell'immagine: da far valutare prima di pubblicarla. `nikto` ha una licenza propria (codice GPL-3.0, database non GPL, distribuibili solo con nikto): non modificata, da rivedere. |
+| `wapiti3` | `3.3.x` richiede Python >= 3.12. | Immagine portata a Python 3.12, pin a `3.3.8`. |
+| Dipendenze transitive | Gli engine Python e Ruby fissavano solo il pacchetto principale. Il primo audit dei lock ha trovato `cryptography` 47.0.0, vulnerabile, richiesta da dirsearch. | Un lock con hash per engine in `docker/locks/`; `cryptography` spostata a una versione corretta; `pip-audit` sui lock Python in CI. |
 | Immagine scanner | Il primo build CI reale ha trovato, uno alla volta: `wapiti3` 3.3.x richiede Python 3.12; `wapiti3` 3.2.3 e `dirsearch` 0.5.0 chiedono `beautifulsoup4` incompatibili; `nmap` da git tenta di rigenerare `configure` (`autoconf` assente); `testssl.sh` richiede `ps`; `git` rifiuta i checkout di root come utente dell'immagine. | Un virtualenv per engine Python, `touch configure`, `procps`, `safe.directory` nel doctor e nello smoke test, `wapiti3` fermo a 3.2.3. |
 | Memoria del sandbox | nuclei con i 14.104 template pinnati è in OOM sotto il limite di default (`RLIMIT_AS` 2 GiB; Go riserva molto più di quanto usa) e dura ~420 s, oltre il timeout di default di 300 s. | Misurato nel sandbox reale: 4 GiB bastano. `min_memory_bytes = 4 GiB` e `timeout_seconds = 1200` nel manifest (`reviewed = true`); l'immagine imposta `THEMIS_SANDBOX_MEMORY_BYTES`. Il resolver condiviso applica il timeout a CLI/API/Web/worker e rifiuta il minimo di memoria sopra il tetto. Dettagli in [RESOURCES.md](RESOURCES.md). |
 | `xsstrike` | Il tag `3.1.6` punta a un commit il cui script stampa `v3.1.5`. | Il pin è il **commit**; la stringa di versione dell'engine non è usata come prova. |

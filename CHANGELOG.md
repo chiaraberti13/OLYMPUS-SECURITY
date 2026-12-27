@@ -11,6 +11,25 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Engine updates, three diagnostic levels and a reproducible scanner image (TOOLS-4.2, TOOLS-4.6, TOOLS-5)
+
+- `olympus engines check-updates` asks GitHub, PyPI and RubyGems about every pin: whether it is
+  still published, still at the pinned commit, and whether a newer release is allowed.
+- `olympus engines update <name> --to <release>` shows the exact change of the manifest and of
+  the scanner image; `--apply` writes it.
+- `olympus engines doctor` reports presence, startup and real authorized scan apart, names a
+  missing Perl module, and refuses a host where no engine can run. **Upgrade:** its JSON
+  contract, `olympus.engine-doctor`, moves to 2.0.0 (new `host` section and level fields).
+- The scanner image uses Python 3.12, ships nikto, installs the Python and Ruby engines only
+  from hash locks (`docker/locks/`) and has no compiler. CI audits the Python locks.
+- Engines updated: httpx 1.13.1, katana 1.9.0, subfinder 2.17.0, sqlmap 1.10.12,
+  wapiti 3.3.8, wpscan 4.2.1.
+
+### Fixed — Vulnerable dependency in the scanner image (TOOLS-4.6)
+
+- dirsearch pulled in `cryptography` 47.0.0, which has published vulnerabilities; the image now
+  installs a fixed release.
+
 ### Added — A queue with a limit, safe interruptions and engine profiles (API-3, TOOLS-4.3, WEB-6)
 
 - At most `THEMIS_MAX_QUEUED_JOBS` jobs may wait (default 1000). Past the limit the API and

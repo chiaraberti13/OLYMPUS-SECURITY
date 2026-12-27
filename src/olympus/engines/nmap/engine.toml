@@ -2,7 +2,7 @@
 name = "nmap"
 category = "network"
 upstream = "https://github.com/nmap/nmap"
-upstream_verified = false
+upstream_verified = true
 language = "C/C++"
 license = "Nmap Public Source License 0.95 (non-OSI)"
 distribution = "git"
@@ -12,6 +12,10 @@ update_policy = "manual"
 mandatory = true
 presence_probe = ["nmap", "--version"]
 capability = "network.scan"
+
+[engine.authorized_scan]
+version = "v7.992"
+document = "docs/verify/2026-11-22-nmap-l3-engagement.md"
 
 [engine.source]
 repo = "https://github.com/nmap/nmap"

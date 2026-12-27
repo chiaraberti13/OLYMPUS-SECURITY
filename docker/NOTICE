@@ -14,10 +14,12 @@ nmap - Nmap Public Source License (NPSL) version 0.95, NOT the GNU GPL.
   nmap in proprietary products. Using it inside this image for internal tooling is
   one thing; republishing the image publicly is a decision for whoever publishes it.
 
-nikto - not shipped in this image today (see the TODO(TOOLS-4) in
-  docker/Dockerfile.scanners). Its licence covers Nikto's code only; the databases
-  are NOT GPL and may only be distributed as part of Nikto. Before nikto is added,
-  copy its COPYING file here and review the terms the same way.
+nikto - code under GPL-3.0-only (LibWhisker under its own terms); its DATABASES ARE NOT GPL.
+  Text: /usr/share/licenses/olympus-engines/nikto/ (copied from the pinned source)
+  Terms: https://cirt.net/Nikto-Licensing
+  The databases may only be distributed as part of the official Nikto package, for use with
+  Nikto. The image carries the complete, unmodified checkout at /opt/nikto; whoever publishes
+  the image decides whether that satisfies the terms.
 
 Other bundled engines
 ---------------------

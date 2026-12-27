@@ -116,6 +116,17 @@ class Source(_Frozen):
         return self
 
 
+class AuthorizedScan(_Frozen):
+    """A real scan of an authorized target, whose signed evidence is in the repository.
+
+    This is level 3 of ``engines doctor``. It is declared by hand, next to the evidence, and
+    never worked out from the engine being installed. It counts only for ``version``.
+    """
+
+    version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
+    document: str = Field(pattern=r"^docs/verify/[A-Za-z0-9._-]{1,120}\.md$")
+
+
 class ResourceMeasurement(_Frozen):
     """Reproducible environment metadata behind reviewed resource values."""
 
@@ -237,6 +248,13 @@ class Engine(_Frozen):
     requires_commands: list[
         Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")]
     ] = Field(default_factory=list, max_length=16)
+    #: Perl modules the engine loads. ``engines doctor`` loads each one with the engine's own
+    #: interpreter, so a missing module is named instead of read as a broken engine.
+    requires_perl_modules: list[
+        Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Za-z0-9_]*(::[A-Za-z0-9_]+){0,5}$")]
+    ] = Field(default_factory=list, max_length=8)
+    #: Level 3: the committed proof that this engine really scanned an authorized target.
+    authorized_scan: AuthorizedScan | None = None
     capability: DottedId
     source: Source
 

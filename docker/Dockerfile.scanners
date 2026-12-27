@@ -10,23 +10,20 @@
 # Coverage of the 24-scanner catalogue. Every pin below mirrors
 # src/olympus/engines/<name>/engine.toml; tests/unit/test_engine_dockerfile_pins.py
 # fails when a manifest and this file disagree.
-#   pip      : sqlmap, wafw00f, arjun, wapiti3, dirsearch   (exact ==pins, one venv each)
-#   git      : nmap (built), whatweb, testssl.sh, xsstrike, commix, and the
+#   pip      : sqlmap, wafw00f, arjun, wapiti3, dirsearch   (one venv each, hash-locked)
+#   git      : nmap (built), whatweb, testssl.sh, xsstrike, commix, nikto, and the
 #              nuclei-templates data dependency (full commit SHA)
 #   go       : nuclei, httpx, katana, subfinder, dalfox     (exact tags, pinned
 #              Go toolchain)
-#   gem      : wpscan            (WPScan Public Source licence; free API token
-#                                 required for the vulnerability database)
+#   gem      : wpscan            (hash-locked; WPScan Public Source licence; free API
+#                                 token required for the vulnerability database)
 #
-# NOT installed yet, and deliberately not faked with `|| true` (an engine that is
+# NOT installed, and deliberately not faked with `|| true` (an engine that is
 # absent and declared beats one that is only pretend-installed):
-#   TODO(TOOLS-4): nikto 2.6.1 (git) - needs the Perl module XML::Writer
-#       (libxml-writer-perl) on top of libnet-ssleay-perl; verify the build first.
-#   TODO(TOOLS-4): NoSQLMap 0.5 (git) - runtime dependencies not yet verified;
-#       it has no Olympus adapter either.
-#   TODO(TOOLS-4): theHarvester - 4.x needs Python >= 3.12 and this image is 3.11;
-#       PyPI "theHarvester" 0.0.1 is a stale release, not the tool.
-#   The final build check runs strict diagnostics as the runtime user.
+#   TODO(TOOLS-4): nosqlmap 0.5 - the pinned release is Python 2 code (it does not even
+#       compile on Python 3), and Python 2 has had no security fixes since 2020.
+#   TODO(TOOLS-4): theharvester 4.x - it has no Olympus adapter, so nothing could run it,
+#       and it would add a browser driver and a web server to the image.
 #   API/daemon or commercial engines zap, openvas, nessus, burp, acunetix cannot
 #   be installed here (see docs/scanner-matrix.md and `olympus themis deps`).
 #
@@ -35,91 +32,122 @@
 # refuses to call "clean". Git engines are fetched BY COMMIT and re-checked with
 # `git rev-parse HEAD`. There is deliberately no apt-installed engine: Debian drops
 # old versions, so an apt pin cannot be reproduced; nmap is built from its pinned
-# commit instead (nmap.org and the PGP-signed tarball were not reachable from the
-# environment this was verified in).
+# commit instead. The dependencies of the Python and Ruby engines come only from
+# docker/locks/, with their hashes (scripts/lock_engine_environments.py).
 #
-# To refresh the base digest: `docker manifest inspect python:3.11-slim`.
-FROM python:3.11-slim@sha256:9534e5a8e315485d4061ed659af0fd78a284c015f9b73661b41d6bab25604534
-
+# The engines are built in stages of their own, in parallel, so the final image has no
+# compiler and no Go toolchain, and a change to Olympus does not rebuild any engine.
+#
+# To refresh the base digest: `docker manifest inspect python:3.12-slim`.
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
 # Every RUN below is `set -eux -o pipefail`: no step may fail silently.
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
-
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DEBIAN_FRONTEND=noninteractive \
-    GOBIN=/usr/local/bin \
-    PATH=/usr/local/go/bin:/usr/local/bin:$PATH
+    DEBIAN_FRONTEND=noninteractive
 
-# Mandatory toolchain + helpers (strict): the pip/go/gem/git layers below need
-# these, so a failure here *should* fail the build. procps (ps), bsdmainutils (hexdump)
-# and dnsutils (dig) are runtime requirements of testssl.sh, found by the image smoke test.
+FROM base AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        dnsutils whois curl ca-certificates git libssl-dev procps \
-        golang-go ruby ruby-dev build-essential bsdmainutils \
+        curl ca-certificates git libssl-dev libffi-dev golang-go ruby ruby-dev build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
-
-COPY pyproject.toml README.md LICENSE ./
-COPY src ./src
-COPY --chown=0:0 deploy/security/scanner-runtime-attestation.json \
-    /etc/olympus/scanner-runtime.json
-# Pin the trust anchor's mode: root-owned, not group/other writable, or
-# require_scanner_isolation() rejects it (COPY preserves the context's 0664).
-RUN chmod 0444 /etc/olympus/scanner-runtime.json
-RUN pip install --no-cache-dir ".[api,report]"
+FROM build AS build-helpers
+COPY docker/bin/ /usr/local/bin/
 
 # Python scanners, exact versions from PyPI (each confirmed to be the upstream project's
 # own package), each in ITS OWN virtualenv. Isolation is not optional: the first CI build
 # showed wapiti3 3.2.3 (beautifulsoup4==4.12.3) and dirsearch 0.5.0 (beautifulsoup4==4.14.3)
 # cannot share an interpreter, and a shared one would also let a scanner's dependencies
-# change Olympus's own runtime. Each console script is linked into /usr/local/bin.
-# Only top-level packages are pinned; transitive dependencies float until each engine gets
-# a hash-locked environment (TOOLS-5). wapiti3 is held at 3.2.3 because 3.3.x requires
-# Python >= 3.12 and this image is 3.11. `commix` is deliberately NOT here: PyPI "commix" is
+# change Olympus's own runtime. `commix` is deliberately NOT here: PyPI "commix" is
 # a third-party package (author "Bhai4You"), not commixproject/commix (installed from git).
-RUN pip_engine() { \
-        python -m venv "/opt/venvs/$1" \
-        && "/opt/venvs/$1/bin/pip" install --no-cache-dir "$2" \
-        && ln -s "/opt/venvs/$1/bin/$3" "/usr/local/bin/$3"; \
-    }; \
-    pip_engine sqlmap 'sqlmap==1.10.11' sqlmap; \
+FROM build-helpers AS python-engines
+COPY docker/locks/ /locks/
+RUN pip_engine sqlmap 'sqlmap==1.10.12' sqlmap; \
     pip_engine wafw00f 'wafw00f==2.4.2' wafw00f; \
     pip_engine arjun 'arjun==2.2.7' arjun; \
-    pip_engine wapiti 'wapiti3==3.2.3' wapiti; \
+    pip_engine wapiti 'wapiti3==3.3.8' wapiti; \
     pip_engine dirsearch 'dirsearch==0.5.0' dirsearch
+# XSStrike itself is a git checkout; these are the packages its manifest declares:
+# 'tld==0.13.2' 'fuzzywuzzy==0.18.0' 'requests==2.34.2'
+RUN python -m venv /opt/venvs/xsstrike; \
+    /opt/venvs/xsstrike/bin/pip install --no-cache-dir --no-deps --require-hashes -r /locks/xsstrike.txt
 
-# Git-distributed engines, each fetched by full commit SHA and verified. (nmap ships a
-# generated `configure`; a fresh checkout leaves it older than configure.ac, so make would
-# try to regenerate it with autoconf. `touch` only fixes the timestamp: the tree stays
-# byte-identical to the pinned commit.) The recipe
+# Ruby engines: WPScan (needs a free WPScan API token for the vulnerability database) and
+# the one gem WhatWeb wants. Each has its own gem home, for the reason given above.
+FROM build-helpers AS ruby-engines
+COPY docker/locks/ /locks/
+RUN gem_lock whatweb; gem_lock wpscan
+
+# nmap ships a generated `configure`; a fresh checkout leaves it older than configure.ac, so
+# make would try to regenerate it with autoconf. `touch` only fixes the timestamp. The build
+# happens in a copy: the checkout that goes into the image stays the pinned commit.
+FROM build-helpers AS nmap
+RUN git_pin https://github.com/nmap/nmap 0ee561663c1d7d2d4e708cd414dccfd3d9df30d9 /opt/nmap; \
+    cp -a /opt/nmap /build-nmap; \
+    cd /build-nmap; \
+    find . -name configure -type f -exec touch {} +; \
+    ./configure --without-zenmap --without-ndiff --without-nping --without-ncat --without-nmap-update; \
+    make -j"$(nproc)"; \
+    make install DESTDIR=/out
+
+# Go engines, exact tags. Their go.mod files require Go 1.27, newer than any
+# Debian golang-go, so the toolchain is pinned too: GOTOOLCHAIN makes Go download
+# exactly this release through the Go module proxy and verify it against the
+# checksum database (GOSUMDB is explicit and never "off": a failed verification
+# fails the build). The distro golang-go (installed above) is ONLY the bootstrap
+# that performs that download; it must be >= 1.21, which the guard below enforces
+# with a readable message. Both ENV lines come before the first `go` command.
+# The dependencies of each engine are the ones its own go.mod names, checked the same way.
+FROM build AS go-engines
+ENV GOTOOLCHAIN=go1.27.5 \
+    GOSUMDB=sum.golang.org \
+    CGO_ENABLED=0 \
+    GOBIN=/out
+RUN v="$(GOTOOLCHAIN=local go env GOVERSION)"; minor="${v#go1.}"; minor="${minor%%.*}"; \
+    test "$minor" -ge 21 \
+        || { echo "bootstrap Go is ${v}; >= go1.21 is required to fetch the pinned toolchain" >&2; exit 1; }; \
+    go version | grep -F 'go1.27.5'
+RUN go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1 \
+    && go install github.com/projectdiscovery/httpx/cmd/httpx@v1.13.1 \
+    && go install github.com/projectdiscovery/katana/cmd/katana@v1.9.0 \
+    && go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.17.0 \
+    && go install github.com/hahwul/dalfox/v2@v2.13.0
+
+FROM base
+# Runtime commands only. procps (ps), bsdmainutils (hexdump) and dnsutils (dig) are what
+# testssl.sh calls; the two Perl modules are what nikto loads.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        dnsutils whois curl ca-certificates git procps bsdmainutils ruby \
+        perl libxml-writer-perl libnet-ssleay-perl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY docker/bin/ /usr/local/bin/
+# Git-distributed engines, each fetched by full commit SHA and verified. The recipe
 # is the one EngineManifest.install_command() prints, so what an operator is told
 # to run is what this image runs.
-RUN git_pin() { \
-        git init -q "$3" \
-        && git -C "$3" fetch -q --depth 1 "$1" "$2" \
-        && git -C "$3" checkout -q --detach FETCH_HEAD \
-        && test "$(git -C "$3" rev-parse HEAD)" = "$2"; \
-    }; \
-    launcher() { \
-        printf '#!/bin/sh\nexec %s %s "$@"\n' "$2" "$3" > "/usr/local/bin/$1"; \
-        chmod 0755 "/usr/local/bin/$1"; \
-    }; \
-    git_pin https://github.com/nmap/nmap 0ee561663c1d7d2d4e708cd414dccfd3d9df30d9 /opt/nmap; \
-    (cd /opt/nmap && find . -name configure -type f -exec touch {} + && ./configure --without-zenmap --without-ndiff --without-nping --without-ncat --without-nmap-update && make -j"$(nproc)" && make install); \
+RUN git_pin https://github.com/projectdiscovery/nuclei-templates 79fb682760ab3d5b0e22afbb44709353cbebf023 /opt/nuclei-templates; \
     git_pin https://github.com/urbanadventurer/WhatWeb d279d93042d034f3fd29d5a893d44ccc0595d3f8 /opt/whatweb; \
-    gem install --no-document addressable -v 2.9.2; \
-    launcher whatweb ruby /opt/whatweb/whatweb; \
     git_pin https://github.com/testssl/testssl.sh 97763a411c525720a5f9bd9d2cded416b10f210a /opt/testssl; \
-    ln -s /opt/testssl/testssl.sh /usr/local/bin/testssl.sh; \
     git_pin https://github.com/s0md3v/XSStrike 65dd68ae9051ce7cecf3be23fbda6e329d8580af /opt/xsstrike; \
-    python -m venv /opt/venvs/xsstrike; \
-    /opt/venvs/xsstrike/bin/pip install --no-cache-dir 'tld==0.13.2' 'fuzzywuzzy==0.18.0' 'requests==2.34.2'; \
-    launcher xsstrike /opt/venvs/xsstrike/bin/python /opt/xsstrike/xsstrike.py; \
     git_pin https://github.com/commixproject/commix 06beb622db6f9b8ffe4e51f7dea4414303c750ce /opt/commix; \
+    git_pin https://github.com/sullo/nikto d201dac320fc5187eac75e723dd07a716196ec5a /opt/nikto
+COPY --from=nmap /opt/nmap /opt/nmap
+COPY --from=nmap /out/ /
+COPY --from=python-engines /opt/venvs /opt/venvs
+COPY --from=ruby-engines /opt/gems /opt/gems
+COPY --from=go-engines /out/ /usr/local/bin/
+RUN for item in sqlmap:sqlmap wafw00f:wafw00f arjun:arjun wapiti:wapiti dirsearch:dirsearch; do \
+        ln -s "/opt/venvs/${item%%:*}/bin/${item##*:}" "/usr/local/bin/${item##*:}"; \
+    done; \
+    ln -s /opt/testssl/testssl.sh /usr/local/bin/testssl.sh; \
+    launcher whatweb env GEM_HOME=/opt/gems/whatweb ruby /opt/whatweb/whatweb; \
+    launcher wpscan env GEM_HOME=/opt/gems/wpscan ruby /opt/gems/wpscan/bin/wpscan; \
+    launcher xsstrike /opt/venvs/xsstrike/bin/python /opt/xsstrike/xsstrike.py; \
     launcher commix python /opt/commix/commix.py; \
-    git_pin https://github.com/projectdiscovery/nuclei-templates 79fb682760ab3d5b0e22afbb44709353cbebf023 /opt/nuclei-templates
+    launcher nikto perl /opt/nikto/program/nikto.pl; \
+    rm /usr/local/bin/{git_pin,pip_engine,gem_lock,launcher}
 
 # nuclei finds its templates through $HOME, which the sandbox user does not share, so
 # Themis passes the directory explicitly (-templates) from this variable. The checkout
@@ -133,44 +161,24 @@ ENV THEMIS_NUCLEI_TEMPLATES=/opt/nuclei-templates
 # nuclei with a smaller template set can lower it again.
 ENV THEMIS_SANDBOX_MEMORY_BYTES=4294967296
 
-# Go engines, exact tags. Their go.mod files require Go 1.25-1.26, newer than any
-# Debian golang-go, so the toolchain is pinned too: GOTOOLCHAIN makes Go download
-# exactly this release through the Go module proxy and verify it against the
-# checksum database (GOSUMDB is explicit and never "off": a failed verification
-# fails the build). The distro golang-go (installed above) is ONLY the bootstrap
-# that performs that download; it must be >= 1.21, which the guard below enforces
-# with a readable message. Both ENV lines come before the first `go` command.
-# Static binaries (CGO_ENABLED=0) were built and run with these pins.
-# Bump deliberately via `olympus engines update`.
-ENV GOTOOLCHAIN=go1.26.10 \
-    GOSUMDB=sum.golang.org \
-    CGO_ENABLED=0
-RUN v="$(GOTOOLCHAIN=local go env GOVERSION)"; minor="${v#go1.}"; minor="${minor%%.*}"; \
-    test "$minor" -ge 21 \
-        || { echo "bootstrap Go is ${v}; >= go1.21 is required to fetch the pinned toolchain" >&2; exit 1; }; \
-    go version | grep -F 'go1.26.10'
-RUN go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1 \
-    && go install github.com/projectdiscovery/httpx/cmd/httpx@v1.11.0 \
-    && go install github.com/projectdiscovery/katana/cmd/katana@v1.7.0 \
-    && go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.16.0 \
-    && go install github.com/hahwul/dalfox/v2@v2.13.0
-
-# WordPress scanner (Ruby gem; needs a free WPScan API token for the vuln DB).
-RUN gem install wpscan -v 4.2.0
-
 # Licence texts of the engines bundled with their own terms, and the notice that
 # tells whoever publishes this image what to review (see docker/NOTICE).
 COPY docker/NOTICE /NOTICE
-RUN install -d /usr/share/licenses/olympus-engines/nmap \
-    && cp /opt/nmap/LICENSE /usr/share/licenses/olympus-engines/nmap/LICENSE
+RUN install -d /usr/share/licenses/olympus-engines/{nmap,nikto} \
+    && cp /opt/nmap/LICENSE /usr/share/licenses/olympus-engines/nmap/LICENSE \
+    && cp /opt/nikto/COPYING* /usr/share/licenses/olympus-engines/nikto/
 
-# The scanner installs above can pull an older transitive pin (seen:
-# a scanner dragged typing_extensions down to 4.10, where pydantic_core's
-# ``Sentinel`` import fails and *olympus itself* no longer imports in the image).
-# Re-assert the controlling runtime's own constraint LAST so the worker always
-# starts, whatever a scanner's loose deps resolved to.
-RUN pip install --no-cache-dir --no-deps --upgrade "typing_extensions>=4.13" \
-    && python -c "import olympus, pydantic_core"  # fail the build if the closure is broken
+# Olympus itself comes last: nothing above depends on it.
+WORKDIR /app
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+COPY --chown=0:0 deploy/security/scanner-runtime-attestation.json \
+    /etc/olympus/scanner-runtime.json
+# Pin the trust anchor's mode: root-owned, not group/other writable, or
+# require_scanner_isolation() rejects it (COPY preserves the context's 0664).
+RUN chmod 0444 /etc/olympus/scanner-runtime.json
+RUN pip install --no-cache-dir ".[api,report]" \
+    && python -c "import olympus, pydantic_core"
 
 RUN groupadd --gid 10001 olympus \
     && useradd --uid 10001 --gid 10001 --no-create-home olympus \

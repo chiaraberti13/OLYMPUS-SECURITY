@@ -2,7 +2,7 @@
 name = "theharvester"
 category = "dns"
 upstream = "https://github.com/laramies/theHarvester"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "GPL-2.0"
 distribution = "git"

@@ -1,7 +1,7 @@
 [data]
 name = "nuclei-templates"
 upstream = "https://github.com/projectdiscovery/nuclei-templates"
-upstream_verified = false
+upstream_verified = true
 license = "MIT"
 # Tag v10.5.1; the commit is what the probe checks (`git rev-parse HEAD`).
 pinned_version = "v10.5.1"

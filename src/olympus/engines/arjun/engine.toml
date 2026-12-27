@@ -2,7 +2,7 @@
 name = "arjun"
 category = "web"
 upstream = "https://github.com/s0md3v/Arjun"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "AGPL-3.0"
 distribution = "pip"

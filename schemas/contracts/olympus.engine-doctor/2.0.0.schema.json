@@ -44,6 +44,9 @@
     "DoctorEngineStatus": {
       "additionalProperties": false,
       "properties": {
+        "authorized_scan": {
+          "$ref": "#/$defs/Level"
+        },
         "configured": {
           "anyOf": [
             {
@@ -133,6 +136,34 @@
           ],
           "title": "Pinned Version"
         },
+        "presence": {
+          "$ref": "#/$defs/Level"
+        },
+        "scan_document": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scan Document"
+        },
+        "scan_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scan Version"
+        },
+        "startup": {
+          "$ref": "#/$defs/Level"
+        },
         "state": {
           "title": "State",
           "type": "string"
@@ -163,13 +194,78 @@
         "configured",
         "in_scanner_image",
         "notes",
+        "presence",
+        "startup",
+        "authorized_scan",
+        "scan_version",
+        "scan_document",
         "data"
       ],
       "title": "DoctorEngineStatus",
       "type": "object"
+    },
+    "DoctorHostStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "machine": {
+          "title": "Machine",
+          "type": "string"
+        },
+        "problems": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Problems",
+          "type": "array"
+        },
+        "sandbox_memory_bytes": {
+          "title": "Sandbox Memory Bytes",
+          "type": "integer"
+        },
+        "scratch_dir": {
+          "title": "Scratch Dir",
+          "type": "string"
+        },
+        "scratch_free_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scratch Free Bytes"
+        },
+        "system": {
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "machine",
+        "scratch_dir",
+        "scratch_free_bytes",
+        "sandbox_memory_bytes",
+        "problems"
+      ],
+      "title": "DoctorHostStatus",
+      "type": "object"
+    },
+    "Level": {
+      "enum": [
+        "passed",
+        "failed",
+        "not-checked",
+        "outdated",
+        "not-proven"
+      ],
+      "title": "Level",
+      "type": "string"
     }
   },
-  "$id": "urn:olympus:schema:olympus.engine-doctor:1.0.0",
+  "$id": "urn:olympus:schema:olympus.engine-doctor:2.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -191,6 +287,9 @@
       "title": "Exit Code",
       "type": "integer"
     },
+    "host": {
+      "$ref": "#/$defs/DoctorHostStatus"
+    },
     "optional_missing": {
       "items": {
         "type": "string"
@@ -205,13 +304,14 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
-      "default": "1.0.0",
+      "const": "2.0.0",
+      "default": "2.0.0",
       "title": "Schema Version",
       "type": "string"
     }
   },
   "required": [
+    "host",
     "engines",
     "blocking",
     "optional_missing",

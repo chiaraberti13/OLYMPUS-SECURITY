@@ -720,6 +720,15 @@ Verify one engagements database snapshot.
 | --- | --- | --- | --- | --- |
 | `--backup` | option | yes | — | Snapshot file to verify. |
 
+### `olympus engines check-updates`
+
+Compare every pin with its upstream (GitHub, PyPI, RubyGems).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--engine` | option | no | — | Check only this pin. Repeatable. |
+| `--format` | option | no | `table` | table or json. |
+
 ### `olympus engines doctor`
 
 Check the host against the manifests; print the exact install command for any gap.
@@ -748,6 +757,18 @@ Fail-closed readiness gate for a planned scan (no network, no target).
 | `--command` | option | no | — | Also require every engine this command needs (e.g. 'themis.run'); unknown → exit 2. |
 | `--allow-missing-engines` | option | no | `False` | Tolerate a missing OPTIONAL engine (degraded, exit 5); mandatory still blocks. |
 | `--format` | option | no | `table` | table or json. |
+
+### `olympus engines update`
+
+Prepare a new pin in a source checkout: manifest and scanner image, as one diff.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `name` | argument | yes | — | Engine or data dependency, e.g. httpx. |
+| `--to` | option | yes | — | Exact release to pin, e.g. v1.13.1. |
+| `--apply` | option | no | `False` | Write the files. Default: show the diff. |
+| `--beyond-policy` | option | no | `False` | Accept a jump larger than the update policy of the engine allows. |
+| `--repository` | option | no | — | Olympus source checkout to change. |
 
 ### `olympus engines verify-evidence`
 

@@ -2,7 +2,7 @@
 name = "wafw00f"
 category = "web"
 upstream = "https://github.com/EnableSecurity/wafw00f"
-upstream_verified = false
+upstream_verified = true
 language = "Python"
 license = "BSD-3-Clause"
 distribution = "pip"
