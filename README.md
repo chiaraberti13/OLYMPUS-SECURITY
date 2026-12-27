@@ -447,6 +447,9 @@ workbench (`/artemis`, `POST /api/v1/artemis/fingerprint`) that passively matche
 captured HTTP response against the curated technology signatures. See
 the [Web user guide](docs/web-guide.md) and the [technical reference](docs/web.md).
 
+The web and terminal interfaces are available in English and Italian: use the button in
+the web header, or `olympus ui --language it`.
+
 For multi-user deployments the API also accepts offline-verified OIDC bearer
 tokens with a pinned issuer, audience and local JWKS (`--oidc-issuer`,
 `--oidc-audience`, `--oidc-jwks`). The verified subject still uses the local

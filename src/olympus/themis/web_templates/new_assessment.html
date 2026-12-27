@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% from "_steps.html" import steps with context %}
 {% block title %}{{ _("New assessment") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>{{ _("New assessment") }}</h1>
+  {{ steps(1) }}
   <p class="muted">
     {{ _("A guided flow: choose an engagement and target, pick the kind of work, and let Olympus pick the tool — or choose your own. The next screen previews exactly what will run, with its risk level, before you authorize it. There is no free-form command line.") }}
   </p>

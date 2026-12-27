@@ -136,7 +136,7 @@ def test_a_passage_in_the_other_language_is_marked() -> None:
     assert body.count("lang='it'") == 1 and "<p lang='it'>Questa" in body
 
 
-@pytest.mark.parametrize("guide", ["install", "web-guide", "configuration", "tui"])
+@pytest.mark.parametrize("guide", ["install", "web-guide", "configuration", "tui", "accessibility"])
 def test_main_guides_exist_in_both_languages_and_link_each_other(guide: str) -> None:
     english = (DOCS / f"{guide}.md").read_text(encoding="utf-8")
     italian = (DOCS / f"{guide}.it.md").read_text(encoding="utf-8")

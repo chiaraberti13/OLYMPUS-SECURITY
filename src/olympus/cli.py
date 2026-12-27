@@ -606,12 +606,21 @@ def capability_catalog(
 
 
 @app.command("ui")
-def terminal_ui() -> None:
+def terminal_ui(
+    language: str = typer.Option(
+        "en", "--language", envvar="OLYMPUS_LANGUAGE", help="Interface language: en or it."
+    ),
+) -> None:
     """Open the keyboard-first interface for every Olympus tool."""
     from typer.main import get_command
 
+    from olympus.core.i18n import LANGUAGES, set_language
     from olympus.tui import OlympusTui
 
+    if language not in LANGUAGES:
+        typer.echo("olympus: --language must be 'en' or 'it'", err=True)
+        raise typer.Exit(code=int(ExitCode.USAGE))
+    set_language(language)
     root = get_command(app)
     # Typer vendors its own Click, so the root is a TyperGroup that does not
     # subclass the stdlib ``click.Group``; detect a command group structurally by

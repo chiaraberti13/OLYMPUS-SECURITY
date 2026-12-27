@@ -4,7 +4,7 @@
 
 `olympus ui` è l'interfaccia da tastiera per tutti i comandi di Olympus. Usa gli stessi
 oggetti Typer/Click della riga di comando: i nuovi strumenti compaiono da soli, senza un
-secondo catalogo da mantenere. I testi dell'interfaccia sono per ora in inglese.
+secondo catalogo da mantenere.
 
 ![Interfaccia da terminale di Olympus](images/olympus-tui.png)
 
@@ -22,6 +22,18 @@ La vista di esecuzione avvia `python -m olympus.cli` con un vettore di argomenti
 senza shell. Output ed errori confluiscono in un registro di dimensione limitata e il
 codice di uscita reale resta visibile. L'interfaccia quindi non reinterpreta i risultati
 e non sostituisce gli output destinati ad altri programmi.
+
+### Lingua
+
+L'interfaccia è disponibile in italiano e in inglese. L'inglese è il valore predefinito,
+così script e schermate non cambiano da soli:
+
+```bash
+olympus ui --language it
+```
+
+Per usare sempre l'italiano, imposta `OLYMPUS_LANGUAGE=it`. Nomi dei comandi, opzioni,
+loro descrizioni e output dei comandi restano in inglese.
 
 ## Confine di sicurezza
 

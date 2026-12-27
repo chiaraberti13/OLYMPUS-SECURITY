@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% from "_steps.html" import steps with context %}
 {% block title %}{{ _("Preview") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>{{ _("Olympus is about to run") }}</h1>
+  {{ steps(2) }}
   <p class="muted">
     {{ _("Nothing has run yet. Review exactly what will happen, then authorize and launch. The scan goes through the same scope gate, authorization check and sandbox as the command line.") }}
   </p>
@@ -20,7 +22,7 @@
       <br><span class="muted">{{ summary }}</span>
     </dd>
     <dt>{{ _("Target") }}</dt>
-    <dd><code>{{ target_display }}</code> <span class="muted">({{ target_kind }})</span></dd>
+    <dd><code>{{ target_display }}</code> <span class="muted">({{ target_kind | label }})</span></dd>
     <dt>{{ _("Planned command") }}</dt>
     <dd>
       {% if planned_command %}

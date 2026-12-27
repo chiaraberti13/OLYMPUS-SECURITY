@@ -23,6 +23,7 @@ from typing import Any
 import typer
 
 from olympus.cli import app
+from olympus.core.i18n import msg
 
 
 class FieldKind(StrEnum):
@@ -201,7 +202,12 @@ def validate_values(form: CommandForm, values: Mapping[str, object]) -> list[str
     for field_ in form.fields:
         present = field_.name in values and values[field_.name] not in (None, "", [])
         if field_.required and not present:
-            errors.append(f"{field_.name}: required")
+            errors.append(
+                msg(
+                    "%(field)s: required",
+                    field=field_.name,
+                )
+            )
             continue
         if not present:
             continue
@@ -215,17 +221,45 @@ def validate_values(form: CommandForm, values: Mapping[str, object]) -> list[str
 def _validate_entry(field_: FormField, entry: object) -> list[str]:
     errors: list[str] = []
     if field_.kind is FieldKind.CHOICE and str(entry) not in field_.choices:
-        errors.append(f"{field_.name}: {entry!r} is not one of {', '.join(field_.choices)}")
+        errors.append(
+            msg(
+                "%(field)s: %(value)r is not one of %(choices)s",
+                field=field_.name,
+                value=entry,
+                choices=", ".join(field_.choices),
+            )
+        )
     elif field_.kind in (FieldKind.INTEGER, FieldKind.NUMBER):
         try:
             number = int(str(entry)) if field_.kind is FieldKind.INTEGER else float(str(entry))
         except (TypeError, ValueError):
-            errors.append(f"{field_.name}: {entry!r} is not a valid {field_.kind.value}")
+            errors.append(
+                msg(
+                    "%(field)s: %(value)r is not a valid %(kind)s",
+                    field=field_.name,
+                    value=entry,
+                    kind=msg(field_.kind.value),
+                )
+            )
             return errors
         if field_.minimum is not None and number < field_.minimum:
-            errors.append(f"{field_.name}: {number} is below the minimum {field_.minimum}")
+            errors.append(
+                msg(
+                    "%(field)s: %(number)s is below the minimum %(limit)s",
+                    field=field_.name,
+                    number=number,
+                    limit=field_.minimum,
+                )
+            )
         if field_.maximum is not None and number > field_.maximum:
-            errors.append(f"{field_.name}: {number} is above the maximum {field_.maximum}")
+            errors.append(
+                msg(
+                    "%(field)s: %(number)s is above the maximum %(limit)s",
+                    field=field_.name,
+                    number=number,
+                    limit=field_.maximum,
+                )
+            )
     return errors
 
 

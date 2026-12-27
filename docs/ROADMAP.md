@@ -68,15 +68,15 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 |---|---|---|---|
 | **0 · Verità** | Ciò che il repository dichiara corrisponde ai fatti | `CI-1`, `SEC-6`, `CLI-1`, `WEB-10`, `DOCS-6` | CI verde sul commit pubblicato |
 | **1 · Sicurezza e primo utilizzo** | Accesso affidabile e primo comando riuscito | `SEC-7`, `SEC-8`, `CLI-2`, `SEC-9`, `SEC-10` | Nessun riscontro A o M di sicurezza aperto, salvo `SEC-4.1` (ondata 5); percorso del README eseguito in CI |
-| **2 · Esperienza** | Una sola interfaccia, chiara, in italiano e inglese | `WEB-11`, `WEB-12`, `I18N-1`, `DEMO-4`, `DOCS-3`, poi `WEB-5`, `WEB-6`, `WEB-7`, `WEB-8`, `QA-2` | Percorso da login a report completato in due lingue, a 375 e 1280 px |
-| **3 · Nucleo** | Esecuzioni lunghe affidabili e codice mantenibile | `ARCH-5`, `API-3`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `TOOLS-4.3`, `TOOLS-4.6`, `TOOLS-5`, `EXPL-1`, `VAL-1`, `PERF-1`, `PERF-2`, `QA-5`, `DOCS-5` | Criteri delle voci soddisfatti in CI |
+| **2 · Esperienza** | Una sola interfaccia, chiara, in italiano e inglese | `WEB-11`, `WEB-12`, `I18N-1`, `DEMO-4`, `DOCS-3`, `WEB-5`, `WEB-8`, `QA-2`; prima parte di `WEB-6` e `WEB-7` | Percorso da login a report completato in due lingue, a 375 e 1280 px |
+| **3 · Nucleo** | Esecuzioni lunghe affidabili e codice mantenibile | `ARCH-5`, `API-3`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `TOOLS-4.3`, `TOOLS-4.6`, `TOOLS-5`, `WEB-6`, `WEB-7`, `I18N-2`, `EXPL-1`, `VAL-1`, `PERF-1`, `PERF-2`, `QA-5`, `QA-6`, `DOCS-5` | Criteri delle voci soddisfatti in CI |
 | **4 · Prove reali** | Capacità dimostrate, non solo implementate | `QA-3`, `TOOLS-2`, `TOOLS-3`, `SEC-3`, `RED-1`, `RED-2`, `RED-3`, `BLUE-2`, `BLUE-3`, `PURPLE-1`, `VAL-2`, `VAL-3` | Evidenze firmate da laboratorio autorizzato |
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
-**Avanzamento:** ondate 0 e 1 implementate, in attesa di una CI interamente verde. Ondata 2: pubblicati `WEB-11`, `WEB-12`, `DEMO-4`, `DOCS-3` e la parte Web di `I18N-1`.
+**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Ciò che resta di `WEB-6` e `WEB-7` dipende da `TOOLS-4.3`, `API-3` e `VAL-1`, quindi passa all'ondata 3.
 
-**Prima attività da riprendere:** `WEB-5` (finding e report dalla pagina del job), poi `WEB-6`, `WEB-7`, `WEB-8`, `QA-2` e il residuo di `I18N-1`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** `ARCH-5`, poi `API-3` e `TOOLS-4.3`, che sbloccano `WEB-6` e `WEB-7`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -98,7 +98,9 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 | **CLI-2** | FEATURE_DONE · P1 | M | `olympus scope init`, `validate` e `list` per i nove formati di scope; errori con campo, correzione ed esempio, codice 2. I file esistenti restano leggibili. | `test_scopes.py`: i comandi di scope e simulazione dei due README eseguiti in una cartella vuota |
 | **WEB-11** | FEATURE_DONE · P1 | M | Menu in cinque gruppi per compito più l'uscita, filtrato per permessi, richiudibile su telefono e usabile da tastiera. Intestazione di 56 px. | `test_web_design.py`; test browser del menu a 320, 375, 1040 e 1280 px; axe su tutte le pagine |
 | **WEB-12** | FEATURE_DONE · P1 | M | Colori definiti in un solo file (`tokens.css`), condiviso da Web UI, documentazione e demo; tema chiaro e scuro; marchio unico; moduli a tutta larghezza; nomi leggibili al posto dei codici. | `test_web_design.py`: nessun colore fuori dai token, contrasto calcolato nei due temi; axe in entrambi i temi |
-| **I18N-1** | PARTIAL · P1 | L | Web e report esportati in italiano e inglese: catalogo unico `locales/it.json` con l'inglese come ripiego, lingua del browser alla prima visita, pulsante e cookie, API ed esportazioni per programmi invariate. **Residuo:** interfaccia da terminale e messaggi CLI. | `test_i18n.py` (parità, segnaposto, nessuna frase fissa nei template); `test_web_language.py`; percorso da login a report e axe nelle due lingue |
+| **I18N-1** | FEATURE_DONE · P1 | L | Web, report esportati e interfaccia da terminale in italiano e inglese: catalogo unico `locales/it.json` con l'inglese come ripiego; lingua del browser, pulsante e cookie sul Web, `--language` o `OLYMPUS_LANGUAGE` nel terminale; API ed esportazioni per programmi invariate. I messaggi dei singoli comandi passano a `I18N-2`. | `test_i18n.py` (parità, segnaposto, nessuna frase fissa nei template); `test_web_language.py`; `test_tui.py`; percorso da login a report e axe nelle due lingue |
+| **I18N-2** | TODO · P2 | L, dopo `ARCH-5` | Messaggi e aiuto dei comandi CLI in italiano su richiesta esplicita (`OLYMPUS_LANGUAGE=it`); inglese predefinito, JSON e codici di uscita invariati. Separata perché riguarda centinaia di frasi, in parte in file che `ARCH-5` divide. | Parità del catalogo; stesso JSON e stesso codice di uscita nelle due lingue |
+| **QA-6** | TODO · P2 | M | Completare la revisione di accessibilità: lettore di schermo reale, zoom al 200% e 400%, spaziatura del testo, contrasto elevato, Firefox e Safari. La prova con un lettore di schermo richiede una persona. | Esiti riportati in `accessibility.md`; test automatici per zoom, spaziatura e contrasto |
 | **DEMO-4** | FEATURE_DONE · P1 | M | Demo in inglese su `/` e in italiano su `/it`; ogni README apre la propria lingua; punto di riferimento principale, descrizione, anteprima social e un solo avviso per pagina; tabelle scorrevoli a 375 px; pagina iniziale su a chi serve Olympus e come funziona. | `test_build_preview.py`: struttura uguale nelle due lingue, collegamenti risolti come li serve il sito; `test_static_site_browser.py`: axe e larghezza a 375 e 1280 px |
 | **DOCS-5** | TODO · P2 | M | README sotto le 200 righe, con i dettagli spostati nelle guide; archiviazione di `upgrade.md` e dei registri storici; date e stati superati rimossi; guide d'uso principali in due lingue. | Controllo dei link; elenco delle guide bilingui verificato da test |
 | **ARCH-5** | TODO · P2 | L, dopo `WEB-11` | Dividere `create_web_app` in router per area e separare i comandi di `integrations/cli.py`, senza cambiare URL, contratti o permessi. | Suite Web invariata; inventario delle rotte identico |
@@ -111,7 +113,7 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 | ID | Stato · Priorità | Residuo |
 |---|---|---|
 | **DOCS-4** | FEATURE_DONE · P1 | Nessuno; la prova sui link è di nuovo verde con `CI-1` |
-| **WEB-9** | PARTIAL · P2 | Pagina corrente marcata e verificata; la localizzazione passa a `I18N-1`, tastiera e reflow a `WEB-11` |
+| **WEB-9** | FEATURE_DONE · P2 | Nessuno: pagina corrente marcata; localizzazione chiusa con `I18N-1`, tastiera e reflow con `WEB-11` |
 | **PERF-1** | TODO · P2 | Misurare append concorrente delle transizioni e serie Vulcan su volumi crescenti; verificare la compatibilità con i database precedenti prima di cambiare strategia |
 
 ## Blocchi esterni
@@ -368,10 +370,10 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [x] **WEB-2** — Pagine operative dei tool esistenti (Themis scan, findings, diff, trend, report, engagement) · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-3** — Copertura Web di tutti i tool dell'ecosistema (Argus, Apollo, Metis, Minerva, Athena, Artemis…) con pagine dedicate operative · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-4** — Dashboard principale (`/`): stato sistema (versione piattaforma, versione mappa ATT&CK, stato per-sottosistema configurato/non configurato), job attivi e istogramma stati, avanzamento assessment, findings · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-5** — Wizard New Assessment end-to-end (modalità guidata) — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-6** — Configurazione guidata, feedback e gestione uniforme degli errori — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-7** — Modalità avanzata sullo stesso backend e controlli — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-8** — Esperienza coerente, correlazioni e spiegabilità — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [x] **WEB-5** — Wizard New Assessment end-to-end (modalità guidata) — **FEATURE_DONE**: quattro fasi visibili, esito con finding per rischio e report scaricabile dalla pagina del job; stesso record in coda di quello creato da CLI, confrontato campo per campo; percorso in browser nelle due lingue. La prova con motore reale resta in `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [ ] **WEB-6** — Configurazione guidata, feedback e gestione uniforme degli errori — **In corso**: una richiesta non valida indica i campi da correggere, dallo stesso rapporto di convalida di CLI e API, e conserva i valori. Residuo, ondata 3: messaggi per risorse insufficienti (`TOOLS-4.3`) e configurazione guidata · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [ ] **WEB-7** — Modalità avanzata sullo stesso backend e controlli — **In corso**. Residuo, ondata 3: parametri dei motori entro i limiti (`TOOLS-4.3`), flussi e automazioni (`API-3`, `VAL-1`) · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [x] **WEB-8** — Esperienza coerente, correlazioni e spiegabilità — **FEATURE_DONE**: panoramica che parte dal lavoro recente e segue i permessi, componenti visivi unici (`WEB-12`), [revisione documentata](accessibility.it.md) dei percorsi reali con le correzioni fatte · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 
 **Completato quando:** Le superfici Web soddisfano i criteri di parità, sicurezza e operatività delle voci WEB.
 
@@ -419,12 +421,12 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 ### Quality Assurance e test
 
 - [x] **QA-1** — Suite unit, contract e integration verdi su Ubuntu con Python 3.11–3.14 · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
-- [ ] **QA-2** — Test end-to-end Web (browser reali), accessibilità WCAG, responsive — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
+- [x] **QA-2** — Test end-to-end Web (browser reali), accessibilità WCAG, responsive — **FEATURE_DONE** · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-2-check-1** — Quattro test Chromium verificano gli stati degli archivi e la navigazione da tastiera su mobile e desktop · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-2-check-2** — La matrice Chromium verifica le 23 pagine HTML GET statiche, le tre pagine di dettaglio e due risposte 404 · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-2-check-3** — Due percorsi end-to-end verificano il recupero dopo un login rifiutato e il risultato dell’estrazione offline di indicatori in Metis · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-2-check-4** — Flussi dopo l'invio dei moduli (19 novembre 2026) · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
-  - [ ] **QA-2-check-5** — Resta la parità E2E del wizard guidato end-to-end (`WEB-5`, dipende da `API-3`) e la documentazione IT/EN della revisione di accessibilità · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
+  - [x] **QA-2-check-5** — Percorso guidato completo in browser, dal modulo al report, e revisione di accessibilità in [italiano](accessibility.it.md) e [inglese](accessibility.md). Le verifiche che restano sono in `QA-6` · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
 - [ ] **QA-3** — Validazione adapter su output reale in lab autorizzato — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
 - [x] **QA-4** — Matrice OS/Python e performance/concorrenza sotto carico · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-4-check-1** — Contratti portabili superati in tutti gli otto ambienti macOS e Windows con Python 3.11–3.14 · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
@@ -646,11 +648,12 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 
 ### 27 dicembre 2026 — ondata 2
 
-- **Fatto:** `WEB-11`, `WEB-12`, `DEMO-4`, `DOCS-3` e la parte Web di `I18N-1`, report esportati compresi.
+- **Fatto:** `WEB-11`, `WEB-12`, `I18N-1`, `DEMO-4`, `DOCS-3`, `WEB-5`, `WEB-8`, `QA-2` e la prima parte di `WEB-6`.
 - **Difetti trovati dai nuovi test:** stato e gravità non tradotti nel dettaglio di un finding; collegamenti dell'indice documentale interrotti online, perché il controllo precedente non simulava l'indirizzo senza barra finale.
 - **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale completa (restano i sei test della sandbox impossibili in questo ambiente), axe su tutte le pagine Web e della demo nelle due lingue.
 - **CI su `d18eff4` e `fce5f22`:** in rosso. GitHub ha annullato job macOS rimasti 15 minuti senza una macchina, e il job Windows che dipende da loro è fallito di conseguenza; il controllo delle protezioni di `main` fallisce come previsto finché `SEC-4.1` è aperta.
-- **Limite:** le traduzioni sono state riviste dal team simulato, non da un traduttore esterno.
+- **Limiti:** le traduzioni sono state riviste dal team simulato, non da un traduttore esterno. Il percorso guidato in browser usa un risultato sintetico del motore, dichiarato nel test; la prova con un motore reale appartiene a `QA-3`. Lettori di schermo, zoom e altri browser sono elencati come non verificati in [accessibility.it.md](accessibility.it.md) e passano a `QA-6`.
+- **Ripresa:** `ARCH-5`.
 
 ---
 

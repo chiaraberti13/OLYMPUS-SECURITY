@@ -23,7 +23,8 @@ L'intestazione resta disponibile in ogni pagina:
 ## 2. Avvia una valutazione
 
 1. Apri **Valutazioni → Nuova valutazione**.
-2. Scegli lo scanner, il bersaglio e l'ambito registrato che lo autorizza.
+2. Scegli il bersaglio, l'ambito registrato che lo autorizza e il tipo di lavoro.
+   Olympus sceglie uno strumento pronto, oppure puoi sceglierlo tu.
 3. Seleziona **Anteprima**. Non parte ancora nulla: vedi la classe di rischio, che cosa
    verrà contattato e se il motore è pronto.
 4. Conferma di essere autorizzato e seleziona **Avvia scansione**.
@@ -37,15 +38,20 @@ La pagina del job si aggiorna da sola. Al termine, **Esito** spiega il risultato
 Leggilo prima dei finding: *Copertura parziale* significa che qualcosa non è stato
 controllato, quindi un elenco breve non dimostra che il bersaglio sia sicuro.
 
+La stessa pagina elenca i finding del job, dal più rischioso, e offre il suo report. Il
+report di un job parziale lo dichiara nel titolo. Finding e report richiedono il
+permesso `findings:read`.
+
 ## 4. Esamina i finding
 
-**Risultati → Finding** elenca i finding importati in ordine di rischio. Filtra per
+**Risultati → Finding** elenca i finding importati nel catalogo, in ordine di rischio. Filtra per
 gravità, stato, fonte, etichetta o testo, poi apri un titolo per vedere le evidenze e
 registrare una decisione, per esempio *Confermato* o *Falso positivo*, con il motivo.
 
 ## 5. Scarica il report
 
-I collegamenti sopra la tabella esportano esattamente i finding che hai filtrato. HTML,
+La pagina del job esporta ciò che quel job ha trovato. I collegamenti sopra la tabella
+dei finding esportano esattamente quelli che hai filtrato. HTML,
 Markdown e PDF usano la lingua dell'interfaccia; JSON, CSV e SARIF servono ad altri
 programmi e non cambiano con la lingua. Titoli e descrizioni restano nella lingua dello
 strumento che li ha prodotti.

@@ -11,12 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Guided assessment to the end (WEB-5, WEB-6, WEB-8)
+
+- The page of a finished job lists its findings by risk and downloads its report in HTML,
+  PDF, Markdown, JSON, CSV or SARIF (`GET /jobs/{job_id}/report`, with the `jobs:read`
+  and `findings:read` scopes). A report of a partial job says so in its heading.
+- Every page of the path shows its four steps, and the outcome comes before the details.
+- An invalid request names the fields to correct and the form keeps what was typed.
+- The overview starts from recent jobs and hides the states without jobs.
+- New accessibility and usability review, in English and Italian.
+
 ### Added — English and Italian (I18N-1, DEMO-4, DOCS-3)
 
 - **Web interface:** every page, form, message and downloaded HTML, Markdown or PDF
   report is available in English and Italian. The first visit follows the browser; the
   button in the header changes the language and remembers it. The API, JSON, CSV and
   SARIF stay unchanged.
+- **Terminal interface:** `olympus ui --language it`, or `OLYMPUS_LANGUAGE=it`, shows it in
+  Italian. English stays the default.
 - **Public demo:** English at `/`, Italian at `/it`, with a new first page that says who
   Olympus is for, a description and a preview image for shared links, one notice per page
   and tables that scroll inside the page on a phone.

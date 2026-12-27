@@ -146,6 +146,15 @@ details.advanced {
   margin-top: 1rem; border: 1px solid var(--stroke);
   border-radius: var(--radius-control); padding: .6rem .9rem;
 }
+.steps {
+  display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: .6rem 0 1rem; padding: 0;
+  list-style: none; counter-reset: step; color: var(--muted); font-size: .9rem;
+}
+.steps li { counter-increment: step; }
+.steps li::before { content: counter(step) ". "; }
+.steps [aria-current] {
+  color: var(--ink); font-weight: 700; box-shadow: 0 .2rem 0 var(--primary);
+}
 
 /* Data. */
 .table-wrap { max-width: 100%; overflow-x: auto; }

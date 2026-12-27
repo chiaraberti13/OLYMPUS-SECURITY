@@ -580,3 +580,38 @@ def test_invocation_log_redacts_credentials_but_keeps_execution_arguments() -> N
             assert executed == [arguments]
 
     asyncio.run(scenario())
+
+
+def test_the_interface_speaks_italian_when_asked() -> None:
+    """Every fixed text of the main and execution screens follows the language (I18N-1)."""
+    from olympus.core.i18n import use_language
+
+    async def scenario() -> None:
+        interface = OlympusTui(get_command(app))
+        async with interface.run_test(size=(120, 40)) as pilot:
+            shown = " ".join(str(item.render()) for item in interface.screen.query("Static"))
+            assert "Strumenti" in shown and "Comandi" in shown and "F1=Aiuto" in shown
+            assert "Tools" not in shown and "Commands" not in shown
+            await pilot.press("enter", "enter")
+            await pilot.pause()
+            screen = interface.screen
+            assert "Pronto." in str(screen.query_one("#status-bar").render())
+            assert str(screen.query_one("#run").label) == "ESEGUI (F5)"
+            screen.query_one("#arguments").value = "'"
+            await pilot.press("f1")
+            await pilot.pause()
+            assert "Le frecce" in str(interface.screen.query_one("#help-copy").render())
+
+    with use_language("it"):
+        asyncio.run(scenario())
+        status, line, _ = describe_completion(False, 5)
+    assert "NON esaustiva" in status and "codice 5" in line
+    assert "NOT exhaustive" in describe_completion(False, 5)[0]
+
+
+def test_the_ui_command_refuses_an_unknown_language() -> None:
+    from typer.testing import CliRunner
+
+    result = CliRunner().invoke(app, ["ui"], env={"OLYMPUS_LANGUAGE": "xx"})
+    assert result.exit_code == 2
+    assert "'en' or 'it'" in result.output

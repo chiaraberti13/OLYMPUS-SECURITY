@@ -40,6 +40,7 @@
         "GET /scans",
         "POST /scans",
         "GET /scans/{scan_id}",
+        "GET /scans/{scan_id}/report/download",
         "WS /ws"
       ],
       "rationale": "A maintained native CLI, API, Web or SSE workflow covers the operator need without preserving VAP route or payload compatibility."
@@ -79,8 +80,7 @@
         "PATCH /api/v1/scan-config/presets/{preset_id}/lifecycle",
         "GET /api/v1/scan-config/schema",
         "GET /api/v1/scans/{scan_id}/configuration",
-        "GET /api/v1/scans/{scan_id}/report/download",
-        "GET /scans/{scan_id}/report/download"
+        "GET /api/v1/scans/{scan_id}/report/download"
       ],
       "rationale": "The user need is valid, but it belongs to an existing native roadmap capability and must not inherit the legacy route, identity or data contract."
     }

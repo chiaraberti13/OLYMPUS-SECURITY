@@ -25,10 +25,11 @@ from olympus import __version__
 from olympus.cli_forms import CommandForm, FieldKind, FormField, form_for, validate_values
 from olympus.core.execution import redact_arguments, safe_terminal_text
 from olympus.core.exit_codes import ExitCode, normalize_exit_code
+from olympus.core.i18n import msg, say, tr
 from olympus.tui.catalog import TOOLS, CommandSpec, ToolSpec, commands_for
 
-TOP_BAR = " Menu     Configuration     Operations     Quit!"
-STATUS_HINT = " Enter: select/run   Tab: next panel   F1: help   F5: run   Esc: back   Q: quit"
+TOP_BAR = msg(" Menu     Configuration     Operations     Quit!")
+STATUS_HINT = msg(" Enter: select/run   Tab: next panel   F1: help   F5: run   Esc: back   Q: quit")
 
 #: The flag every Olympus command uses to gate a real authorized active operation.
 #: Its presence in the built argv is the signal for a proportionate confirmation.
@@ -90,18 +91,29 @@ async def _force_kill_process_tree(process: asyncio.subprocess.Process) -> None:
 #: the TUI never shows a partial, failed or cancelled run as a plain success —
 #: "no findings" must not be confused with "could not look" (UX-B, honesty of state).
 _EXIT_LABELS: dict[ExitCode, tuple[str, str]] = {
-    ExitCode.OK: ("Success — full coverage, nothing to report", "green"),
-    ExitCode.FINDINGS: ("Findings present — review the output", "yellow"),
-    ExitCode.USAGE: ("Usage error — bad input or arguments", "red"),
-    ExitCode.OUT_OF_SCOPE: ("Blocked — target out of authorized scope", "red"),
-    ExitCode.NOT_AUTHORIZED: ("Refused — an authorization flag was required", "red"),
-    ExitCode.PARTIAL: ("Partial — coverage incomplete, NOT exhaustive", "yellow"),
-    ExitCode.FAILED: ("Failed — nothing completed", "red"),
-    ExitCode.CANCELLED: ("Cancelled — stopped on request", "red"),
+    ExitCode.OK: (msg("Success — full coverage, nothing to report"), "green"),
+    ExitCode.FINDINGS: (msg("Findings present — review the output"), "yellow"),
+    ExitCode.USAGE: (msg("Usage error — bad input or arguments"), "red"),
+    ExitCode.OUT_OF_SCOPE: (msg("Blocked — target out of authorized scope"), "red"),
+    ExitCode.NOT_AUTHORIZED: (msg("Refused — an authorization flag was required"), "red"),
+    ExitCode.PARTIAL: (msg("Partial — coverage incomplete, NOT exhaustive"), "yellow"),
+    ExitCode.FAILED: (msg("Failed — nothing completed"), "red"),
+    ExitCode.CANCELLED: (msg("Cancelled — stopped on request"), "red"),
     ExitCode.ENGINE_MISSING: (
-        "Blocked — a required engine is not ready. Review the engine diagnostics above.",
+        msg("Blocked — a required engine is not ready. Review the engine diagnostics above."),
         "red",
     ),
+}
+
+
+#: The kind of value a field expects, as shown in its empty box.
+_KIND_LABELS: dict[FieldKind, str] = {
+    FieldKind.TEXT: msg("text"),
+    FieldKind.INTEGER: msg("integer"),
+    FieldKind.NUMBER: msg("number"),
+    FieldKind.BOOLEAN: msg("boolean"),
+    FieldKind.CHOICE: msg("choice"),
+    FieldKind.PATH: msg("path"),
 }
 
 
@@ -114,15 +126,15 @@ def describe_completion(cancelled: bool, return_code: int) -> tuple[str, str, st
     """
     if cancelled or return_code == ExitCode.CANCELLED:
         return (
-            "Cancelled — the process was terminated.",
-            "Run cancelled; the process was terminated. Output captured so far is kept above.",
+            say("Cancelled — the process was terminated."),
+            say("Run cancelled; the process was terminated. Output captured so far is kept above."),
             "red",
         )
     code = normalize_exit_code(return_code)
     label, style = _EXIT_LABELS[code]
     return (
-        f"{label} (exit {return_code}).",
-        f"Process exited with code {return_code}: {label}.",
+        say("%(label)s (exit %(code)s).", label=label, code=return_code),
+        say("Process exited with code %(code)s: %(label)s.", code=return_code, label=label),
         style,
     )
 
@@ -137,17 +149,19 @@ class HelpScreen(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="help-dialog"):
-            yield Static(" OLYMPUS HELP ", classes="dialog-title")
+            yield Static(say(" OLYMPUS HELP "), classes="dialog-title")
             yield Static(
-                "Arrow keys choose a module or command.\n"
-                "Tab moves between panels. Enter opens the selected command.\n"
-                "Type only that command's arguments; Olympus never invokes a shell.\n"
-                "F5 executes, Ctrl+C requests cancellation, Esc returns.\n\n"
-                "Network-active operations still require their normal scope and\n"
-                "authorization flags. The interface does not bypass policy gates.",
+                say(
+                    "Arrow keys choose a module or command.\n"
+                    "Tab moves between panels. Enter opens the selected command.\n"
+                    "Type only that command's arguments; Olympus never invokes a shell.\n"
+                    "F5 executes, Ctrl+C requests cancellation, Esc returns.\n\n"
+                    "Network-active operations still require their normal scope and\n"
+                    "authorization flags. The interface does not bypass policy gates."
+                ),
                 id="help-copy",
             )
-            yield Button("CLOSE", id="close-help", variant="primary")
+            yield Button(say("CLOSE"), id="close-help", variant="primary")
 
     @on(Button.Pressed, "#close-help")
     def close_help(self) -> None:
@@ -174,18 +188,18 @@ class ConfirmRunScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-dialog"):
-            yield Static(" CONFIRM ACTIVE OPERATION ", classes="dialog-title")
-            target_line = f"Target:     {self._target}\n" if self._target else ""
+            yield Static(say(" CONFIRM ACTIVE OPERATION "), classes="dialog-title")
+            target_line = f"{say('Target:')}  {self._target}\n" if self._target else ""
             yield Static(
-                "This command performs an authorized active operation.\n\n"
+                f"{say('This command performs an authorized active operation.')}\n\n"
                 f"{target_line}"
-                f"Command:    {self._invocation}\n\n"
-                "It runs only against systems you are authorized to test. Proceed?",
+                f"{say('Command:')}  {self._invocation}\n\n"
+                f"{say('It runs only against systems you are authorized to test. Proceed?')}",
                 id="confirm-copy",
             )
             with Horizontal(id="confirm-actions"):
-                yield Button("CONFIRM (Enter)", id="confirm-run", variant="primary")
-                yield Button("CANCEL (Esc)", id="deny-run")
+                yield Button(say("CONFIRM (Enter)"), id="confirm-run", variant="primary")
+                yield Button(say("CANCEL (Esc)"), id="deny-run")
 
     @on(Button.Pressed, "#confirm-run")
     def confirm_pressed(self) -> None:
@@ -221,18 +235,22 @@ class ConfirmDegradedScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-dialog"):
-            yield Static(" CONFIRM DEGRADED PREFLIGHT ", classes="dialog-title")
+            yield Static(say(" CONFIRM DEGRADED PREFLIGHT "), classes="dialog-title")
             yield Static(
-                "This opt-in may tolerate missing OPTIONAL engine dependencies.\n\n"
-                f"Command:    {self._invocation}\n\n"
-                "Mandatory and explicitly named engines still block. If an optional "
-                "dependency is missing, the verdict is PARTIAL (exit 5), never clean. "
-                "Proceed?",
+                say("This opt-in may tolerate missing OPTIONAL engine dependencies.")
+                + f"\n\n{say('Command:')}  {self._invocation}\n\n"
+                + say(
+                    "Mandatory and explicitly named engines still block. If an optional "
+                    "dependency is missing, the verdict is PARTIAL (exit 5), never clean. "
+                    "Proceed?"
+                ),
                 id="confirm-copy",
             )
             with Horizontal(id="confirm-actions"):
-                yield Button("ACCEPT PARTIAL (Enter)", id="confirm-degraded", variant="warning")
-                yield Button("CANCEL (Esc)", id="deny-degraded")
+                yield Button(
+                    say("ACCEPT PARTIAL (Enter)"), id="confirm-degraded", variant="warning"
+                )
+                yield Button(say("CANCEL (Esc)"), id="deny-degraded")
 
     @on(Button.Pressed, "#confirm-degraded")
     def confirm_pressed(self) -> None:
@@ -277,8 +295,8 @@ class CommandScreen(Screen[None]):
         return f"field-{field.name}"
 
     def compose(self) -> ComposeResult:
-        yield Static(TOP_BAR, id="menu-bar")
-        yield Static("F1=Help", id="help-key")
+        yield Static(tr(TOP_BAR), id="menu-bar")
+        yield Static(say("F1=Help"), id="help-key")
         with Vertical(id="command-frame"):
             yield Static(
                 f" Olympus Security {__version__} :: {' '.join(self.command.path).upper()} ",
@@ -293,23 +311,24 @@ class CommandScreen(Screen[None]):
                     yield from self._compose_field(field)
                 if not fields:
                     yield Label(
-                        "This command takes no options; press F5 to run.", classes="field-hint"
+                        say("This command takes no options; press F5 to run."),
+                        classes="field-hint",
                     )
             # Raw-arguments mode: a clearly-separated expert path. When enabled the
             # typed fields are ignored and the string is split without a shell.
-            yield Checkbox("Raw arguments mode (expert)", id="raw-toggle")
-            yield Label("Raw arguments", classes="field-label", id="arguments-label")
-            yield Input(placeholder="Options and arguments for this command", id="arguments")
+            yield Checkbox(say("Raw arguments mode (expert)"), id="raw-toggle")
+            yield Label(say("Raw arguments"), classes="field-label", id="arguments-label")
+            yield Input(placeholder=say("Options and arguments for this command"), id="arguments")
             with Horizontal(id="actions"):
-                yield Button("RUN (F5)", id="run", variant="primary")
-                yield Button("CANCEL (Ctrl+C)", id="cancel")
-                yield Button("BACK (Esc)", id="back")
+                yield Button(say("RUN (F5)"), id="run", variant="primary")
+                yield Button(say("CANCEL (Ctrl+C)"), id="cancel")
+                yield Button(say("BACK (Esc)"), id="back")
             yield RichLog(id="output", wrap=True, markup=False, max_lines=5_000)
-        yield Static(" Ready. Fill the fields, then press F5. ", id="status-bar")
+        yield Static(say(" Ready. Fill the fields, then press F5. "), id="status-bar")
 
     def _compose_field(self, field: FormField) -> ComposeResult:
         marker = " *" if field.required else ""
-        repeat = " (repeatable: space-separated)" if field.multiple else ""
+        repeat = say("(repeatable: space-separated)") if field.multiple else ""
         label = f"{field.flags[0] if field.flags else field.name}{marker}"
         detail = " ".join(part for part in (field.help, repeat) if part).strip()
         yield Label(f"{label}  {detail}".rstrip(), classes="field-label")
@@ -326,11 +345,11 @@ class CommandScreen(Screen[None]):
 
     @staticmethod
     def _placeholder(field: FormField) -> str:
-        bits: list[str] = [field.kind.value]
+        bits: list[str] = [tr(_KIND_LABELS[field.kind])]
         if field.minimum is not None or field.maximum is not None:
-            bits.append(f"range {field.minimum}..{field.maximum}")
+            bits.append(say("range %(low)s..%(high)s", low=field.minimum, high=field.maximum))
         if field.default:
-            bits.append(f"default {field.default}")
+            bits.append(say("default %(value)s", value=field.default))
         return ", ".join(bits)
 
     def on_mount(self) -> None:
@@ -363,7 +382,7 @@ class CommandScreen(Screen[None]):
         if self.process is None:
             self.app.pop_screen()
         else:
-            self.notify("Cancel the running command before leaving.", severity="warning")
+            self.notify(say("Cancel the running command before leaving."), severity="warning")
 
     async def on_unmount(self) -> None:
         """Stop and reap a running command tree before the screen is removed."""
@@ -386,7 +405,7 @@ class CommandScreen(Screen[None]):
 
     def action_run_command(self) -> None:
         if self.process is not None:
-            self.notify("A command is already running.", severity="warning")
+            self.notify(say("A command is already running."), severity="warning")
             return
         arguments = self._prepare_arguments()
         if arguments is None:
@@ -415,7 +434,7 @@ class CommandScreen(Screen[None]):
     def _resume_after_degraded_confirm(self, confirmed: bool | None) -> None:
         if not confirmed:
             self.query_one("#status-bar", Static).update(
-                " Degraded preflight cancelled before launch. "
+                say(" Degraded preflight cancelled before launch. ")
             )
             return
         arguments = self._prepare_arguments()
@@ -439,12 +458,16 @@ class CommandScreen(Screen[None]):
             try:
                 return shlex.split(self.query_one("#arguments", Input).value)
             except ValueError as exc:
-                self.notify(f"Invalid arguments: {exc}", severity="error")
+                self.notify(say("Invalid arguments: %(reason)s", reason=exc), severity="error")
                 return None
         values = self._collect_values(form)
         errors = validate_values(form, values)
         if errors:
-            self.notify("\n".join(errors[:6]), severity="error", title="Fix these fields")
+            self.notify(
+                "\n".join(tr(error) for error in errors[:6]),
+                severity="error",
+                title=say("Fix these fields"),
+            )
             return None
         return self._build_argv(form, values)
 
@@ -454,7 +477,9 @@ class CommandScreen(Screen[None]):
             if arguments is not None:
                 self._start(arguments)
         else:
-            self.query_one("#status-bar", Static).update(" Operation cancelled before launch. ")
+            self.query_one("#status-bar", Static).update(
+                say(" Operation cancelled before launch. ")
+            )
 
     @staticmethod
     def _target_hint(arguments: list[str]) -> str | None:
@@ -521,12 +546,12 @@ class CommandScreen(Screen[None]):
 
     def action_cancel_command(self) -> None:
         if self.process is None:
-            self.notify("No command is running.")
+            self.notify(say("No command is running."))
             return
         self._cancelled = True
         _signal_process_tree(self.process, force=False)
         self.query_one("#status-bar", Static).update(
-            " Cancelling… terminating the process (will force-kill if it ignores). "
+            say(" Cancelling… terminating the process (will force-kill if it ignores). ")
         )
         self._escalate_kill()
 
@@ -542,7 +567,7 @@ class CommandScreen(Screen[None]):
     async def _execute(self, arguments: list[str]) -> None:
         status_bar = self.query_one("#status-bar", Static)
         output = self.query_one("#output", RichLog)
-        status_bar.update(" Running… Ctrl+C cancels the process. ")
+        status_bar.update(say(" Running… Ctrl+C cancels the process. "))
         argv = [sys.executable, "-m", "olympus.cli", *self.command.path, *arguments]
         try:
             process_options: dict[str, Any] = {}
@@ -572,9 +597,12 @@ class CommandScreen(Screen[None]):
             status_bar.update(f" {status_text} ")
         except (OSError, subprocess.SubprocessError) as exc:
             output.write(
-                Text(f"Unable to start command: {safe_terminal_text(str(exc))}", style="bold red")
+                Text(
+                    say("Unable to start command: %(reason)s", reason=safe_terminal_text(str(exc))),
+                    style="bold red",
+                )
             )
-            status_bar.update(" Execution failed to start. ")
+            status_bar.update(say(" Execution failed to start. "))
         finally:
             process = self.process
             if process is not None and process.returncode is None:
@@ -611,29 +639,29 @@ class OlympusTui(App[None]):
         self.current_commands: tuple[CommandSpec, ...] = ()
 
     def compose(self) -> ComposeResult:
-        yield Static(TOP_BAR, id="menu-bar")
-        yield Static("F1=Help", id="help-key")
+        yield Static(tr(TOP_BAR), id="menu-bar")
+        yield Static(say("F1=Help"), id="help-key")
         with Vertical(id="workspace"):
             yield Static(f" Olympus Security {__version__} ", id="brand")
             with Horizontal(id="browser"):
                 with Vertical(id="tools-pane", classes="pane"):
-                    yield Static("Tools", classes="pane-title")
+                    yield Static(say("Tools"), classes="pane-title")
                     yield OptionList(
                         *(
-                            Option(f"{tool.title:<10} {tool.category}", id=tool.command)
+                            Option(f"{tr(tool.title):<10} {tr(tool.category)}", id=tool.command)
                             for tool in TOOLS
                         ),
                         id="tools",
                     )
                 with Vertical(id="commands-pane", classes="pane"):
-                    yield Static("Commands", classes="pane-title")
+                    yield Static(say("Commands"), classes="pane-title")
                     yield OptionList(id="commands")
                 with Vertical(id="description-pane", classes="pane"):
-                    yield Static("Description", classes="pane-title")
+                    yield Static(say("Description"), classes="pane-title")
                     yield Static(id="tool-title")
                     yield Static(id="description")
                     yield Static(id="usage")
-        yield Static(STATUS_HINT, id="status-bar")
+        yield Static(tr(STATUS_HINT), id="status-bar")
 
     def on_mount(self) -> None:
         tools = self.query_one("#tools", OptionList)
@@ -681,12 +709,13 @@ class OlympusTui(App[None]):
             ]
         )
         self.query_one("#tool-title", Static).update(
-            Text(f"{tool.title}  [{tool.category}]", style="bold yellow")
+            Text(f"{tr(tool.title)}  [{tr(tool.category)}]", style="bold yellow")
         )
-        self.query_one("#description", Static).update(tool.description)
+        self.query_one("#description", Static).update(tr(tool.description))
         self.query_one("#usage", Static).update(
-            f"{len(self.current_commands)} executable command(s).\n\n"
-            "Select a command to inspect its exact usage."
+            say("%(count)s executable command(s).", count=len(self.current_commands))
+            + "\n\n"
+            + say("Select a command to inspect its exact usage.")
         )
         if self.current_commands:
             commands.highlighted = 0
@@ -697,7 +726,7 @@ class OlympusTui(App[None]):
         )
         self.query_one("#description", Static).update(command.description)
         self.query_one("#usage", Static).update(
-            f"\n{command.usage}\n\nEnter opens the execution view."
+            f"\n{command.usage}\n\n{say('Enter opens the execution view.')}"
         )
 
     def action_help(self) -> None:

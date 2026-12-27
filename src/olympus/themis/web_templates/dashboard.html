@@ -12,29 +12,11 @@
   </details>
   <div class="tiles">
     <div class="tile"><span class="tile-value">{{ total }}</span><span class="tile-label">{{ _("jobs total") }}</span></div>
-    {% for state, count in histogram.items() %}
+    {% for state, count in histogram.items() if count %}
     <div class="tile"><span class="tile-value">{{ count }}</span><span class="tile-label">{{ state | label }}</span></div>
     {% endfor %}
   </div>
 </section>
-{% if system_status %}
-<section class="card">
-  <h2>{{ _("System status") }}</h2>
-  <p class="muted">
-    Olympus <code>{{ system_status.version }}</code> ·
-    {% trans trimmed attack_map_version=system_status.attack_map_version %}ATT&CK map <code>{{ attack_map_version }}</code>{% endtrans %} ·
-    {% trans trimmed configured=system_status.configured, subsystems=system_status.subsystems | length %}{{ configured }} of {{ subsystems }} optional subsystems configured{% endtrans %}
-  </p>
-  <div class="table-wrap" role="region" aria-label="{{ _('System status table') }}" tabindex="0"><table>
-    <thead><tr><th>{{ _("Subsystem") }}</th><th>{{ _("Source") }}</th><th>{{ _("Status") }}</th></tr></thead>
-    <tbody>{% for item in system_status.subsystems %}<tr>
-      <td>{{ item.name }}</td>
-      <td><code>{{ item.detail }}</code></td>
-      <td>{% if item.ready %}<span class="risk-tag risk-passive">{{ _("configured") }}</span>{% else %}<span class="risk-tag">{{ _("not configured") }}</span>{% endif %}</td>
-    </tr>{% endfor %}</tbody>
-  </table></div>
-</section>
-{% endif %}
 {% if assessment_progress %}
 <section class="card">
   <h2>{{ _("Assessment progress") }}</h2>
@@ -46,6 +28,27 @@
   </div>
 </section>
 {% endif %}
+<section class="card">
+  <h2>{{ _("Recent jobs") }}</h2>
+  {% if recent %}
+  <div class="table-wrap" role="region" aria-label="{{ _('Recent jobs') }}" tabindex="0"><table>
+    <thead><tr><th>{{ _("Job") }}</th><th>{{ _("Scanner") }}</th><th>{{ _("Target") }}</th><th>{{ _("State") }}</th><th>{{ _("Updated") }}</th></tr></thead>
+    <tbody>
+      {% for job in recent %}
+      <tr>
+        <td><a href="/jobs/{{ job.job_id }}">{{ job.job_id }}</a></td>
+        <td>{{ job.scanner }}</td>
+        <td class="target">{{ job.target }}</td>
+        <td><span class="state state-{{ job.state }}">{{ job.state_label }}</span></td>
+        <td>{{ job.updated_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{% trans trimmed %}No jobs yet. <a href="/assessments/new">Start an assessment</a>.{% endtrans %}</p>
+  {% endif %}
+</section>
 {% if findings_summary %}
 <section class="card">
   <h2>{% trans trimmed %}ATT&CK finding associations{% endtrans %}</h2>
@@ -134,25 +137,22 @@
   <p>{% trans trimmed %}The configured incident store could not be read. Overview totals are not available. <a href="/incidents">Review incident store status</a>.{% endtrans %}</p>
 </section>
 {% endif %}
+{% if system_status %}
 <section class="card">
-  <h2>{{ _("Recent jobs") }}</h2>
-  {% if recent %}
-  <div class="table-wrap" role="region" aria-label="{{ _('Recent jobs') }}" tabindex="0"><table>
-    <thead><tr><th>{{ _("Job") }}</th><th>{{ _("Scanner") }}</th><th>{{ _("Target") }}</th><th>{{ _("State") }}</th><th>{{ _("Updated") }}</th></tr></thead>
-    <tbody>
-      {% for job in recent %}
-      <tr>
-        <td><a href="/jobs/{{ job.job_id }}">{{ job.job_id }}</a></td>
-        <td>{{ job.scanner }}</td>
-        <td class="target">{{ job.target }}</td>
-        <td><span class="state state-{{ job.state }}">{{ job.state_label }}</span></td>
-        <td>{{ job.updated_at }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
+  <h2>{{ _("System status") }}</h2>
+  <p class="muted">
+    Olympus <code>{{ system_status.version }}</code> ·
+    {% trans trimmed attack_map_version=system_status.attack_map_version %}ATT&CK map <code>{{ attack_map_version }}</code>{% endtrans %} ·
+    {% trans trimmed configured=system_status.configured, subsystems=system_status.subsystems | length %}{{ configured }} of {{ subsystems }} optional subsystems configured{% endtrans %}
+  </p>
+  <div class="table-wrap" role="region" aria-label="{{ _('System status table') }}" tabindex="0"><table>
+    <thead><tr><th>{{ _("Subsystem") }}</th><th>{{ _("Source") }}</th><th>{{ _("Status") }}</th></tr></thead>
+    <tbody>{% for item in system_status.subsystems %}<tr>
+      <td>{{ item.name }}</td>
+      <td><code>{{ item.detail }}</code></td>
+      <td>{% if item.ready %}<span class="risk-tag risk-passive">{{ _("configured") }}</span>{% else %}<span class="risk-tag">{{ _("not configured") }}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}
-  <p class="muted">{% trans trimmed %}No jobs yet. <a href="/assessments/new">Start an assessment</a>.{% endtrans %}</p>
-  {% endif %}
 </section>
+{% endif %}
 {% endblock %}

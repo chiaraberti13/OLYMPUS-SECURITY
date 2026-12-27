@@ -23,6 +23,18 @@ vector and no shell. Standard output and error stream into a bounded log; the
 real process exit code remains visible. The TUI therefore does not reinterpret
 results or replace the CLI's machine-readable outputs.
 
+### Language
+
+The interface is available in English and Italian. English is the default, so scripts and
+screenshots do not change by themselves:
+
+```bash
+olympus ui --language it
+```
+
+To always use Italian, set `OLYMPUS_LANGUAGE=it`. Command names, options, their
+descriptions and the output of the commands stay in English.
+
 ## Security boundary
 
 The interface cannot bypass authorization, scope, SSRF, deadline, cancellation

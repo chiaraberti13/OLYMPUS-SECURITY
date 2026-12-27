@@ -397,6 +397,9 @@ di fingerprint **Artemis** (`/artemis`, `POST /api/v1/artemis/fingerprint`) che
 confronta passivamente una risposta HTTP acquisita con le signature tecnologiche.
 Vedi la [guida all'interfaccia Web](docs/web-guide.it.md) e il [riferimento tecnico](docs/web.md).
 
+Le interfacce Web e da terminale sono in italiano e inglese: usa il pulsante
+nell'intestazione Web, oppure `olympus ui --language it`.
+
 Per i deployment multiutente l'API accetta anche bearer OIDC verificati offline
 con issuer, audience e JWKS locale fissati (`--oidc-issuer`,
 `--oidc-audience`, `--oidc-jwks`). Il subject verificato usa comunque il

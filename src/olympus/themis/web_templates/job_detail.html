@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% from "_steps.html" import steps with context %}
 {% block title %}{{ job.job_id }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>{% trans trimmed job_id=job.job_id %}Job {{ job_id }}{% endtrans %}</h1>
+  {{ steps(4 if job.is_terminal else 3) }}
   <p id="job-status" class="status-line"
      data-job-id="{{ job.job_id }}"
      data-terminal="{{ "true" if job.is_terminal else "false" }}">
@@ -10,9 +12,71 @@
   </p>
   <p id="job-stream-note" class="stream-note" data-reconnecting="{{ _('Connection lost. Reconnecting…') }}" role="status" aria-live="polite"></p>
 
+  {% if can_cancel and not job.is_terminal %}
+  <form method="post" action="/jobs/{{ job.job_id }}/cancel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="danger">{{ _("Cancel job") }}</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if outcome %}
+<section class="card" aria-labelledby="outcome-heading">
+  <h2 id="outcome-heading">{{ _("Outcome") }}</h2>
+  <p class="badge badge-{{ outcome.tone }}">{{ outcome.headline }}</p>
+  <p>{{ outcome.explanation }}</p>
+  {% if outcome.partial %}
+  <p class="alert" role="alert">
+    {{ _("Partial coverage: this result is not exhaustive") }}{% if outcome.reason %} — {{ outcome.reason }}{% endif %}{{ _(". Do not read it as a clean result.") }}
+  </p>
+  {% elif outcome.reason %}
+  <p class="muted">{% trans trimmed reason=outcome.reason|t %}Reason: {{ reason }}{% endtrans %}</p>
+  {% endif %}
+  {% if outcome.finding_count is not none %}
+  <p>{% trans trimmed finding_count=outcome.finding_count %}{{ finding_count }} finding(s) reported.{% endtrans %}</p>
+  {% endif %}
+  {% if results and results.unreadable %}
+  <p class="alert" role="alert">{{ _("The recorded result of this job could not be read, so its findings are not shown.") }}</p>
+  {% elif results %}
+  {% if results.findings %}
+  <div class="table-wrap" role="region" aria-label="{{ _('Findings of this job') }}" tabindex="0"><table>
+    <thead>
+      <tr><th scope="col">{{ _("Risk") }}</th><th scope="col">{{ _("Severity") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Asset") }}</th></tr>
+    </thead>
+    <tbody>
+      {% for finding in results.findings %}
+      <tr>
+        <td>{{ finding.risk }}</td>
+        <td><span class="severity severity-{{ finding.severity }}">{{ finding.severity_label }}</span></td>
+        <td>{{ finding.title }}</td>
+        <td class="target">{{ finding.asset }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% if results.total > results.findings | length %}
+  <p class="muted">{% trans trimmed shown=results.findings | length, total=results.total %}The {{ shown }} riskiest of {{ total }} findings. The report holds all of them.{% endtrans %}</p>
+  {% endif %}
+  {% endif %}
+  <nav class="report-export" aria-label="{{ _('Download the report') }}">
+    <span class="muted">{{ _("Download the report:") }}</span>
+    {% for format, name in (("html", "HTML"), ("pdf", "PDF"), ("md", "Markdown"), ("json", "JSON"), ("csv", "CSV"), ("sarif", "SARIF")) %}
+    <a class="button-link" href="/jobs/{{ job.job_id }}/report?format={{ format }}">{{ name }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  <div class="actions">
+    {% trans trimmed %}<a class="button-link" href="/assessments/new">Start another assessment</a>
+    <a class="button-link" href="/jobs">All jobs</a>{% endtrans %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ _("Job details") }}</h2>
   <dl class="detail">
     <dt>{{ _("Scanner") }}</dt><dd>{{ job.scanner }}</dd>
-    <dt>{{ _("Target") }}</dt><dd class="target">{{ job.target }} ({{ job.target_kind }})</dd>
+    <dt>{{ _("Target") }}</dt><dd class="target">{{ job.target }} ({{ job.target_kind | label }})</dd>
     <dt>{{ _("Scope") }}</dt><dd>{{ job.scope_name }}</dd>
     <dt>{{ _("Attempts") }}</dt><dd>{{ job.attempts }}/{{ job.max_attempts }}</dd>
     <dt>{{ _("Created") }}</dt><dd>{{ job.created_at }}</dd>
@@ -21,13 +85,6 @@
     {% if job.finding_count is not none %}<dt>{{ _("Findings") }}</dt><dd>{{ job.finding_count }}</dd>{% endif %}
     {% if job.error %}<dt>{{ _("Error") }}</dt><dd class="target">{{ job.error }}</dd>{% endif %}
   </dl>
-
-  {% if can_cancel and not job.is_terminal %}
-  <form method="post" action="/jobs/{{ job.job_id }}/cancel">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="danger">{{ _("Cancel job") }}</button>
-  </form>
-  {% endif %}
 </section>
 
 {% if evidence %}
@@ -52,27 +109,6 @@
 </section>
 {% endif %}
 
-{% if outcome %}
-<section class="card" aria-labelledby="outcome-heading">
-  <h2 id="outcome-heading">{{ _("Outcome") }}</h2>
-  <p class="badge badge-{{ outcome.tone }}">{{ outcome.headline }}</p>
-  <p>{{ outcome.explanation }}</p>
-  {% if outcome.partial %}
-  <p class="alert" role="alert">
-    {{ _("Partial coverage: this result is not exhaustive") }}{% if outcome.reason %} — {{ outcome.reason }}{% endif %}{{ _(". Do not read it as a clean result.") }}
-  </p>
-  {% elif outcome.reason %}
-  <p class="muted">{% trans trimmed reason=outcome.reason|t %}Reason: {{ reason }}{% endtrans %}</p>
-  {% endif %}
-  {% if outcome.finding_count is not none %}
-  <p>{% trans trimmed finding_count=outcome.finding_count %}{{ finding_count }} finding(s) reported.{% endtrans %}</p>
-  {% endif %}
-  <div class="actions">
-    {% trans trimmed %}<a class="button-link" href="/assessments/new">Start another assessment</a>
-    <a class="button-link" href="/jobs">All jobs</a>{% endtrans %}
-  </div>
-</section>
-{% endif %}
 {% endblock %}
 {% block scripts %}
 <script src="/static/app.js" defer></script>

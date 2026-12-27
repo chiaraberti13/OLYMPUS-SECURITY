@@ -1915,6 +1915,10 @@ Run the native worker; SIGINT/SIGTERM cancel the active scan and stop.
 
 Open the keyboard-first interface for every Olympus tool.
 
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--language` | option | no | `en` | Interface language: en or it. |
+
 ### `olympus vap`
 
 [DEPRECATED] Alias for 'olympus themis' — forwards all arguments.

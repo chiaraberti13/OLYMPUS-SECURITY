@@ -37,7 +37,7 @@ import re
 import secrets
 import sqlite3
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -67,6 +67,7 @@ from olympus.athena.application.profiles import ScanProfile, UnknownProfileError
 from olympus.athena.application.profiles import profiles as scan_profiles
 from olympus.athena.domain.contracts import AssessmentPlan, Target
 from olympus.core.enums import FindingStatus, Severity, Source
+from olympus.core.errors import format_validation_error
 from olympus.core.execution import (
     StructuredAuditRecord,
     append_structured_audit,
@@ -79,8 +80,8 @@ from olympus.core.finding_lifecycle import (
     close_after_retest,
     record_transition,
 )
-from olympus.core.i18n import LANGUAGES, Message, current_language, msg, tr
-from olympus.core.models import Alert, Engagement, Event, Finding, Incident
+from olympus.core.i18n import LANGUAGES, Message, current_language, msg, say, tr
+from olympus.core.models import Alert, Asset, Engagement, Event, Finding, Incident
 from olympus.core.observability import Correlation, Observability, observability_from_config
 from olympus.engagements.manifest import SignedEngagementManifest
 from olympus.engagements.resolve import (
@@ -246,6 +247,11 @@ def _safe(text: str) -> str:
     return safe_terminal_text(tr(text) if isinstance(text, Message) else text)
 
 
+def _when(moment: datetime) -> str:
+    """Show an instant to a person: to the second, always in UTC."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
 def _present_job(job: ThemisJob) -> dict[str, object]:
     """Project one job into a redacted, interface-agnostic view for the UI."""
     result = job.result if isinstance(job.result, dict) else None
@@ -261,9 +267,9 @@ def _present_job(job: ThemisJob) -> dict[str, object]:
         "is_terminal": job.state in TERMINAL_STATES,
         "attempts": job.attempts,
         "max_attempts": job.max_attempts,
-        "created_at": job.created_at.isoformat(),
-        "updated_at": job.updated_at.isoformat(),
-        "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+        "created_at": _when(job.created_at),
+        "updated_at": _when(job.updated_at),
+        "finished_at": _when(job.finished_at) if job.finished_at else None,
         "error": _safe(job.error) if job.error else None,
         "finding_count": finding_count if isinstance(finding_count, int) else None,
     }
@@ -664,6 +670,121 @@ def _present_finding_row(view: FindingView) -> dict[str, object]:
         "cve": row["cve"],
         "kev": finding.kev,
     }
+
+
+#: The formats a report can be downloaded in, with media type and file extension.
+_REPORT_FORMATS: dict[str, tuple[str, str]] = {
+    "json": ("application/json", "json"),
+    "md": ("text/markdown; charset=utf-8", "md"),
+    "html": ("text/html; charset=utf-8", "html"),
+    "sarif": ("application/sarif+json", "sarif.json"),
+    "csv": ("text/csv; charset=utf-8", "csv"),
+    "pdf": ("application/pdf", "pdf"),
+}
+
+
+def _report_format(requested: str) -> str:
+    """Return the report format asked for, or refuse the request with 422."""
+    chosen = requested.strip().lower()
+    chosen = "md" if chosen == "markdown" else chosen
+    if chosen not in _REPORT_FORMATS:
+        raise HTTPException(
+            status_code=422, detail=msg("format must be one of json, md, html, sarif, csv, pdf")
+        )
+    return chosen
+
+
+def _report_download(
+    label: str,
+    assets: Sequence[Asset],
+    findings: Sequence[Finding],
+    chosen: str,
+    *,
+    section: ReportSection = "full",
+) -> Response:
+    """Render one report with the Vulcan engines and serve it as a download.
+
+    ``label`` is the report's human heading. The download name uses a filesystem-safe
+    slug of it, so it cannot inject into the ``Content-Disposition`` header. The section
+    applies to Markdown and HTML; the other formats always hold everything.
+    """
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip("-")[:64] or "olympus-findings"
+    report = build_report_model(label, assets, findings, [])
+    body: str | bytes
+    if chosen == "json":
+        body = json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
+    elif chosen == "sarif":
+        body = json.dumps(findings_to_sarif(findings), indent=2, sort_keys=True) + "\n"
+    elif chosen == "md":
+        body = render_report_markdown(report, section=section)
+    elif chosen == "csv":
+        # The renderer neutralises spreadsheet formulas in the cells.
+        body = render_report_csv(report)
+    elif chosen == "pdf":
+        # Needs the optional 'report' extra (reportlab).
+        from olympus.vulcan.pdf import PdfUnavailableError, render_report_pdf
+
+        try:
+            body = render_report_pdf(report)
+        except PdfUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=_safe(str(exc))) from exc
+    else:
+        body = render_report_html(report, section=section)
+    media_type, extension = _REPORT_FORMATS[chosen]
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="olympus-report-{slug}.{extension}"',
+            "Cache-Control": "no-store",
+            "Vary": "Accept-Language, Cookie",
+        },
+    )
+
+
+#: Findings shown on a job page; the downloaded report always holds all of them.
+_JOB_FINDINGS_SHOWN = 50
+
+
+def _job_results(job: ThemisJob) -> tuple[list[Asset], list[Finding]] | None:
+    """Return what a finished job recorded, ranked by risk, or ``None`` without a result.
+
+    A record that no longer matches the contract raises ``ValueError``: showing the
+    readable part alone would present an incomplete list as the whole result.
+    """
+    if job.state not in {JobState.SUCCEEDED, JobState.PARTIAL} or not isinstance(job.result, dict):
+        return None
+    findings, assets = job.result.get("findings"), job.result.get("assets", [])
+    if findings is None:
+        return None
+    if not isinstance(findings, list) or not isinstance(assets, list):
+        raise ValueError("job result has an unexpected shape")
+    return (
+        [Asset.model_validate(item) for item in assets],
+        rank_by_risk([Finding.model_validate(item) for item in findings]),
+    )
+
+
+#: The form label behind each validated field of a job request.
+_SUBMISSION_LABELS: dict[str, Message] = {
+    "scanner": msg("Tool"),
+    "target": msg("Target"),
+    "target_kind": msg("Target kind"),
+    "scope_id": msg("Registered scope"),
+    "engagement_id": msg("Engagement"),
+    "idempotency_key": msg("Idempotency key (optional)"),
+    "max_attempts": msg("Max attempts"),
+}
+
+
+def _submission_problems(exc: ValidationError) -> Message:
+    """Name the fields to correct, from the validation report the CLI and API use."""
+    report = format_validation_error(exc, schema="olympus.themis-job-submission")
+    names = dict.fromkeys(str(error["loc"][0]) for error in report.errors if error["loc"])
+    fields = ", ".join(tr(_SUBMISSION_LABELS[name]) for name in names if name in _SUBMISSION_LABELS)
+    if not fields:
+        return msg("The request is not valid; check scanner, target and scope.")
+    return msg("The request is not valid. Check these fields: %(fields)s.", fields=fields)
 
 
 def _finding_filter_from_params(
@@ -2571,6 +2692,8 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             "target": target,
             "target_kind": target_kind,
             "scope_id": scope_id,
+            "max_attempts": str(max_attempts),
+            "idempotency_key": idempotency_key or "",
             "activity": activity,
             "engagement_id": engagement_id or "",
             "signed_manifest": signed_manifest or "",
@@ -2635,10 +2758,8 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 idempotency_key=(idempotency_key or None),
                 max_attempts=max_attempts,
             )
-        except ValidationError:
-            return _back(
-                msg("The request is not valid; check target, scope and options."), code=422
-            )
+        except ValidationError as exc:
+            return _back(_submission_problems(exc), code=422)
 
         engagement_name: str | None = None
         if submission.engagement_id is not None:
@@ -2878,7 +2999,10 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         form = {
             "scanner": scanner,
             "target": target,
+            "target_kind": target_kind,
             "scope_id": scope_id,
+            "max_attempts": str(max_attempts),
+            "idempotency_key": idempotency_key or "",
             "engagement_id": engagement_id or "",
             "signed_manifest": signed_manifest or "",
         }
@@ -2913,10 +3037,8 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 idempotency_key=(idempotency_key or None),
                 max_attempts=max_attempts,
             )
-        except ValidationError:
-            return _error(
-                msg("The request is not valid; check scanner, target and scope."), code=422
-            )
+        except ValidationError as exc:
+            return _error(_submission_problems(exc), code=422)
         if submission.engagement_id is not None:
             if engagements_database is None:
                 return _error(msg("No engagement store is configured on this server."), code=400)
@@ -2990,17 +3112,63 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                     "engine": verification.evidence.engine.name,
                     "state": verification.evidence.outcome.state,
                 }
+        results: dict[str, object] | None = None
+        if "findings:read" in session.scopes:
+            try:
+                recorded = _job_results(job)
+            except ValueError:
+                results = {"unreadable": True}
+            else:
+                if recorded is not None:
+                    shown = recorded[1][:_JOB_FINDINGS_SHOWN]
+                    results = {
+                        "unreadable": False,
+                        "total": len(recorded[1]),
+                        "findings": [_present_finding_row(FindingView(item)) for item in shown],
+                    }
         return _page(
             request,
             "job_detail.html",
             {
                 "job": _present_job(job),
+                "results": results,
                 "outcome": _assessment_outcome(job),
                 "evidence": evidence_view,
                 "can_cancel": "jobs:cancel" in session.scopes,
                 "csrf_token": _csrf_token(session.nonce),
             },
         )
+
+    @app.get("/jobs/{job_id}/report", include_in_schema=False)
+    def job_report(
+        request: Request,
+        job_id: str,
+        format: str = "html",
+        reader: WebSession = reads_jobs,
+        session: WebSession = reads_findings,
+    ) -> Response:
+        """Download the report of what one job found (ROADMAP ``WEB-5``).
+
+        It uses the renderers of ``/findings/report``. A partial run says so in the
+        heading of the report, because the file is read away from the job page.
+        """
+        chosen = _report_format(format)
+        try:
+            job = store.get(job_id)
+        except KeyError:
+            return _page(request, "not_found.html", {"job_id": _safe(job_id)}, code=404)
+        try:
+            recorded = _job_results(job)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=503, detail=msg("the recorded result of this job is not readable")
+            ) from exc
+        if recorded is None:
+            raise HTTPException(status_code=409, detail=msg("this job has no result to report"))
+        label = f"{job.job_id} · {_safe(job.target)}"
+        if job.state is JobState.PARTIAL:
+            label += " · " + say("partial coverage")
+        return _report_download(label, recorded[0], recorded[1], chosen)
 
     @app.post("/jobs/{job_id}/cancel", include_in_schema=False)
     def cancel_job(
@@ -3180,12 +3348,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         own JSON dump. The result is served as a download so what reaches the
         browser is a report, not a page.
         """
-        chosen = format.strip().lower()
-        renderers = {"json", "md", "markdown", "html", "sarif", "csv", "pdf"}
-        if chosen not in renderers:
-            raise HTTPException(
-                status_code=422, detail=msg("format must be one of json, md, html, sarif, csv, pdf")
-            )
+        chosen = _report_format(format)
         if findings_directory is None:
             raise HTTPException(status_code=400, detail=msg("no findings directory is configured"))
         try:
@@ -3213,54 +3376,10 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 store.close()
         matched = rank_by_risk(search_findings(effective, query))
 
-        # The engagement is a human label for the report header; sanitise it and
-        # derive a filesystem-safe slug so it cannot inject into the download name
-        # or the Content-Disposition header.
         label = _safe(engagement.strip()) or "olympus-findings"
-        slug = re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip("-")[:64] or "olympus-findings"
-        report = build_report_model(label, [], matched, [])
-        # Markdown/HTML may be scoped to an executive summary; machine formats
-        # (json/csv/sarif) are always the full set. An unknown value is full.
+        # An unknown section is the full report.
         section: ReportSection = "executive" if report_section.strip() == "executive" else "full"
-
-        body: str | bytes
-        if chosen == "json":
-            body = json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
-            media_type, extension = "application/json", "json"
-        elif chosen == "sarif":
-            # SARIF of the filtered findings, for any SARIF consumer (CI code-scanning).
-            body = json.dumps(findings_to_sarif(matched), indent=2, sort_keys=True) + "\n"
-            media_type, extension = "application/sarif+json", "sarif.json"
-        elif chosen in {"md", "markdown"}:
-            body = render_report_markdown(report, section=section)
-            media_type, extension = "text/markdown; charset=utf-8", "md"
-        elif chosen == "csv":
-            # Spreadsheet-safe CSV of the filtered findings (cells neutralised
-            # against formula injection by the renderer).
-            body = render_report_csv(report)
-            media_type, extension = "text/csv; charset=utf-8", "csv"
-        elif chosen == "pdf":
-            # Formatted PDF of the filtered findings; needs the optional 'report'
-            # extra (reportlab). The section parameter does not apply to the PDF.
-            from olympus.vulcan.pdf import PdfUnavailableError, render_report_pdf
-
-            try:
-                body = render_report_pdf(report)
-            except PdfUnavailableError as exc:
-                raise HTTPException(status_code=503, detail=_safe(str(exc))) from exc
-            media_type, extension = "application/pdf", "pdf"
-        else:
-            body = render_report_html(report, section=section)
-            media_type, extension = "text/html; charset=utf-8", "html"
-        return Response(
-            content=body,
-            media_type=media_type,
-            headers={
-                "Content-Disposition": f'attachment; filename="olympus-report-{slug}.{extension}"',
-                "Cache-Control": "no-store",
-                "Vary": "Accept-Language, Cookie",
-            },
-        )
+        return _report_download(label, [], matched, chosen, section=section)
 
     @app.get("/findings/diff", response_class=HTMLResponse, include_in_schema=False)
     def findings_diff(

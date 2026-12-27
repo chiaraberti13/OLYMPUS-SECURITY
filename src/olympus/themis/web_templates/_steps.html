@@ -1,0 +1,7 @@
+{% macro steps(current) %}
+<ol class="steps" aria-label="{{ _('Assessment steps') }}">
+  {% for name in (_("Choose"), _("Review"), _("Run"), _("Read the result")) %}
+  <li{% if loop.index == current %} aria-current="step"{% endif %}>{{ name }}</li>
+  {% endfor %}
+</ol>
+{% endmacro %}

@@ -517,6 +517,68 @@ def test_sign_in_to_report_in_both_languages(
         assert ("Security report" in report) is not it
 
 
+@pytest.mark.parametrize("width", [375, 1280], ids=["mobile", "desktop"])
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_guided_assessment_from_form_to_report(
+    tmp_path: Path,
+    browser_page: sync_api.Page,
+    monkeypatch: pytest.MonkeyPatch,
+    language: str,
+    width: int,
+) -> None:
+    """Every step of the wizard. The engine result is synthetic; the job record is real."""
+    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    root = Path(__file__).resolve().parents[2]
+    axe = root / "tests/browser/node_modules/axe-core/axe.min.js"
+    settings = _settings(tmp_path)
+    page = browser_page
+    page.add_init_script(path=axe)
+    page.set_extra_http_headers({"Accept-Language": language})
+    page.set_viewport_size({"width": width, "height": 800})
+
+    def check(step: str) -> None:
+        sync_api.expect(page.locator(".steps [aria-current]")).to_have_text(tr(step, language))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        violations = page.evaluate(
+            """async () => (await axe.run(document, {runOnly: {type: "tag", values: [
+                "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})).violations"""
+        )
+        assert violations == [], json.dumps(violations, indent=2)
+
+    with _Server(settings) as server:
+        _login(page, server.url)
+        page.goto(f"{server.url}/assessments/new")
+        check("Choose")
+        page.locator("#target").fill("127.0.0.1")
+        page.locator("#scope_id").fill("engagement")
+        page.locator("#activity").select_option("network")
+        page.locator('main button[type="submit"]').click()
+        check("Review")
+        page.locator('input[name="authorized"]').check()
+        page.locator('main button[type="submit"]').click()
+        page.wait_for_url("**/jobs/*")
+        check("Run")
+
+        store = ThemisJobStore(settings.database)
+        job = store.claim_next("browser-worker")
+        assert job is not None
+        bundle = json.loads((root / "examples/output/helios-findings.json").read_text())
+        findings = bundle if isinstance(bundle, list) else bundle["findings"]
+        document = {"finding_count": len(findings), "findings": findings, "assets": []}
+        store.finish(job.job_id, worker_id="browser-worker", result=document)
+
+        # The open page follows the job by itself, without a manual reload.
+        sync_api.expect(page.locator(".steps [aria-current]")).to_have_text(
+            tr("Read the result", language), timeout=15_000
+        )
+        check("Read the result")
+        sync_api.expect(page.locator("tbody tr")).to_have_count(len(findings))
+        with page.expect_download() as started:
+            page.get_by_role("link", name="HTML").click()
+        report = Path(started.value.path()).read_text(encoding="utf-8")
+        assert f"<html lang='{language}'>" in report and job.job_id in report
+
+
 def test_browser_login_recovers_after_an_invalid_credential(
     tmp_path: Path, browser_page: sync_api.Page
 ) -> None:

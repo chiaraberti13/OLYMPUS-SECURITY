@@ -315,9 +315,9 @@
       "method": "GET",
       "path": "/scans/{scan_id}/report/download",
       "handler": "download_report_ui",
-      "status": "partial",
-      "native": "olympus vulcan report",
-      "decision": "Report generation exists in Vulcan, but no authenticated Web download route."
+      "status": "implemented",
+      "native": "GET /jobs/{job_id}/report",
+      "decision": "Authenticated download rendered by Vulcan; needs jobs:read and findings:read."
     },
     {
       "method": "GET",
@@ -720,6 +720,12 @@
       "method": "POST",
       "path": "/jobs/{job_id}/cancel",
       "handler": "cancel_job"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs/{job_id}/report",
+      "handler": "job_report"
     },
     {
       "surface": "web",

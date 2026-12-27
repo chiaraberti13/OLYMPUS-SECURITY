@@ -21,7 +21,8 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from olympus.cli import app
-from olympus.core.models import EngagementScope
+from olympus.core.enums import Source
+from olympus.core.models import EngagementScope, Finding
 from olympus.core.signing import generate_keypair, sign
 from olympus.engagements.manifest import EngagementManifest, SignedEngagementManifest
 from olympus.engagements.store import ENGAGEMENTS_DB_NAME, SqliteEngagementStore
@@ -3134,3 +3135,169 @@ def test_login_page_has_no_navigation_or_current_marker(tmp_path: Path) -> None:
     assert page.status_code == 200, page.text
     assert 'aria-current="page"' not in page.text
     assert 'aria-label="Primary"' not in page.text
+
+
+# --- WEB-5: from the wizard to the result and its report -------------------------
+
+
+def _finished_job(
+    tmp_path: Path,
+    *,
+    state: JobState = JobState.SUCCEEDED,
+    findings: list[object] | None = None,
+    **result: object,
+) -> str:
+    """Queue one job and record a synthetic result, as a worker would."""
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    job = store.submit(
+        scanner="nmap",
+        target="127.0.0.1",
+        target_kind="host",
+        scope_path=tmp_path / "scopes" / "engagement.json",
+        authorized=True,
+    )
+    store.claim_next("worker-1")
+    if findings is None:
+        findings = [
+            Finding(
+                title=title, severity=severity, asset_id="127.0.0.1", source=Source.THEMIS
+            ).model_dump(mode="json")
+            for title, severity in (("Quiet banner", "low"), ("<b>Open door</b>", "critical"))
+        ]
+    document = {"finding_count": len(findings), "findings": findings, "assets": [], **result}
+    store.complete(job.job_id, worker_id="worker-1", state=state, result=document)
+    return job.job_id
+
+
+def test_a_finished_job_shows_its_findings_and_offers_every_report(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    job_id = _finished_job(tmp_path)
+    page = client.get(f"/jobs/{job_id}").text
+    # Riskiest first, and target text cannot inject markup.
+    assert page.index("&lt;b&gt;Open door") < page.index("Quiet banner")
+    assert "<b>Open door" not in page
+    assert re.search(r'aria-current="step">Read the result<', page)
+    for name, marker in (
+        ("html", b"<html lang='en'>"),
+        ("md", b"# "),
+        ("json", b'"olympus.security-report"'),
+        ("csv", b"Quiet banner"),
+        ("sarif", b"sarif"),
+        ("pdf", b"%PDF"),
+    ):
+        assert f"/jobs/{job_id}/report?format={name}" in page
+        report = client.get(f"/jobs/{job_id}/report?format={name}")
+        assert report.status_code == 200, report.text
+        assert marker in report.content
+        assert f'filename="olympus-report-{job_id}' in report.headers["content-disposition"]
+        assert report.headers["cache-control"] == "no-store"
+
+
+def test_a_partial_report_says_so_away_from_the_page(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    job_id = _finished_job(
+        tmp_path, state=JobState.PARTIAL, partial=True, partial_reason="Two ports skipped"
+    )
+    assert "Do not read it as a clean result" in client.get(f"/jobs/{job_id}").text
+    assert "partial coverage" in client.get(f"/jobs/{job_id}/report").text
+
+
+def test_job_findings_and_report_need_the_findings_scope(tmp_path: Path) -> None:
+    client = _client(tmp_path, api_key_scopes=("jobs:read", "jobs:write"))
+    _login(client)
+    job_id = _finished_job(tmp_path)
+    page = client.get(f"/jobs/{job_id}")
+    assert page.status_code == 200
+    assert "Quiet banner" not in page.text and "/report?format" not in page.text
+    assert client.get(f"/jobs/{job_id}/report").status_code == 403
+
+
+def test_job_report_refuses_what_it_cannot_report(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    queued = _submit(client, _csrf(client), scanner="nmap", target="127.0.0.1")
+    page = client.get(f"/jobs/{queued}").text
+    assert re.search(r'aria-current="step">Run<', page) and "/report?format" not in page
+    assert client.get(f"/jobs/{queued}/report").status_code == 409
+    assert client.get(f"/jobs/{queued}/report?format=exe").status_code == 422
+    assert client.get("/jobs/missing/report").status_code == 404
+    ThemisJobStore(tmp_path / "jobs.sqlite3").cancel(queued)
+
+    # A record that no longer matches the contract is reported, never shown in part.
+    broken = _finished_job(tmp_path, findings=[{"title": "half a finding"}])
+    page = client.get(f"/jobs/{broken}").text
+    assert "could not be read" in page and "/report?format" not in page
+    assert client.get(f"/jobs/{broken}/report").status_code == 503
+
+
+def test_an_invalid_request_names_its_fields_and_keeps_the_form(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    client = _client(tmp_path)
+    _login(client)
+    wrong = {"scope_id": "../etc", "max_attempts": "99", "target": "kept.example"}
+    for path, extra in (("/assessments/preview", {"activity": "network"}), ("/jobs", {})):
+        response = client.post(
+            path,
+            data={
+                "csrf_token": _csrf(client),
+                "scanner": "nmap",
+                "target_kind": "domain",
+                "authorized": "on",
+                **wrong,
+                **extra,
+            },
+        )
+        assert response.status_code == 422
+        assert "Check these fields: Registered scope, Max attempts." in response.text
+        assert 'value="kept.example"' in response.text and 'value="99"' in response.text
+        assert re.search(r'<option value="domain" selected', response.text)
+
+
+def test_the_wizard_and_the_command_line_queue_the_same_job(tmp_path: Path) -> None:
+    """The worker sees one record, so gates, audit and evidence cannot differ by interface."""
+    from typer.testing import CliRunner
+
+    from olympus.cli import app
+
+    client, signed, engagement_id, public_key = _signed_web_client(tmp_path)
+    _login(client)
+    manifest, key = tmp_path / "manifest.json", tmp_path / "approver.pem"
+    manifest.write_text(signed.model_dump_json(), encoding="utf-8")
+    key.write_text(public_key, encoding="utf-8")
+    response = client.post(
+        "/jobs",
+        data={
+            "scanner": "nmap",
+            "target": "www.acme.test",
+            "target_kind": "domain",
+            "scope_id": "engagement",
+            "engagement_id": engagement_id,
+            "authorized": "on",
+            "csrf_token": _csrf(client),
+            "signed_manifest": signed.model_dump_json(),
+            "max_attempts": "2",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 303, response.text
+    arguments = ["themis", "jobs", "submit", "nmap", "--target", "www.acme.test"]
+    arguments += ["--kind", "domain", "--max-attempts", "2", "--i-am-authorized"]
+    arguments += ["--scope", str(tmp_path / "scopes" / "engagement.json")]
+    arguments += ["--database", str(tmp_path / "jobs.sqlite3"), "--signed-manifest", str(manifest)]
+    arguments += ["--manifest-public-key", str(key), "--engagement-storage", str(tmp_path)]
+    result = CliRunner().invoke(app, arguments)
+    assert result.exit_code == 0, result.output
+
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    first, second = (store.execution_record(job.job_id) for job in store.list())
+    differs = {"job_id", "created_at", "updated_at", "available_at", "result_sequence"}
+    plain = [
+        {name: value for name, value in vars(record).items() if name not in differs}
+        for record in (first, second)
+    ]
+    assert plain[0] == plain[1]
+    assert plain[0]["manifest_sha256"] == signed.manifest_sha256

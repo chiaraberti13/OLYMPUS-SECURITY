@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 import click
 
+from olympus.core.i18n import msg
+
 
 @dataclass(frozen=True)
 class ToolSpec:
@@ -25,24 +27,66 @@ class CommandSpec:
 
 
 TOOLS: tuple[ToolSpec, ...] = (
-    ToolSpec("argus", "Argus", "RECON", "OSINT, asset discovery and passive reconnaissance."),
-    ToolSpec("athena", "Athena", "ASSESS", "Assessment planning, orchestration and lifecycle."),
-    ToolSpec("helios", "Helios", "ASSESS", "Scoped network attack-surface mapping."),
-    ToolSpec("artemis", "Artemis", "ASSESS", "Authorized web-application assessment."),
-    ToolSpec("themis", "Themis", "ENGINES", "Specialist-engine readiness, jobs and execution."),
+    ToolSpec(
+        "argus", "Argus", msg("RECON"), msg("OSINT, asset discovery and passive reconnaissance.")
+    ),
+    ToolSpec(
+        "athena", "Athena", msg("ASSESS"), msg("Assessment planning, orchestration and lifecycle.")
+    ),
+    ToolSpec(
+        "helios",
+        "Helios",
+        msg("ASSESS"),
+        msg("Scoped network attack-surface mapping."),
+    ),
+    ToolSpec(
+        "artemis",
+        "Artemis",
+        msg("ASSESS"),
+        msg("Authorized web-application assessment."),
+    ),
+    ToolSpec(
+        "themis", "Themis", msg("ENGINES"), msg("Specialist-engine readiness, jobs and execution.")
+    ),
     ToolSpec(
         "engines",
-        "Engines",
-        "PLATFORM",
-        "Pinned external-engine inventory, diagnostics and fail-closed preflight.",
+        msg("Engines"),
+        msg("PLATFORM"),
+        msg("Pinned external-engine inventory, diagnostics and fail-closed preflight."),
     ),
-    ToolSpec("hermes", "Hermes", "DEFEND", "Secret and sensitive-data scanning with SARIF."),
-    ToolSpec("apollo", "Apollo", "DEFEND", "Detection rules over normalized security events."),
-    ToolSpec("minerva", "Minerva", "RESPOND", "Incident triage and chain of custody."),
-    ToolSpec("vulcan", "Vulcan", "REPORT", "Finding aggregation, ranking and reporting."),
-    ToolSpec("metis", "Metis", "INTEL", "CTI cases, IOC correlation and engagement plans."),
-    ToolSpec("proteus", "Proteus", "EXERCISE", "Authorized social-engineering campaign modelling."),
-    ToolSpec("core", "Core", "PLATFORM", "Shared, versioned data-contract utilities."),
+    ToolSpec(
+        "hermes", "Hermes", msg("DEFEND"), msg("Secret and sensitive-data scanning with SARIF.")
+    ),
+    ToolSpec(
+        "apollo", "Apollo", msg("DEFEND"), msg("Detection rules over normalized security events.")
+    ),
+    ToolSpec(
+        "minerva",
+        "Minerva",
+        msg("RESPOND"),
+        msg("Incident triage and chain of custody."),
+    ),
+    ToolSpec(
+        "vulcan",
+        "Vulcan",
+        msg("REPORT"),
+        msg("Finding aggregation, ranking and reporting."),
+    ),
+    ToolSpec(
+        "metis", "Metis", msg("INTEL"), msg("CTI cases, IOC correlation and engagement plans.")
+    ),
+    ToolSpec(
+        "proteus",
+        "Proteus",
+        msg("EXERCISE"),
+        msg("Authorized social-engineering campaign modelling."),
+    ),
+    ToolSpec(
+        "core",
+        "Core",
+        msg("PLATFORM"),
+        msg("Shared, versioned data-contract utilities."),
+    ),
 )
 
 
@@ -64,7 +108,7 @@ def _walk(command: click.Command, path: tuple[str, ...]) -> Iterator[CommandSpec
         return
     context = click.Context(command, info_name=" ".join(path))
     usage = command.get_usage(context).strip()
-    description = command.help or command.short_help or "No description available."
+    description = command.help or command.short_help or msg("No description available.")
     yield CommandSpec(
         path=path,
         title=" / ".join(path[1:]) if len(path) > 1 else path[0],

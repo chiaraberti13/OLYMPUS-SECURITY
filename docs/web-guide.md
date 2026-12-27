@@ -21,7 +21,8 @@ The header stays available on every page:
 ## 2. Start an assessment
 
 1. Open **Assessments → New assessment**.
-2. Choose the scanner, the target and the registered scope that authorises it.
+2. Choose the target, the registered scope that authorises it and the kind of work.
+   Olympus picks a tool that is ready, or you can choose one.
 3. Select **Preview**. Nothing runs yet: the preview shows the risk class, what will be
    contacted and whether the engine is ready.
 4. Confirm that you are authorised and select **Launch scan**.
@@ -35,15 +36,20 @@ The job page updates by itself. When the job ends, **Outcome** explains the resu
 Read it before the findings: *Partial coverage* means that something was not checked,
 so a short list does not prove that the target is clean.
 
+The same page lists what the job found, riskiest first, and offers its report. A report
+of a partial job says so in its heading. Findings and report need the `findings:read`
+permission.
+
 ## 4. Review the findings
 
-**Results → Findings** lists the imported findings by risk. Filter by severity, status,
+**Results → Findings** lists the findings imported into the catalogue, by risk. Filter by severity, status,
 source, tag or text, then open a title to see its evidence and record a decision, for
 example *Confirmed* or *False positive*, with the reason.
 
 ## 5. Download the report
 
-The links above the findings table export exactly the findings you filtered. HTML,
+The job page exports what that job found. The links above the findings table export
+exactly the findings you filtered. HTML,
 Markdown and PDF are written in the language of the interface; JSON, CSV and SARIF are
 for other programs and never change with the language. Titles and descriptions keep the
 language of the tool that produced them.
