@@ -1,0 +1,39 @@
+  <p><code>{{ explanation.asset_id }}</code> · {{ explanation.severity | label }} · {% trans trimmed score="%.0f"|format(explanation.risk_score) %}risk {{ score }}{% endtrans %}</p>
+  <p>{{ explanation.summary }}</p>
+
+  <h3>{{ _("Risk factors") }}</h3>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Risk factors table') }}"><table>
+    <thead><tr><th scope="col">{{ _("Factor") }}</th><th scope="col">{{ _("Detail") }}</th><th scope="col">{{ _("Decisive") }}</th></tr></thead>
+    <tbody>{% for f in explanation.risk_factors %}<tr>
+      <td>{{ f.factor }}</td><td>{{ f.detail }}</td><td>{{ _("yes") if f.decisive else "—" }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+
+  <h3>{{ _("Claims") }}</h3>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Claims table') }}"><table>
+    <thead><tr><th scope="col">{{ _("Statement") }}</th><th scope="col">{{ _("Epistemic class") }}</th></tr></thead>
+    <tbody>{% for s in explanation.statements %}<tr>
+      <td>{{ s.text }}</td><td><code>{{ s.epistemic_class }}</code></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+
+  {% if explanation.limits %}
+  <h3>{{ _("Limits") }}</h3>
+  <ul>{% for limit in explanation.limits %}<li>{{ limit }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if explanation.verifications %}
+  <h3>{{ _("What would confirm it") }}</h3>
+  <ul>{% for step in explanation.verifications %}<li>{{ step }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if explanation.run %}
+  <h3>{{ _("How it was found") }}</h3>
+  <p class="muted">{{ _("From the signed evidence of the run, verified now with the key of this server.") }}</p>
+  <dl class="detail">
+    <dt>{{ _("Engine") }}</dt><dd>{{ explanation.run.engine }}</dd>
+    <dt>{{ _("Detected version") }}</dt><dd>{{ explanation.run.detected_version or "—" }}</dd>
+    <dt>{{ _("Pinned version") }}</dt><dd>{{ explanation.run.pinned_version or "—" }}</dd>
+    {% for item in explanation.run.data %}<dt>{{ _("Data") }}</dt><dd>{{ item.name }} {{ item.pinned_version }}</dd>{% endfor %}
+    <dt>{{ _("Command") }}</dt><dd class="target"><code>{{ explanation.run.command | join(" ") }}</code></dd>
+    <dt>{{ _("Evidence SHA-256") }}</dt><dd class="target"><code>{{ explanation.run.evidence_sha256 }}</code></dd>
+  </dl>
+  {% endif %}

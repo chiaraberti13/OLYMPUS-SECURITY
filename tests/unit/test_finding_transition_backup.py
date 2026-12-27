@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -74,7 +75,7 @@ def test_finding_transition_restore_refuses_existing_destination_and_future_sche
         SqliteFindingTransitionStore.restore_backup(backup, destination)
     assert destination.read_bytes() == b"preserve existing data"
 
-    with sqlite3.connect(backup) as connection:
+    with closing(sqlite3.connect(backup)) as connection, connection:
         connection.execute("PRAGMA user_version = 999")
     with pytest.raises(ValueError, match="schema version"):
         SqliteFindingTransitionStore.verify_backup(backup)

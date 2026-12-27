@@ -58,6 +58,7 @@ from olympus.themis.web_views import (
     knowledge,
     overview,
     planning,
+    schedules,
     session,
     surface,
 )
@@ -67,7 +68,18 @@ __all__ = ["SESSION_COOKIE", "TEMPLATES_DIR", "create_web_app"]
 STATIC_DIR = Path(__file__).resolve().parent / "web_static"
 
 #: The page areas, in the order in which their routes are matched.
-_AREAS = (session, overview, detection, surface, planning, knowledge, assessments, jobs, findings)
+_AREAS = (
+    session,
+    overview,
+    detection,
+    surface,
+    planning,
+    knowledge,
+    assessments,
+    jobs,
+    schedules,
+    findings,
+)
 
 #: Human, non-alarming titles for the uniform HTML error page (WEB-6), by HTTP status.
 _ERROR_TITLES: dict[int, str] = {

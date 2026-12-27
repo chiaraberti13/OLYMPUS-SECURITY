@@ -70,6 +70,7 @@ from olympus.themis.legacy_vap import (
     LegacyVapImportReceipt,
     LegacyVapSnapshot,
 )
+from olympus.themis.schedules import ScanSchedule, ScanScheduleList
 from olympus.themis.surface_contract import ApiSurface
 from olympus.vulcan.correlate import CorrelationModel, CorrelationsDocument
 from olympus.vulcan.explain import FindingExplanationDocument, FindingExplanationsDocument
@@ -127,6 +128,8 @@ PUBLISHED_CONTRACTS = (
     ),
     PublishedContract("olympus.engine-doctor", "output", EngineDoctorReport),
     PublishedContract("olympus.api-surface", "output", ApiSurface),
+    PublishedContract("olympus.scan-schedule", "output", ScanSchedule),
+    PublishedContract("olympus.scan-schedule-list", "output", ScanScheduleList),
     PublishedContract("olympus.engine-updates", "output", EngineUpdatesReport),
     PublishedContract("olympus.engine-preflight", "output", EnginePreflightReport),
     PublishedContract("olympus.engine-list", "output", EngineListReport),

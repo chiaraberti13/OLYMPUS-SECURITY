@@ -1,6 +1,6 @@
 # Olympus performance baselines
 
-`scripts/benchmark_hot_paths.py` measures four deterministic, offline paths:
+`scripts/benchmark_hot_paths.py` measures seven deterministic, offline paths:
 
 | Scenario | Workload (`quick`) | What is timed |
 |---|---:|---|
@@ -8,6 +8,9 @@
 | Finding deduplication | 2,000 inputs / 1,000 unique | Exact-ID deduplication and conflict-safe lookup |
 | Large report rendering | 200 assets + 1,000 findings | Build a canonical report and render escaped HTML |
 | Themis queue lifecycle | 50 jobs | Initialize SQLite, submit with idempotency keys, claim the queue |
+| Transition append | 50 appends on a log of 1,000 decisions | Allocate an id and append in one transaction |
+| Finding trend | 5 snapshots of up to 1,000 findings | Fold and compare each snapshot with the previous one |
+| `olympus --help` | 1 process | Start Python and list every tool |
 
 Inputs use fixed synthetic values and a fixed timestamp. No real target, external
 service, scanner binary, credential or repository data is used. The Themis case
@@ -49,6 +52,12 @@ count for larger profiles.
 | Finding deduplication | 2.5 s | 2.3 s | 64 MiB |
 | Large report rendering | 5.0 s | 4.5 s | 128 MiB |
 | Themis queue lifecycle | 15.0 s | 12.0 s | 128 MiB |
+| Transition append | 2.0 s | 1.5 s | 16 MiB |
+| Finding trend | 5.0 s | 4.5 s | 128 MiB |
+| `olympus --help` | 0.7 s | 0.7 s | 16 MiB |
+
+`tests/unit/test_cli_startup.py` guards the start-up in CI without a clock: `--help` and
+`version` must not import any tool, and a tool must not import the unrelated ones.
 
 Record machine, Python version, profile and commit alongside benchmark JSON.
 Run the same host at least three times before changing a budget; revise a limit

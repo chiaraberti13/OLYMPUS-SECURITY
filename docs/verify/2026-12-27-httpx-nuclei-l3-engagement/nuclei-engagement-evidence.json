@@ -1,0 +1,68 @@
+{
+  "schema_name": "olympus.engine-run-evidence",
+  "schema_version": "1.0.0",
+  "run_id": "themis-595b3a2ba1174c8ca7499e08044539b4",
+  "created_at": "2026-12-27T22:49:40.082660Z",
+  "engine": {
+    "name": "nuclei",
+    "detected_version": "[INF] Nuclei Engine Version: v3.11.1",
+    "pinned_version": "v3.11.1",
+    "distribution": "go",
+    "source_commit": null,
+    "manifest_sha256": "5b923e849706e4b90304d16002e78e52409efca70acea163839bd24bf93c62fd"
+  },
+  "data_dependencies": [
+    {
+      "name": "nuclei-templates",
+      "pinned_version": "v10.5.1",
+      "commit": "79fb682760ab3d5b0e22afbb44709353cbebf023",
+      "manifest_sha256": "f54e0c6bb2249911a27b807b56985deae16da5fc66d3e29c4914138e6688fc20"
+    }
+  ],
+  "command": [
+    "nuclei",
+    "-target",
+    "http://172.18.0.2:8080",
+    "-templates",
+    "/opt/nuclei-templates",
+    "-jsonl",
+    "-silent",
+    "-no-color",
+    "-disable-update-check",
+    "-no-interactsh",
+    "-omit-raw",
+    "-omit-template"
+  ],
+  "scope": {
+    "target": "http://172.18.0.2:8080",
+    "target_kind": "url",
+    "allowed_hosts": [
+      "172.18.0.2"
+    ],
+    "allowed_domains": [],
+    "allowed_cidrs": [
+      "172.18.0.0/16"
+    ],
+    "scope_sha256": "f7f43c835e4dd443b542ca4a506d8cd9b149da348dccc4caf422c1425fdc38a2"
+  },
+  "authorization": {
+    "job_id": "THEMIS-7AFA83496AED4453AC5FAACEA2E45EC6",
+    "manifest_sha256": "a0deb4a826b1bbe8350a0fe4d4081eeda35f242032a38efd4f85d05414c27f8c",
+    "lab_policy_sha256": null
+  },
+  "outcome": {
+    "state": "live",
+    "exit_code": 0,
+    "termination_cause": "completed",
+    "partial": false,
+    "partial_reason": null,
+    "finding_count": 12,
+    "duration_seconds": 159.356
+  },
+  "outputs": {
+    "stdout_sha256": "d0ea0b95c2a5b17aa492e945f8afad36bcc19483378e13e12c8d5f7ab2cbb920",
+    "stderr_sha256": "9362b032bcb7342f2ad38091d3fd48f63a03c5da6d72dbcd9ac3d86e0a5ec53c",
+    "stdout_bytes": 13261,
+    "stderr_bytes": 165
+  }
+}

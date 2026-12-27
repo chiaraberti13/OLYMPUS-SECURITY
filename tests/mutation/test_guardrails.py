@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -1089,7 +1090,7 @@ def test_legacy_vap_state_mapping_never_makes_active_rows_executable(
 
 
 def _legacy_vap_fixture(path: Path) -> None:
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute(
             """CREATE TABLE scans (
             id INTEGER PRIMARY KEY, target TEXT NOT NULL, scan_type TEXT NOT NULL,
@@ -1127,7 +1128,7 @@ def test_legacy_vap_verification_refuses_source_and_backup_changes(tmp_path: Pat
     _legacy_vap_fixture(source)
     create_legacy_vap_snapshot(source, backup=backup, manifest=manifest)
 
-    with sqlite3.connect(source) as db:
+    with closing(sqlite3.connect(source)) as db, db:
         db.execute("UPDATE scans SET status = 'failed'")
     with pytest.raises(LegacyVapSnapshotError, match="source does not match"):
         verify_legacy_vap_snapshot(source, backup=backup, manifest=manifest)
@@ -1137,7 +1138,7 @@ def test_legacy_vap_verification_refuses_source_and_backup_changes(tmp_path: Pat
     manifest = tmp_path / "manifest-check.json"
     _legacy_vap_fixture(source)
     create_legacy_vap_snapshot(source, backup=backup, manifest=manifest)
-    with sqlite3.connect(backup) as db:
+    with closing(sqlite3.connect(backup)) as db, db:
         db.execute("UPDATE scans SET status = 'failed'")
     with pytest.raises(LegacyVapSnapshotError, match="backup does not match"):
         verify_legacy_vap_snapshot(source, backup=backup, manifest=manifest)

@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import phonenumbers
-from phonenumbers import PhoneNumberType, carrier, geocoder, timezone
+from phonenumbers import PhoneNumberType
 
 from olympus.argus.enrichment import MessagingPresence, PhoneEnrichment
 from olympus.core.enums import AssetType, Severity, Source
@@ -81,6 +81,9 @@ def analyze_phone(raw_number: str, default_region: str | None = None) -> PhoneRe
     ``default_region`` (an ISO country code such as ``"US"``) lets national
     numbers without a ``+`` prefix be interpreted; E.164 input needs none.
     """
+    # The world's area codes take most of the start-up time of Argus: only this needs them.
+    from phonenumbers import carrier, geocoder, timezone
+
     try:
         parsed = phonenumbers.parse(raw_number, default_region)
     except phonenumbers.NumberParseException as exc:

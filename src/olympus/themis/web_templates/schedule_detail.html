@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ schedule.name }} · Olympus{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ schedule.name }}</h1>
+  <p class="status-line"><span class="state state-{{ schedule.state }}">{{ schedule.state_label }}</span></p>
+  {% if schedule.paused_reason %}<p class="alert" role="alert">{{ schedule.paused_reason|t }}</p>{% endif %}
+  <dl class="detail">
+    <dt>{{ _("Target") }}</dt><dd class="target">{{ schedule.target }}</dd>
+    <dt>{{ _("Scope") }}</dt><dd>{{ schedule.scope_name }}</dd>
+    <dt>{{ _("Tools") }}</dt><dd>{{ schedule.engines }}</dd>
+    <dt>{{ _("Interval") }}</dt><dd>{{ schedule.interval|t }}</dd>
+    <dt>{{ _("Next run") }}</dt><dd>{{ schedule.next_run or "—" }}</dd>
+    <dt>{{ _("End") }}</dt><dd>{{ schedule.ends_at }}</dd>
+  </dl>
+  {% if can_write %}
+  <div class="actions">
+    {% if not schedule.ended %}
+    <form method="post" action="/schedules/{{ schedule.schedule_id }}/{{ 'pause' if schedule.enabled else 'resume' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit">{{ _("Pause") if schedule.enabled else _("Resume") }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/schedules/{{ schedule.schedule_id }}/delete">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="danger">{{ _("Delete schedule") }}</button>
+    </form>
+  </div>
+  <p class="muted">{{ _("Pausing or deleting does not cancel jobs already queued, and keeps their results.") }}</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="changes-heading">
+  <h2 id="changes-heading">{{ _("What changed") }}</h2>
+  {% if unreadable %}
+  <p class="alert" role="alert">{{ _("The recorded result of a run could not be read, so nothing is compared.") }}</p>
+  {% elif changes %}
+  <p class="badge badge-{{ 'warn' if changes.worse else 'ok' }}">{{ _("The latest run is worse than the previous ones") if changes.worse else _("Nothing got worse") }}</p>
+  <p class="muted">{% trans trimmed baseline=changes.baseline, latest=changes.latest %}Complete runs from {{ baseline }} to {{ latest }}.{% endtrans %}</p>
+  {% for label, findings in changes.groups %}
+  <h3>{{ label|t }} ({{ findings | length }})</h3>
+  {% if findings %}
+  <ul class="plain">
+    {% for finding in findings %}
+    <li><span class="severity severity-{{ finding.severity }}">{{ finding.severity_label }}</span> {{ finding.title }} · <span class="target">{{ finding.asset }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endfor %}
+  {% elif not can_read_findings %}
+  <p class="muted">{{ _("Your identity cannot read findings, so the comparison is not shown.") }}</p>
+  {% else %}
+  <p class="muted">{{ _("The comparison appears after two complete runs. Runs with partial coverage are left out: what they did not see is not resolved.") }}</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="runs-heading">
+  <h2 id="runs-heading">{{ _("Runs") }}</h2>
+  {% if runs %}
+  <div class="table-wrap" role="region" aria-label="{{ _('Runs') }}" tabindex="0"><table>
+    <thead><tr><th scope="col">{{ _("Planned") }}</th><th scope="col">{{ _("Jobs") }}</th></tr></thead>
+    <tbody>
+      {% for run in runs %}
+      <tr>
+        <td>{{ run.planned_at }}</td>
+        <td>{% for job in run.jobs %}<p><a href="/jobs/{{ job.job_id }}">{{ job.scanner }}</a> <span class="state state-{{ job.state }}">{{ job.state_label }}</span></p>{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ _("No run yet. An active worker queues each run when it is due.") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

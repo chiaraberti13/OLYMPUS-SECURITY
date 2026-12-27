@@ -7,7 +7,7 @@ import signal
 import sqlite3
 import threading
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
@@ -29,6 +29,7 @@ from olympus.themis.jobs import (
     TERMINAL_STATES,
     SchemaVersionError,
     ThemisJob,
+    is_native_layout,
     redact_error,
 )
 from olympus.themis.persistence import resolve_job_store
@@ -76,14 +77,14 @@ def migrate_jobs(database: str | Path) -> MigrationResult:
         raise ValueError("Themis job database must not be a symlink")
     previous: int | None = None
     if path.exists():
-        with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as db:
+        with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as db:
             previous = int(db.execute("PRAGMA user_version").fetchone()[0])
             tables = {
                 str(row[0])
                 for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
                 if not str(row[0]).startswith("sqlite_")
             }
-        if tables and tables != {"themis_jobs"}:
+        if not is_native_layout(tables):
             raise SchemaVersionError(
                 "not a native Themis job database; keep the legacy database and use a new file"
             )
@@ -146,8 +147,12 @@ def work_queue(
     poll_seconds: float = 1.0,
     once: bool = False,
     on_job: Callable[[ThemisJob], None],
+    before_claim: Callable[[], object] | None = None,
 ) -> WorkerResult:
     """Consume serially; individual job failures do not kill the service.
+
+    ``before_claim`` runs before each claim; the worker uses it to queue the runs of the
+    schedules that are due.
 
     Scale with separate processes sharing the native store's atomic leases.
     Polling is interruptible, and shutdown never claims another queued job.
@@ -157,6 +162,8 @@ def work_queue(
     processed = 0
     last_job: ThemisJob | None = None
     while not stop.is_cancelled():
+        if before_claim is not None:
+            before_claim()
         job = worker.run_next(audit_path=audit_path, cancellation=stop)
         if job is not None:
             processed += 1

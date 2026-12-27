@@ -10,6 +10,128 @@
       "title": "Confidence",
       "type": "string"
     },
+    "EngineRun": {
+      "additionalProperties": false,
+      "description": "The engine run behind a finding, copied from signed and verified evidence.\n\nThe finding itself does not name the engine version or the command, so they come only\nfrom an ``olympus.engine-run-evidence`` whose signature was checked (``DEC-7``):\n:func:`olympus.engines.provenance.engine_run` is the one way to build it.",
+      "properties": {
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "data": {
+          "items": {
+            "$ref": "#/$defs/RunData"
+          },
+          "title": "Data",
+          "type": "array"
+        },
+        "detected_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detected Version"
+        },
+        "engine": {
+          "title": "Engine",
+          "type": "string"
+        },
+        "evidence_sha256": {
+          "title": "Evidence Sha256",
+          "type": "string"
+        },
+        "job_id": {
+          "title": "Job Id",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Manifest Sha256"
+        },
+        "partial": {
+          "title": "Partial",
+          "type": "boolean"
+        },
+        "partial_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Partial Reason"
+        },
+        "pinned_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pinned Version"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Commit"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "job_id",
+        "evidence_sha256",
+        "created_at",
+        "engine",
+        "detected_version",
+        "pinned_version",
+        "source_commit",
+        "data",
+        "command",
+        "state",
+        "partial",
+        "partial_reason",
+        "manifest_sha256"
+      ],
+      "title": "EngineRun",
+      "type": "object"
+    },
     "EpistemicClass": {
       "description": "What kind of knowledge a statement is (ROADMAP ``EXPL-1``/``CORR-1``).\n\nShared across explainability (`EXPL-1`) and correlation (`CORR-1`) so every\nsurface labels a claim by how it is known. The ordering is from strongest to\nweakest epistemic standing; a weaker class must never be presented as a\nstronger one (an inference is not an observation, a hypothesis is not a\ndemonstrated compromise).",
       "enum": [
@@ -21,6 +143,31 @@
       ],
       "title": "EpistemicClass",
       "type": "string"
+    },
+    "RunData": {
+      "additionalProperties": false,
+      "description": "A data set the engine used, such as its templates.",
+      "properties": {
+        "commit": {
+          "title": "Commit",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "pinned_version": {
+          "title": "Pinned Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "pinned_version",
+        "commit"
+      ],
+      "title": "RunData",
+      "type": "object"
     },
     "_AttackRefModel": {
       "additionalProperties": false,
@@ -103,7 +250,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:olympus:schema:olympus.finding-explanation:1.1.0",
+  "$id": "urn:olympus:schema:olympus.finding-explanation:1.2.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "The versioned, published shape of one finding explanation (``EXPL-1``).",
@@ -167,6 +314,17 @@
       "title": "Risk Score",
       "type": "number"
     },
+    "run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EngineRun"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "schema_name": {
       "const": "olympus.finding-explanation",
       "default": "olympus.finding-explanation",
@@ -174,8 +332,8 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.1.0",
-      "default": "1.1.0",
+      "const": "1.2.0",
+      "default": "1.2.0",
       "title": "Schema Version",
       "type": "string"
     },

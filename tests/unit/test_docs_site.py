@@ -136,7 +136,9 @@ def test_a_passage_in_the_other_language_is_marked() -> None:
     assert body.count("lang='it'") == 1 and "<p lang='it'>Questa" in body
 
 
-@pytest.mark.parametrize("guide", ["install", "web-guide", "configuration", "tui", "accessibility"])
+@pytest.mark.parametrize(
+    "guide", ["install", "control-plane", "web-guide", "configuration", "tui", "accessibility"]
+)
 def test_main_guides_exist_in_both_languages_and_link_each_other(guide: str) -> None:
     english = (DOCS / f"{guide}.md").read_text(encoding="utf-8")
     italian = (DOCS / f"{guide}.it.md").read_text(encoding="utf-8")
@@ -145,6 +147,16 @@ def test_main_guides_exist_in_both_languages_and_link_each_other(guide: str) -> 
     for block in (r"^## ", r"^### ", r"^```", r"^\| "):
         count = [len(re.findall(block, text, re.MULTILINE)) for text in (english, italian)]
         assert count[0] == count[1], f"{guide}: {block}"
+
+
+def test_the_readmes_stay_short_and_say_the_same() -> None:
+    texts = [(ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "README.it.md")]
+    assert all(len(text.splitlines()) < 200 for text in texts)
+    for block in (r"^#+ ", r"^```", r"^\| ", r"^- "):
+        count = [len(re.findall(block, text, re.MULTILINE)) for text in texts]
+        assert count[0] == count[1], block
+    english, italian = (re.findall(r"```bash\n(.*?)```", text, re.DOTALL) for text in texts)
+    assert english == italian
 
 
 def test_a_wrapped_list_item_stays_in_one_piece() -> None:

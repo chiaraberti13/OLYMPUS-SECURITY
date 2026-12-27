@@ -780,6 +780,90 @@
       "method": "GET",
       "path": "/advanced",
       "handler": "advanced_page"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/api/v1/schedules",
+      "handler": "list_schedules"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/schedules",
+      "handler": "create_schedule"
+    },
+    {
+      "surface": "api",
+      "method": "DELETE",
+      "path": "/api/v1/schedules/{schedule_id}",
+      "handler": "delete_schedule"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/api/v1/schedules/{schedule_id}",
+      "handler": "get_schedule"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/schedules/{schedule_id}/pause",
+      "handler": "pause_schedule"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/schedules/{schedule_id}/resume",
+      "handler": "resume_schedule"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/schedules",
+      "handler": "schedules_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/schedules",
+      "handler": "create_schedule"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/schedules/{schedule_id}",
+      "handler": "schedule_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/schedules/{schedule_id}/delete",
+      "handler": "delete_schedule"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/schedules/{schedule_id}/pause",
+      "handler": "pause_schedule"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/schedules/{schedule_id}/resume",
+      "handler": "resume_schedule"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}/findings/{finding_id}/explanation",
+      "handler": "explain_job_finding"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs/{job_id}/findings/{finding_id}",
+      "handler": "job_finding"
     }
   ],
   "data_contracts": {

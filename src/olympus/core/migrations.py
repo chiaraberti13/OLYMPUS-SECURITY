@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -19,6 +20,19 @@ class ContractMigrationError(ValueError):
 
 class SqliteSchemaVersionError(RuntimeError):
     """Raised when a SQLite store is newer than this application supports."""
+
+
+@contextmanager
+def closed_on_failure(connection: sqlite3.Connection) -> Iterator[None]:
+    """Close ``connection`` if the block that prepares it fails.
+
+    A store that cannot be opened (damaged file, newer schema) has no owner to close it.
+    """
+    try:
+        yield
+    except BaseException:
+        connection.close()
+        raise
 
 
 def initialize_sqlite_schema(

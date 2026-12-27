@@ -25,7 +25,7 @@ from olympus.themis.model import ScanResult, ThemisResultDocument
 from olympus.themis.outcome import OutcomeKind, from_mapping, from_result, summarize
 from olympus.themis.runner import TerminationCause, TerminationReport
 from olympus.themis.states import ExecutionState
-from olympus.vulcan.provenance import _load_result
+from olympus.vulcan.provenance import load_themis_result
 
 pytestmark = pytest.mark.contract
 
@@ -105,8 +105,8 @@ def test_vulcan_provenance_reads_both_versions(tmp_path: Path) -> None:
     old.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     new = tmp_path / "new.json"
     new.write_text(json.dumps(_partial().to_dict()), encoding="utf-8")
-    assert _load_result(old).partial is False
-    assert _load_result(new).partial is True
+    assert load_themis_result(old).partial is False
+    assert load_themis_result(new).partial is True
 
 
 def test_a_partial_live_result_is_a_partial_outcome_and_a_partial_job() -> None:

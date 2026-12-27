@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner
@@ -18,11 +19,14 @@ from olympus.cli import app
 from olympus.core.enums import Confidence, EpistemicClass, FindingStatus, Severity, Source
 from olympus.core.exit_codes import ExitCode
 from olympus.core.models import Finding
+from olympus.engines.evidence import verify_evidence
+from olympus.engines.provenance import engine_run
 from olympus.vulcan.explain import (
     EXPLANATIONS_SCHEMA_NAME,
     EXPLANATIONS_SCHEMA_VERSION,
     SCHEMA_NAME,
     SCHEMA_VERSION,
+    EngineRun,
     FindingExplanationDocument,
     FindingExplanationsDocument,
     explain_finding,
@@ -407,3 +411,47 @@ def test_cli_report_writes_a_correlations_companion_matching_the_core(tmp_path: 
     report = json.loads(report_out.read_text(encoding="utf-8"))
     report_findings = [Finding.model_validate(f) for f in report["findings"]]
     assert document == correlations_document(report_findings)
+
+
+VERIFIED = Path(__file__).parents[2] / "docs/verify/2026-12-27-httpx-nuclei-l3-engagement"
+
+
+def _verified_run(**changes: Any) -> EngineRun:
+    report = verify_evidence(
+        VERIFIED / "nuclei-engagement-evidence.json",
+        public_pem=(VERIFIED / "evidence_pub.pem").read_text(encoding="utf-8"),
+    )
+    evidence = report.evidence
+    binding = {
+        "job_id": evidence.authorization.job_id,
+        "engine": "nuclei",
+        "finding_count": evidence.outcome.finding_count,
+        **changes,
+    }
+    return engine_run(report, **binding)
+
+
+def test_a_verified_run_names_engine_version_data_and_command() -> None:
+    explanation = explain_finding(_finding(), run=_verified_run())
+    document = FindingExplanationDocument.model_validate(explanation.to_dict())
+    assert document.run is not None
+    assert document.run.detected_version == "[INF] Nuclei Engine Version: v3.11.1"
+    assert [item.name for item in document.run.data] == ["nuclei-templates"]
+    assert document.run.command[0] == "nuclei"
+    assert any("signed and verified" in item.text for item in explanation.observed)
+    assert not any("unknown here" in item for item in explanation.limits)
+
+
+def test_evidence_of_another_run_is_refused() -> None:
+    for changes in ({"job_id": "THEMIS-" + "0" * 32}, {"job_id": None}):
+        with pytest.raises(ValueError, match="different job"):
+            _verified_run(**changes)
+    for changes in ({"engine": "nmap"}, {"finding_count": 1}):
+        with pytest.raises(ValueError, match="does not describe"):
+            _verified_run(**changes)
+
+
+def test_without_evidence_the_engine_version_is_an_explicit_limit() -> None:
+    explanation = explain_finding(_finding())
+    assert explanation.to_dict()["run"] is None
+    assert any("unknown here" in item for item in explanation.limits)

@@ -139,6 +139,12 @@ ignore_missing_imports = true
 addopts = "-q --strict-markers"
 testpaths = ["tests"]
 pythonpath = ["src"]
+# A connection, file or socket that is never closed fails the test that opened it. Python
+# reports it from a finalizer, which pytest turns into the second warning.
+filterwarnings = [
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]
 markers = [
     "unit: isolated component tests with external effects mocked or absent",
     "contract: versioned schema and adapter boundary tests",

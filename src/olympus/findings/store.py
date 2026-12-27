@@ -22,7 +22,7 @@ from pydantic import SecretStr
 
 from olympus.core.contracts import validate_contract_header
 from olympus.core.crypto import ENCRYPTION_SCHEME, CryptoError, decrypt_to_text, encrypt_text
-from olympus.core.migrations import initialize_sqlite_schema
+from olympus.core.migrations import closed_on_failure, initialize_sqlite_schema
 from olympus.core.models import FindingTransition
 from olympus.core.secrets import SecretProvider, resolve_secret
 
@@ -82,9 +82,10 @@ class SqliteFindingTransitionStore:
             with contextlib.suppress(OSError):  # pragma: no cover - platform dependent
                 path.chmod(0o600)
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode = WAL")
-        self._conn.execute("PRAGMA busy_timeout = 5000")
-        initialize_sqlite_schema(self._conn, _SCHEMA, current_version=SCHEMA_VERSION)
+        with closed_on_failure(self._conn):
+            self._conn.execute("PRAGMA journal_mode = WAL")
+            self._conn.execute("PRAGMA busy_timeout = 5000")
+            initialize_sqlite_schema(self._conn, _SCHEMA, current_version=SCHEMA_VERSION)
 
     def close(self) -> None:
         """Close the underlying connection."""
@@ -201,67 +202,82 @@ class SqliteFindingTransitionStore:
         return transition.transition_id
 
     def append_next(
-        self, transition: FindingTransition, *, year: int | None = None, attempts: int = 8
+        self, transition: FindingTransition, *, year: int | None = None
     ) -> FindingTransition:
         """Allocate a collision-free id and append the transition atomically.
 
-        The id allocation (a ``SELECT`` of the current maximum) and the ``INSERT``
-        run in the **same transaction**, and the ``transition_id`` primary key plus
-        a bounded retry make the pair safe under concurrent writers: two callers
-        racing for the same sequence number cannot both succeed — the loser hits
-        the UNIQUE constraint, recomputes against the now-committed row and takes
-        the next id — so each append gets a distinct id with neither a lost record
-        nor a surfaced duplicate error. Returns the stored transition with its id.
+        The write lock is taken before the id is read, so concurrent writers queue for it
+        (up to the connection's busy timeout) instead of racing for the same number: each
+        append gets a distinct id, with neither a lost record nor a surfaced duplicate.
+        Returns the stored transition with its id.
 
         This supersedes calling :meth:`next_transition_id` and :meth:`append`
         separately, where the gap between the read and the write is a race window.
         """
         target_year = transition.occurred_at.year if year is None else year
-        for _ in range(attempts):
-            candidate = transition.model_copy(
+        with self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            stored = transition.model_copy(
                 update={"transition_id": self.next_transition_id(target_year)}
             )
-            try:
-                with self._conn:
-                    self._conn.execute(
-                        "INSERT INTO finding_transitions"
-                        "(transition_id, finding_id, document, occurred_at) VALUES (?, ?, ?, ?)",
-                        (
-                            candidate.transition_id,
-                            candidate.finding_id,
-                            self._encode(candidate),
-                            candidate.occurred_at.isoformat(),
-                        ),
-                    )
-            except sqlite3.IntegrityError:
-                continue  # another writer took this id; recompute and retry
-            return candidate
-        raise FindingTransitionStoreError(
-            f"could not allocate a unique transition id after {attempts} attempts"
-        )
+            self._conn.execute(
+                "INSERT INTO finding_transitions"
+                "(transition_id, finding_id, document, occurred_at) VALUES (?, ?, ?, ?)",
+                (
+                    stored.transition_id,
+                    stored.finding_id,
+                    self._encode(stored),
+                    stored.occurred_at.isoformat(),
+                ),
+            )
+        return stored
 
     def next_transition_id(self, year: int) -> str:
-        """Allocate the next collision-free ``FTR-<year>-NNNNN`` id from stored state.
+        """Return the next free ``FTR-<year>-NNNNN`` id from stored state.
 
         The shared :func:`olympus.core.ids.new_id` generator restarts its counter
         at ``1`` in every process, so a short-lived caller (a CLI invocation, a
         restarted worker) would regenerate ids that already exist in this
-        append-only ledger. This derives the next sequence number from the ids
-        actually persisted for ``year``, so the id is unique regardless of process
-        lifetime. The format matches ``new_id`` (prefix ``FTR``, zero-padded to at
+        append-only ledger. This continues from the ids actually persisted for
+        ``year``. The format matches ``new_id`` (prefix ``FTR``, zero-padded to at
         least five digits).
+
+        It reads the primary-key index, not the history, so an append costs the same on a
+        short and on a long log (``PERF-1``).
         """
         prefix = f"FTR-{year}-"
-        rows = self._conn.execute(
-            "SELECT transition_id FROM finding_transitions WHERE transition_id LIKE ?",
-            (prefix + "%",),
-        ).fetchall()
-        highest = 0
-        for row in rows:
-            suffix = str(row["transition_id"])[len(prefix) :]
-            if suffix.isdigit():
-                highest = max(highest, int(suffix))
-        return f"{prefix}{highest + 1:05d}"
+        # ":" follows "9": the range holds the ids of this year whose number starts with a digit.
+        row = self._conn.execute(
+            "SELECT transition_id FROM finding_transitions "
+            "WHERE transition_id >= ? AND transition_id < ? ORDER BY transition_id DESC LIMIT 1",
+            (f"{prefix}0", f"{prefix}:"),
+        ).fetchone()
+        last = str(row["transition_id"])[len(prefix) :] if row is not None else "0"
+        number = int(last) + 1 if last.isdigit() else 1
+        if not self._has(prefix, number):
+            return f"{prefix}{number:05d}"
+        # Past 99999 the text order is no longer the numeric one: find the end of the run of
+        # used numbers by doubling the step, then by halving it.
+        step = 1
+        while self._has(prefix, number + step):
+            step *= 2
+        used, free = number + step // 2, number + step
+        while free - used > 1:
+            middle = (used + free) // 2
+            if self._has(prefix, middle):
+                used = middle
+            else:
+                free = middle
+        return f"{prefix}{free:05d}"
+
+    def _has(self, prefix: str, number: int) -> bool:
+        return (
+            self._conn.execute(
+                "SELECT 1 FROM finding_transitions WHERE transition_id = ?",
+                (f"{prefix}{number:05d}",),
+            ).fetchone()
+            is not None
+        )
 
     def history(self, finding_id: str) -> list[FindingTransition]:
         """Return every transition for ``finding_id``, oldest first."""

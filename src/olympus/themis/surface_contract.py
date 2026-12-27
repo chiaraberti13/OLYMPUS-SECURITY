@@ -44,6 +44,15 @@ WEB_TO_API: dict[str, str] = {
     "POST /metis/extract": "POST /api/v1/metis/extract",
     "POST /minerva/verify": "POST /api/v1/minerva/verify-ledger",
     "POST /proteus/validate": "POST /api/v1/proteus/validate-campaign",
+    "GET /jobs/{job_id}/findings/{finding_id}": (
+        "GET /api/v1/jobs/{job_id}/findings/{finding_id}/explanation"
+    ),
+    "GET /schedules": "GET /api/v1/schedules",
+    "POST /schedules": "POST /api/v1/schedules",
+    "GET /schedules/{schedule_id}": "GET /api/v1/schedules/{schedule_id}",
+    "POST /schedules/{schedule_id}/delete": "DELETE /api/v1/schedules/{schedule_id}",
+    "POST /schedules/{schedule_id}/pause": "POST /api/v1/schedules/{schedule_id}/pause",
+    "POST /schedules/{schedule_id}/resume": "POST /api/v1/schedules/{schedule_id}/resume",
     "GET /tools": "GET /api/v1/capabilities",
 }
 

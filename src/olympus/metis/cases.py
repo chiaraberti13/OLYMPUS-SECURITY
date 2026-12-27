@@ -17,6 +17,7 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 from olympus.core.fileio import atomic_write_text, read_regular_text
+from olympus.core.migrations import closed_on_failure
 from olympus.metis.models import Indicator, IndicatorType, IntelCaseDocument, IntelFinding
 
 MAX_INGEST_BYTES = 10_000_000
@@ -252,18 +253,19 @@ class CaseStore:
         self.path = path
         self._conn = sqlite3.connect(path)
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA foreign_keys=ON")
-        self._conn.execute("PRAGMA journal_mode=WAL")
-        self._conn.execute("PRAGMA busy_timeout=5000")
-        self._conn.executescript(_SCHEMA)
-        self._conn.execute(
-            "INSERT OR IGNORE INTO metis_schema(version, applied_at) VALUES(1, ?)", (_now(),)
-        )
-        self._conn.commit()
-        with suppress(OSError):
-            path.chmod(0o600)
-        if path.exists() and not stat.S_ISREG(path.stat().st_mode):
-            raise OSError(f"Metis database must be a regular file: {path}")
+        with closed_on_failure(self._conn):
+            self._conn.execute("PRAGMA foreign_keys=ON")
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
+            self._conn.executescript(_SCHEMA)
+            self._conn.execute(
+                "INSERT OR IGNORE INTO metis_schema(version, applied_at) VALUES(1, ?)", (_now(),)
+            )
+            self._conn.commit()
+            with suppress(OSError):
+                path.chmod(0o600)
+            if path.exists() and not stat.S_ISREG(path.stat().st_mode):
+                raise OSError(f"Metis database must be a regular file: {path}")
 
     def __enter__(self) -> CaseStore:
         return self

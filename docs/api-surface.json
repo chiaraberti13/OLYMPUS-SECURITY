@@ -138,6 +138,14 @@
     },
     {
       "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}/findings/{finding_id}/explanation",
+      "request": null,
+      "response": "olympus.finding-explanation 1.2.0",
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
       "method": "POST",
       "path": "/api/v1/metis/extract",
       "request": "MetisExtractionRequest",
@@ -162,6 +170,54 @@
     },
     {
       "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/schedules",
+      "request": null,
+      "response": "olympus.scan-schedule-list 1.0.0",
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/schedules",
+      "request": "ScheduleRequest",
+      "response": "olympus.scan-schedule 1.0.0",
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "DELETE",
+      "path": "/api/v1/schedules/{schedule_id}",
+      "request": null,
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/schedules/{schedule_id}",
+      "request": null,
+      "response": "olympus.scan-schedule 1.0.0",
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/schedules/{schedule_id}/pause",
+      "request": null,
+      "response": "olympus.scan-schedule 1.0.0",
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/schedules/{schedule_id}/resume",
+      "request": null,
+      "response": "olympus.scan-schedule 1.0.0",
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
       "method": "POST",
       "path": "/api/v1/vulcan/correlate",
       "request": "VulcanCorrelateRequest",
@@ -173,7 +229,7 @@
       "method": "POST",
       "path": "/api/v1/vulcan/explain",
       "request": "olympus.finding 1.0.0",
-      "response": "olympus.finding-explanation 1.1.0",
+      "response": "olympus.finding-explanation 1.2.0",
       "scope": "findings:read"
     },
     {
@@ -501,6 +557,14 @@
       "scope": "jobs:read"
     },
     {
+      "api_operation": "GET /api/v1/jobs/{job_id}/findings/{finding_id}/explanation",
+      "method": "GET",
+      "path": "/jobs/{job_id}/findings/{finding_id}",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
       "api_operation": null,
       "method": "GET",
       "path": "/jobs/{job_id}/report",
@@ -587,6 +651,54 @@
       "request": "Body_proteus_validate_proteus_validate_post",
       "response": null,
       "scope": "proteus:read"
+    },
+    {
+      "api_operation": "GET /api/v1/schedules",
+      "method": "GET",
+      "path": "/schedules",
+      "request": null,
+      "response": null,
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": "POST /api/v1/schedules",
+      "method": "POST",
+      "path": "/schedules",
+      "request": "Body_create_schedule_schedules_post",
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": "GET /api/v1/schedules/{schedule_id}",
+      "method": "GET",
+      "path": "/schedules/{schedule_id}",
+      "request": null,
+      "response": null,
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": "DELETE /api/v1/schedules/{schedule_id}",
+      "method": "POST",
+      "path": "/schedules/{schedule_id}/delete",
+      "request": "Body_delete_schedule_schedules__schedule_id__delete_post",
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": "POST /api/v1/schedules/{schedule_id}/pause",
+      "method": "POST",
+      "path": "/schedules/{schedule_id}/pause",
+      "request": "Body_pause_schedule_schedules__schedule_id__pause_post",
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": "POST /api/v1/schedules/{schedule_id}/resume",
+      "method": "POST",
+      "path": "/schedules/{schedule_id}/resume",
+      "request": "Body_resume_schedule_schedules__schedule_id__resume_post",
+      "response": null,
+      "scope": "jobs:write"
     },
     {
       "api_operation": "GET /api/v1/capabilities",

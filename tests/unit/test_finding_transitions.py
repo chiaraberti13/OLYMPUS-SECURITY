@@ -120,7 +120,7 @@ def test_store_append_next_is_concurrency_safe(tmp_path: Path) -> None:
     SqliteFindingTransitionStore(database).close()
     finding = _finding(FindingStatus.NEW)
     _, built = record_transition(finding, FindingStatus.CONFIRMED, actor="a")
-    worker_count = 8
+    worker_count, appends = 8, 40
     barrier = threading.Barrier(worker_count)
     ids: list[str] = []
     errors: list[str] = []
@@ -130,9 +130,11 @@ def test_store_append_next_is_concurrency_safe(tmp_path: Path) -> None:
         store = SqliteFindingTransitionStore(database)
         try:
             barrier.wait()
-            stored = store.append_next(built)
-            with lock:
-                ids.append(stored.transition_id)
+            # One append each hid the losses of a sustained contention (PERF-1).
+            for _ in range(appends):
+                stored = store.append_next(built)
+                with lock:
+                    ids.append(stored.transition_id)
         except Exception as exc:
             with lock:
                 errors.append(repr(exc))
@@ -146,12 +148,39 @@ def test_store_append_next_is_concurrency_safe(tmp_path: Path) -> None:
         thread.join()
 
     assert errors == []
-    assert len(set(ids)) == worker_count  # every appended id is distinct
+    assert len(set(ids)) == worker_count * appends  # every appended id is distinct
     verify = SqliteFindingTransitionStore(database)
     try:
-        assert len(verify.history(finding.finding_id)) == worker_count  # all persisted
+        assert len(verify.history(finding.finding_id)) == worker_count * appends  # all persisted
     finally:
         verify.close()
+
+
+def test_ids_continue_past_five_digits(tmp_path: Path) -> None:
+    store = SqliteFindingTransitionStore(tmp_path / "ft.db")
+    try:
+        _, record = record_transition(_finding(), FindingStatus.CONFIRMED, actor="a")
+        for number in (99_998, 99_999, *range(100_000, 100_013)):
+            store.append(record.model_copy(update={"transition_id": f"FTR-2026-{number:05d}"}))
+        assert store.next_transition_id(2026) == "FTR-2026-100013"
+        assert store.append_next(record, year=2026).transition_id == "FTR-2026-100013"
+        assert store.next_transition_id(2026) == "FTR-2026-100014"
+    finally:
+        store.close()
+
+
+def test_the_next_id_is_read_from_the_index(tmp_path: Path) -> None:
+    store = SqliteFindingTransitionStore(tmp_path / "ft.db")
+    try:
+        statements: list[str] = []
+        store._conn.set_trace_callback(statements.append)
+        store.next_transition_id(2026)
+        store._conn.set_trace_callback(None)
+        for statement in statements:
+            plan = store._conn.execute(f"EXPLAIN QUERY PLAN {statement}").fetchall()
+            assert all(str(row["detail"]).startswith("SEARCH") for row in plan), statement
+    finally:
+        store.close()
 
 
 def test_store_is_owner_only(tmp_path: Path) -> None:

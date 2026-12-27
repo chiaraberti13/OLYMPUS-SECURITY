@@ -11,6 +11,58 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Which engine found it (EXPL-1)
+
+- The explanation of a finding can name the engine, its version, its data, the redacted
+  command and the evidence digest. They come only from signed run evidence that verifies and
+  belongs to the same job; otherwise the explanation says that they are unknown.
+- Open a finding from a job page, call
+  `/api/v1/jobs/{job_id}/findings/{finding_id}/explanation`, or pass `--engine-evidence` and
+  `--evidence-public-key` to `olympus vulcan explain`. The Web explanation now also lists what
+  would confirm the finding.
+- `olympus.finding-explanation` and `olympus.finding-explanations` move to 1.2.0 (new optional
+  `run`).
+
+### Fixed — Concurrent finding decisions (PERF-1)
+
+- With several processes writing at once, some finding decisions were refused with "could not
+  allocate a unique transition id". The id is now read under the write lock. An append also no
+  longer slows down as the log grows: 0.12 ms instead of 51 ms on 80,000 decisions.
+
+### Changed — Shorter README and control plane guide (DOCS-5)
+
+- The README fits in 200 lines, in English and Italian; how to run the API, the web interface
+  and the workers moves to a new guide in both languages, `docs/control-plane.md`.
+- `upgrade.md`, a historical record, moves to `docs/archive/`.
+
+### Fixed — Damaged stores and high contrast (QA-5, QA-6)
+
+- A store that cannot be opened, because it is damaged or newer than this version, no longer
+  leaves its database connection open.
+- In high contrast mode buttons keep their edge and the menu keeps the mark of the current
+  page. Long titles no longer stretch the page when the reader widens the text.
+
+### Changed — Faster start (PERF-2)
+
+- The command line imports a tool only when it is used: `olympus --help` takes about 0.3
+  seconds instead of 1.1 on the same machine. Output is unchanged.
+
+### Fixed — Report provenance of URL targets (TOOLS-4.2)
+
+- A report refused the signed manifest of any scan of a URL, for the same reason fixed in the
+  manifest itself. Both now use one check.
+
+### Added — Recurring scans (VAL-1, WEB-7)
+
+- `olympus themis schedules`, the **Schedules** page and `/api/v1/schedules` repeat jobs that
+  were already authorized, at an interval and until an end date, and compare the complete
+  runs: new, reappeared, persistent and resolved findings. The worker queues each run and
+  applies every ordinary check; a refused run pauses the schedule.
+- New contracts: `olympus.scan-schedule` and `olympus.scan-schedule-list` 1.0.0.
+- **Upgrade:** the job database moves to version 5 on first start. Take a copy with
+  `olympus themis jobs backup` first: older releases cannot open it.
+- Signed evidence of real authorized scans is committed for httpx and nuclei (TOOLS-4.2).
+
 ### Security — A signed manifest is matched by host (TOOLS-4.2)
 
 - The engagement manifest compared a whole URL with its host names. Every engine that takes a

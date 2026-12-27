@@ -13,7 +13,7 @@ from starlette.responses import Response
 
 from olympus.core.i18n import current_language, msg, say, tr
 from olympus.core.models import Asset, Finding
-from olympus.themis.api import verified_job_evidence
+from olympus.themis.api import job_finding_explanation, verified_job_evidence
 from olympus.themis.jobs import TERMINAL_STATES, JobState, ThemisJob
 from olympus.themis.web_context import WebContext, WebSession, safe
 from olympus.themis.web_views.presentation import (
@@ -198,7 +198,31 @@ def register(router: APIRouter, web: WebContext) -> None:
                 "results": results,
                 "outcome": _assessment_outcome(job),
                 "evidence": evidence_view,
+                "can_repeat": job.authorized and "jobs:write" in session.scopes,
                 "can_cancel": "jobs:cancel" in session.scopes,
+                "csrf_token": web.csrf_token(session.nonce),
+            },
+        )
+
+    @router.get(
+        "/jobs/{job_id}/findings/{finding_id}",
+        response_class=HTMLResponse,
+        include_in_schema=False,
+    )
+    def job_finding(
+        request: Request, job_id: str, finding_id: str, session: WebSession = reads_findings
+    ) -> Response:
+        try:
+            job = store.get(job_id)
+        except KeyError:
+            return web.page(request, "not_found.html", {"job_id": safe(job_id)}, code=404)
+        explanation = job_finding_explanation(settings, job, finding_id)
+        return web.page(
+            request,
+            "job_finding.html",
+            {
+                "job": present_job(job),
+                "explanation": explanation.to_dict(),
                 "csrf_token": web.csrf_token(session.nonce),
             },
         )

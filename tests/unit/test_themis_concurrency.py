@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -64,6 +65,8 @@ def test_separate_interpreters_share_one_control_plane_limit(tmp_path: Path) -> 
         if process.poll() is None:
             process.terminate()
             process.wait(timeout=10)
+        process.stdin.close()
+        process.stdout.close()
 
 
 def test_expired_crash_lease_is_recovered_and_live_lease_can_be_renewed(
@@ -108,7 +111,7 @@ def test_gate_refuses_limit_change_while_a_shared_lease_is_active(tmp_path: Path
 
 def test_gate_fails_closed_instead_of_waiting_for_a_locked_store(tmp_path: Path) -> None:
     gate = RequestConcurrencyGate(tmp_path / "jobs.sqlite3", 1)
-    with sqlite3.connect(gate.path, isolation_level=None) as writer:
+    with closing(sqlite3.connect(gate.path, isolation_level=None)) as writer, writer:
         writer.execute("BEGIN IMMEDIATE")
         assert gate.try_acquire() is None
 
@@ -118,7 +121,7 @@ def test_release_waits_for_a_temporary_store_lock(tmp_path: Path) -> None:
     lease = gate.try_acquire()
     assert lease is not None
 
-    with sqlite3.connect(gate.path, isolation_level=None) as writer:
+    with closing(sqlite3.connect(gate.path, isolation_level=None)) as writer, writer:
         writer.execute("BEGIN IMMEDIATE")
         with ThreadPoolExecutor(max_workers=1) as pool:
             released = pool.submit(gate.release, lease)

@@ -128,6 +128,14 @@ Return a job's latest-attempt evidence only after pinned-key verification.
 | --- | --- | --- | --- |
 | jobs | `jobs:read` | — | `olympus.engine-run-evidence-verification` `1.0.0` |
 
+### `GET /api/v1/jobs/{job_id}/findings/{finding_id}/explanation`
+
+Explain one finding of a job, with the engine run that reported it.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| jobs | `findings:read` | — | `olympus.finding-explanation` `1.2.0` |
+
 ### `POST /api/v1/metis/extract`
 
 Extract IOCs from free text, a STIX bundle or a MISP event, offline.
@@ -150,6 +158,54 @@ Validate and normalize awareness-campaign metadata, offline.
 | --- | --- | --- | --- |
 | proteus | `proteus:read` | `ProteusCampaignValidationRequest` | `olympus.proteus-campaign-validation` `1.0.0` |
 
+### `GET /api/v1/schedules`
+
+List the recurring scans.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| schedules | `jobs:read` | — | `olympus.scan-schedule-list` `1.0.0` |
+
+### `POST /api/v1/schedules`
+
+Repeat authorized jobs that share target, scope and signed manifest.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| schedules | `jobs:write` | `ScheduleRequest` | `olympus.scan-schedule` `1.0.0` |
+
+### `DELETE /api/v1/schedules/{schedule_id}`
+
+Delete a recurring scan; its jobs and their evidence stay.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| schedules | `jobs:write` | — | — |
+
+### `GET /api/v1/schedules/{schedule_id}`
+
+Return one recurring scan.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| schedules | `jobs:read` | — | `olympus.scan-schedule` `1.0.0` |
+
+### `POST /api/v1/schedules/{schedule_id}/pause`
+
+Stop queueing new runs; jobs already queued are not cancelled.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| schedules | `jobs:write` | — | `olympus.scan-schedule` `1.0.0` |
+
+### `POST /api/v1/schedules/{schedule_id}/resume`
+
+Queue runs again, from the next one due.
+
+| Tags | Scope | Request contract | Response contract |
+| --- | --- | --- | --- |
+| schedules | `jobs:write` | — | `olympus.scan-schedule` `1.0.0` |
+
 ### `POST /api/v1/vulcan/correlate`
 
 Correlate findings — and optionally Metis IOCs against Apollo events — offline.
@@ -164,7 +220,7 @@ Explain one finding with the shared ``EXPL-1`` contract, offline.
 
 | Tags | Scope | Request contract | Response contract |
 | --- | --- | --- | --- |
-| vulcan | `findings:read` | `olympus.finding` `1.0.0` | `olympus.finding-explanation` `1.1.0` |
+| vulcan | `findings:read` | `olympus.finding` `1.0.0` | `olympus.finding-explanation` `1.2.0` |
 
 ### `GET /health`
 

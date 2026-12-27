@@ -8,8 +8,9 @@ are we?* This module is the single, tested place that derives that answer, as a
 every surface to this one core so they agree by construction (a parity test),
 with no explanation logic duplicated in a frontend.
 
-The explanation is **derived purely from the finding's own fields** — it performs
-no scanning, opens no network, and invents nothing. Every claim carries an
+The explanation is **derived purely from the finding's own fields** and, when given, the
+verified evidence of the run that reported it — it performs no scanning, opens no network,
+and invents nothing. Every claim carries an
 :class:`~olympus.core.enums.EpistemicClass` saying *how it is known*, so a weaker
 claim is never presented as a stronger one: an identifier parsed from free text is
 an ``inference``, not ``observed_evidence``; the risk score is a
@@ -26,9 +27,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import UTC
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from olympus.core.enums import Confidence, EpistemicClass, FindingStatus
 from olympus.core.i18n import msg
@@ -43,15 +45,16 @@ from olympus.vulcan.view import FindingView
 
 #: Versioned contract identity, so a consumer can pin and evolve the shape.
 #: 1.1.0 adds ``verifications`` (the explicit steps to confirm the finding),
-#: an additive field — a 1.0.0 consumer ignores it.
+#: an additive field. 1.2.0 adds ``run``, the verified engine run that produced
+#: the finding, or null when none was supplied.
 SCHEMA_NAME = "olympus.finding-explanation"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 #: Versioned identity of a *collection* of explanations, e.g. the companion
-#: document a Vulcan report writes alongside its JSON (`EXPL-2`). 1.1.0 tracks the
-#: additive ``verifications`` field on each embedded explanation.
+#: document a Vulcan report writes alongside its JSON (`EXPL-2`). Its version follows
+#: the embedded explanation.
 EXPLANATIONS_SCHEMA_NAME = "olympus.finding-explanations"
-EXPLANATIONS_SCHEMA_VERSION = "1.1.0"
+EXPLANATIONS_SCHEMA_VERSION = "1.2.0"
 
 
 # ---------------------------------------------------------------------------
@@ -90,13 +93,50 @@ class _AttackRefModel(BaseModel):
     source: str
 
 
+class RunData(BaseModel):
+    """A data set the engine used, such as its templates."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str
+    pinned_version: str
+    commit: str
+
+
+class EngineRun(BaseModel):
+    """The engine run behind a finding, copied from signed and verified evidence.
+
+    The finding itself does not name the engine version or the command, so they come only
+    from an ``olympus.engine-run-evidence`` whose signature was checked (``DEC-7``):
+    :func:`olympus.engines.provenance.engine_run` is the one way to build it.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    run_id: str
+    job_id: str
+    evidence_sha256: str
+    created_at: AwareDatetime
+    engine: str
+    detected_version: str | None
+    pinned_version: str | None
+    source_commit: str | None
+    data: list[RunData]
+    #: The argument vector as recorded: secrets were redacted before signing.
+    command: list[str]
+    state: str
+    partial: bool
+    partial_reason: str | None
+    manifest_sha256: str | None
+
+
 class FindingExplanationDocument(BaseModel):
     """The versioned, published shape of one finding explanation (``EXPL-1``)."""
 
     model_config = ConfigDict(extra="forbid")
 
     schema_name: Literal["olympus.finding-explanation"] = "olympus.finding-explanation"
-    schema_version: Literal["1.1.0"] = "1.1.0"
+    schema_version: Literal["1.2.0"] = "1.2.0"
     finding_id: str
     title: str
     asset_id: str
@@ -117,6 +157,7 @@ class FindingExplanationDocument(BaseModel):
     cwe: list[str]
     attack: list[_AttackRefModel]
     remediation: str | None = None
+    run: EngineRun | None = None
 
 
 class FindingExplanationsDocument(BaseModel):
@@ -125,7 +166,7 @@ class FindingExplanationsDocument(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     schema_name: Literal["olympus.finding-explanations"] = "olympus.finding-explanations"
-    schema_version: Literal["1.1.0"] = "1.1.0"
+    schema_version: Literal["1.2.0"] = "1.2.0"
     count: int
     explanations: list[FindingExplanationDocument]
 
@@ -192,6 +233,7 @@ class FindingExplanation:
     cwe: tuple[str, ...] = field(default_factory=tuple)
     attack: tuple[AttackAssociation, ...] = field(default_factory=tuple)
     remediation: str | None = None
+    run: EngineRun | None = None
 
     def statements_of(self, *classes: EpistemicClass) -> tuple[Statement, ...]:
         """Return the statements whose epistemic class is one of ``classes``."""
@@ -238,6 +280,7 @@ class FindingExplanation:
             "cwe": list(self.cwe),
             "attack": [item.to_dict() for item in self.attack],
             "remediation": self.remediation,
+            "run": self.run.model_dump(mode="json") if self.run else None,
         }
 
 
@@ -358,6 +401,7 @@ def _statements(
     cves: tuple[str, ...],
     cwes: tuple[str, ...],
     attack: tuple[AttackAssociation, ...],
+    run: EngineRun | None,
 ) -> tuple[Statement, ...]:
     """Build the classified claims, each tagged with how it is known.
 
@@ -368,6 +412,18 @@ def _statements(
     an attacker *would* use against this weakness class, not observed exploitation).
     """
     items: list[Statement] = []
+    if run is not None:
+        items.append(
+            Statement(
+                msg(
+                    "Reported by %(engine)s in the run of %(moment)s; its evidence is signed "
+                    "and verified.",
+                    engine=run.engine,
+                    moment=f"{run.created_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC",
+                ),
+                EpistemicClass.OBSERVED_EVIDENCE,
+            )
+        )
     if finding.evidence:
         items.append(
             Statement(
@@ -510,14 +566,15 @@ def _verifications(
     return tuple(steps)
 
 
-def explain_finding(finding: Finding) -> FindingExplanation:
+def explain_finding(finding: Finding, *, run: EngineRun | None = None) -> FindingExplanation:
     """Derive the shared :class:`FindingExplanation` from a finding's own fields.
 
     Pure and deterministic: no network, no scanning, nothing invented. The
     ``risk_score`` is the finding's authoritative :meth:`~Finding.risk_score`, and
     ``risk_factors`` reproduce how that number was reached from the same shared
     constants. Each claim in ``statements`` carries its epistemic class; ``limits``
-    names the caveats.
+    names the caveats. ``run`` adds the engine, version and command of the run that
+    reported the finding; it is accepted only as verified evidence (:class:`EngineRun`).
     """
     view = FindingView(finding)
     cves = tuple(view.cves)
@@ -530,6 +587,18 @@ def explain_finding(finding: Finding) -> FindingExplanation:
             "network lookup was performed."
         ),
     ]
+    if run is None:
+        limits.append(
+            msg(
+                "No verified evidence of the run is available: the engine version and command "
+                "are unknown here."
+            )
+        )
+    else:
+        if run.state != "live":
+            limits.append(msg("The run was simulated: no engine contacted the target."))
+        if run.partial:
+            limits.append(msg("The run was partial: other findings may be missing."))
     if attack:
         limits.append(
             msg(
@@ -562,13 +631,14 @@ def explain_finding(finding: Finding) -> FindingExplanation:
         risk_score=finding.risk_score(),
         summary=_summary(finding, cwes),
         risk_factors=_risk_factors(finding),
-        statements=_statements(finding, cves, cwes, attack),
+        statements=_statements(finding, cves, cwes, attack, run),
         limits=tuple(limits),
         verifications=_verifications(finding, cves, cwes, attack),
         cve=cves,
         cwe=cwes,
         attack=attack,
         remediation=finding.remediation or None,
+        run=run,
     )
 
 
@@ -593,6 +663,7 @@ __all__ = [
     "EXPLANATIONS_SCHEMA_VERSION",
     "SCHEMA_NAME",
     "SCHEMA_VERSION",
+    "EngineRun",
     "FindingExplanation",
     "FindingExplanationDocument",
     "FindingExplanationsDocument",

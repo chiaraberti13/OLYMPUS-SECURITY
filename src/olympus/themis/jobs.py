@@ -66,7 +66,7 @@ from olympus.themis.runner import TerminationCause
 from olympus.themis.states import ExecutionState
 
 #: Bumped whenever the SQLite layout changes; ``initialize`` migrates forward.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 DEFAULT_LEASE_SECONDS = 300.0
 DEFAULT_HEARTBEAT_SECONDS = 60.0
@@ -401,9 +401,9 @@ class ThemisJobStore:
                 for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
                 if not str(row[0]).startswith("sqlite_")
             }
-            if tables and tables != {"themis_jobs"}:
+            if not is_native_layout(tables):
                 raise SchemaVersionError("not a native Themis job database; migration refused")
-            if version == SCHEMA_VERSION and "themis_jobs" not in tables:
+            if version == SCHEMA_VERSION and tables != _TABLES:
                 raise SchemaVersionError("Themis job schema is missing; migration refused")
         if version > SCHEMA_VERSION:
             raise SchemaVersionError(
@@ -534,11 +534,12 @@ class ThemisJobStore:
             source.close()
 
     def _migrate(self, db: sqlite3.Connection, version: int) -> None:
-        if version not in {0, 2, 3, SCHEMA_VERSION}:
+        if version not in {0, 2, 3, 4, SCHEMA_VERSION}:
             raise SchemaVersionError(f"unsupported Themis job schema {version}; migration refused")
         legacy = db.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'themis_jobs'"
         ).fetchone()
+        db.execute(_CREATE_SCHEDULES_V5)
         if version == 0 and legacy is None:
             _execute_schema_statements(db, _SCHEMA_V4_STATEMENTS)
             return
@@ -877,6 +878,17 @@ class ThemisJobStore:
         query += " ORDER BY created_at DESC LIMIT ?"
         with self._reading() as db:
             return [_job(row) for row in db.execute(query, params).fetchall()]
+
+    def with_key_prefix(self, prefix: str, *, limit: int) -> JobRecords:
+        """The latest jobs whose idempotency key starts with ``prefix``, newest first."""
+        self.initialize()
+        with self._reading() as db:
+            rows = db.execute(
+                "SELECT * FROM themis_jobs WHERE substr(idempotency_key, 1, ?) = ? "
+                "AND idempotency_key >= ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                (len(prefix), prefix, prefix, limit),
+            ).fetchall()
+        return [_job(row) for row in rows]
 
     def counts_by_state(self) -> dict[str, int]:
         """Return exact all-row job totals by state using a database aggregate."""
@@ -1335,6 +1347,20 @@ _INDEXES_V2_STATEMENTS = (
        ON themis_jobs(idempotency_key) WHERE idempotency_key IS NOT NULL""",
 )
 
+#: Version 5 (VAL-1): recurring scans, kept beside the jobs they create.
+_CREATE_SCHEDULES_V5 = """
+CREATE TABLE IF NOT EXISTS themis_schedules (
+    schedule_id TEXT PRIMARY KEY,
+    scope_path TEXT NOT NULL,
+    document_json TEXT NOT NULL,
+    last_run INTEGER
+)
+"""
+
+_TABLES = frozenset({"themis_jobs", "themis_schedules"})
+
+_SCHEDULE_COLUMNS = frozenset({"schedule_id", "scope_path", "document_json", "last_run"})
+
 _SCHEMA_V4_STATEMENTS = (_CREATE_JOBS_V4, *_INDEXES_V2_STATEMENTS)
 
 _JOB_COLUMNS = frozenset(
@@ -1366,6 +1392,11 @@ _JOB_COLUMNS = frozenset(
 )
 
 
+def is_native_layout(tables: set[str]) -> bool:
+    """Whether these tables are an empty, older or current native database."""
+    return not tables or {"themis_jobs"} <= tables <= _TABLES
+
+
 def _same_file(first: Path, second: Path) -> bool:
     """Return whether two existing paths identify the same file."""
     if not first.exists() or not second.exists():
@@ -1376,7 +1407,7 @@ def _same_file(first: Path, second: Path) -> bool:
 def _open_verified_job_database(
     path: Path,
 ) -> tuple[sqlite3.Connection, ThemisBackupInfo]:
-    """Open one schema-v3 jobs database read-only and verify its physical file."""
+    """Open one current jobs database read-only and verify its physical file."""
     if path.is_symlink() or not path.is_file():
         raise JobStoreError("Themis backup must be an existing regular non-symlink file")
     resolved = path.resolve()
@@ -1395,11 +1426,14 @@ def _open_verified_job_database(
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
             if not str(row[0]).startswith("sqlite_")
         }
-        if tables != {"themis_jobs"}:
+        if tables != _TABLES:
             raise JobStoreError("Themis backup has an unexpected table layout")
         columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(themis_jobs)")}
         if columns != _JOB_COLUMNS:
             raise JobStoreError("Themis backup has an unexpected job schema")
+        columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(themis_schedules)")}
+        if columns != _SCHEDULE_COLUMNS:
+            raise JobStoreError("Themis backup has an unexpected schedule schema")
         integrity = connection.execute("PRAGMA integrity_check").fetchall()
         if integrity != [("ok",)]:
             raise JobStoreError("Themis backup failed SQLite integrity_check")

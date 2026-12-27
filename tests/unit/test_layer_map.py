@@ -41,6 +41,7 @@ _SURFACE_ROOTS = (
     "cli",
     "cli_forms",
     "cli_reference",
+    "cli_tools",
     "restore_drill",
     "schema_catalog",
     "scopes",
@@ -90,6 +91,7 @@ ADAPTERS = frozenset(
         "themis.legacy_vap",
         "themis.runner",
         "themis.runtime",
+        "themis.schedules",
         "themis.scope",
         "vulcan.enrichment",
     }

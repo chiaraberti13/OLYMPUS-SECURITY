@@ -99,6 +99,7 @@ def themis_workers(
         worker_signals,
     )
     from olympus.themis.sandbox import SandboxError, require_scanner_isolation
+    from olympus.themis.schedules import ScheduleStore
 
     try:
         migrate_jobs(database)
@@ -210,6 +211,7 @@ def themis_workers(
                 poll_seconds=poll_interval,
                 once=once,
                 on_job=on_job,
+                before_claim=ScheduleStore(worker.store).submit_due,
             )
     except (OSError, sqlite3.Error, ValueError, JobStoreError) as exc:
         typer.echo(f"olympus: native worker failed: {exc}", err=True)

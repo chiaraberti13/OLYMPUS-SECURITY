@@ -52,7 +52,7 @@ Gravità: **A** alta, **M** media, **B** bassa. «Corretto» indica una correzio
 | 14 | M | Pagine demo senza landmark principale, descrizione e anteprima social; tabella strumenti e roadmap escono dallo schermo a 375 px | `DEMO-4`, `DOCS-3` |
 | 15 | B | `color-scheme` dichiara un tema chiaro che la Web UI non possiede | `WEB-12` |
 | 16 | B | `DET-1` e l'export GraphML di `OSINT-4` erano già presenti nel codice ma segnati come da iniziare | Ciclo J · corretto |
-| 17 | B | Una connessione SQLite restava aperta a ogni avvio del limitatore di concorrenza | `QA-5` · corretto in parte |
+| 17 | B | Una connessione SQLite restava aperta a ogni avvio del limitatore di concorrenza | `QA-5` · corretto |
 | 18 | B | Circa 1,4 secondi per mostrare `olympus --help` | `PERF-2` |
 | 19 | M | Tre guide online si aprivano mostrando codice HTML, il riferimento della roadmap esponeva le ancore come testo e due collegamenti davano errore 404 | `DOCS-3` · corretto |
 | 20 | A | Helios e Artemis ignoravano `excluded_networks`: un indirizzo escluso, ma dentro una rete autorizzata, veniva autorizzato. Argus ignorava le esclusioni scritte con un errore di battitura | `SEC-10` · corretto |
@@ -76,7 +76,7 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 
 **Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 sono chiuse `ARCH-5`, `API-3`, `TOOLS-4.3` e `WEB-6`.
 
-**Prima attività da riprendere:** ricorrenza delle scansioni (`VAL-1`, `WEB-7`), poi `EXPL-1`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** `I18N-2`, poi `QA-7`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -100,13 +100,13 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 | **WEB-12** | FEATURE_DONE · P1 | M | Colori definiti in un solo file (`tokens.css`), condiviso da Web UI, documentazione e demo; tema chiaro e scuro; marchio unico; moduli a tutta larghezza; nomi leggibili al posto dei codici. | `test_web_design.py`: nessun colore fuori dai token, contrasto calcolato nei due temi; axe in entrambi i temi |
 | **I18N-1** | FEATURE_DONE · P1 | L | Web, report esportati e interfaccia da terminale in italiano e inglese: catalogo unico `locales/it.json` con l'inglese come ripiego; lingua del browser, pulsante e cookie sul Web, `--language` o `OLYMPUS_LANGUAGE` nel terminale; API ed esportazioni per programmi invariate. I messaggi dei singoli comandi passano a `I18N-2`. | `test_i18n.py` (parità, segnaposto, nessuna frase fissa nei template); `test_web_language.py`; `test_tui.py`; percorso da login a report e axe nelle due lingue |
 | **I18N-2** | TODO · P2 | L, dopo `ARCH-5` | Messaggi e aiuto dei comandi CLI in italiano su richiesta esplicita (`OLYMPUS_LANGUAGE=it`); inglese predefinito, JSON e codici di uscita invariati. Separata perché riguarda centinaia di frasi, in parte in file che `ARCH-5` divide. | Parità del catalogo; stesso JSON e stesso codice di uscita nelle due lingue |
-| **QA-6** | TODO · P2 | M | Completare la revisione di accessibilità: lettore di schermo reale, zoom al 200% e 400%, spaziatura del testo, contrasto elevato, Firefox e Safari. La prova con un lettore di schermo richiede una persona. | Esiti riportati in `accessibility.md`; test automatici per zoom, spaziatura e contrasto |
+| **QA-6** | PARTIAL · P2 | M | Completare la revisione di accessibilità: lettore di schermo reale, zoom al 200% e 400%, spaziatura del testo, contrasto elevato, Firefox e Safari. La prova con un lettore di schermo richiede una persona. | Esiti riportati in `accessibility.md`; test automatici per zoom, spaziatura e contrasto. **Fatto (27 dicembre 2026):** zoom, spaziatura e contrasto elevato su ogni pagina Web nelle due lingue, con due difetti corretti; prove in Firefox e WebKit in CI. **Resta:** la prova con un lettore di schermo reale, del proprietario (`QA-7`) |
 | **DEMO-4** | FEATURE_DONE · P1 | M | Demo in inglese su `/` e in italiano su `/it`; ogni README apre la propria lingua; punto di riferimento principale, descrizione, anteprima social e un solo avviso per pagina; tabelle scorrevoli a 375 px; pagina iniziale su a chi serve Olympus e come funziona. | `test_build_preview.py`: struttura uguale nelle due lingue, collegamenti risolti come li serve il sito; `test_static_site_browser.py`: axe e larghezza a 375 e 1280 px |
-| **DOCS-5** | TODO · P2 | M | README sotto le 200 righe, con i dettagli spostati nelle guide; archiviazione di `upgrade.md` e dei registri storici; date e stati superati rimossi; guide d'uso principali in due lingue. | Controllo dei link; elenco delle guide bilingui verificato da test |
+| **DOCS-5** | DONE · P2 | M | README sotto le 200 righe, con i dettagli spostati nelle guide; archiviazione di `upgrade.md` e dei registri storici; date e stati superati rimossi; guide d'uso principali in due lingue. | Controllo dei link; elenco delle guide bilingui verificato da test. **Fatto (27 dicembre 2026):** README da 532 e 482 righe a meno di 200, con lo stesso contenuto nelle due lingue verificato da test; nuova guida bilingue `control-plane`; `upgrade.md` in `docs/archive/` |
 | **ARCH-5** | FEATURE_DONE · P2 | L, dopo `WEB-11` | `create_web_app` divisa in nove aree (`themis/web_views/`) sopra un contesto comune (`web_context.py`): `web.py` passa da 3.680 a 289 righe. Comandi `olympus themis` divisi in dieci moduli (`integrations/themis_cli/`): `cli.py` passa da 3.076 a 144 righe. Stesse 50 rotte, stessi permessi, stesso testo di aiuto. | Inventario di rotte, permessi e campi uguale prima e dopo; `docs/cli-reference.md` invariato; suite Web invariata salvo i percorsi dei nomi interni sostituiti nei test |
 | **QA-7** | TODO · P1 | M, a fine ondata 3 | Ambiente locale completo per le prove: un comando prepara dati sintetici e servizi, un altro esegue tutti i test; una guida elenca i test manuali del proprietario con esito atteso. Richiesto il 27 dicembre 2026. | Avvio da copia pulita; ogni passo della guida provato |
-| **PERF-2** | TODO · P3 | S | Caricare i moduli solo quando servono: `olympus --help` sotto 0,7 secondi sulla stessa macchina. | Misura prima e dopo; budget in CI |
-| **QA-5** | PARTIAL · P2 | S | Eliminare gli avvisi di connessioni SQLite non chiuse nella suite e trasformarli in errori. Corretta la connessione aperta all'avvio del limitatore. | Suite con `ResourceWarning` bloccante |
+| **PERF-2** | DONE · P3 | S | Caricare i moduli solo quando servono: `olympus --help` sotto 0,7 secondi sulla stessa macchina. | Misura prima e dopo; budget in CI. **Fatto (27 dicembre 2026):** da 1,08 a 0,28 secondi. In CI il limite è sugli import, che non dipende dalla velocità del runner; il tempo è registrato nel benchmark |
+| **QA-5** | DONE · P2 | S | Eliminare gli avvisi di connessioni SQLite non chiuse nella suite e trasformarli in errori. Corretta la connessione aperta all'avvio del limitatore. | Suite con `ResourceWarning` bloccante. **Fatto (27 dicembre 2026):** corretti quattro archivi che lasciavano aperta la connessione se il file era danneggiato, le letture del formato VAP e la scansione della storia Git |
 | **REL-1** | TODO · P1 | M, dopo le ondate 1–3 | Release successiva alla 0.2.0 con changelog leggibile, installazione da copia pulita, prova di aggiornamento e di ritorno alla versione precedente. | Validazione finale descritta sotto |
 
 ### Attività ereditate fuori dai cicli
@@ -115,7 +115,7 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 |---|---|---|
 | **DOCS-4** | FEATURE_DONE · P1 | Nessuno; la prova sui link è di nuovo verde con `CI-1` |
 | **WEB-9** | FEATURE_DONE · P2 | Nessuno: pagina corrente marcata; localizzazione chiusa con `I18N-1`, tastiera e reflow con `WEB-11` |
-| **PERF-1** | TODO · P2 | Misurare append concorrente delle transizioni e serie Vulcan su volumi crescenti; verificare la compatibilità con i database precedenti prima di cambiare strategia |
+| **PERF-1** | DONE · P2 | Misurare append concorrente delle transizioni e serie Vulcan su volumi crescenti; verificare la compatibilità con i database precedenti prima di cambiare strategia. **Fatto (27 dicembre 2026):** su 80.000 decisioni un'aggiunta passa da 51 a 0,12 ms; con otto processi le scritture rifiutate passano dal 9% a zero. Schema del database invariato. La serie Vulcan cresce in modo lineare e resta com'è |
 
 ## Blocchi esterni
 
@@ -240,7 +240,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [ ] **TOOLS-3** — Promuovere adapter a *live-tested* in lab autorizzato (con evidenze committate) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 - [ ] **TOOLS-4** — Governance supply-chain degli engine esterni — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.1** — (P0) Preflight fail-closed condiviso (CLI, API, Web, worker, step Athena) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-  - [ ] **TOOLS-4.2** — (P1) Diagnostica rigorosa: `olympus engines doctor --strict` — **In corso**: dal 27 dicembre 2026 tre livelli separati per motore (presenza, avvio, scansione reale), moduli Perl e idoneità dell'host, contratto `olympus.engine-doctor` 2.0.0. Residuo: evidenza L3 committata per `httpx` e `nuclei` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+  - [x] **TOOLS-4.2** — (P1) Diagnostica rigorosa: `olympus engines doctor --strict` — **Fatto (27 dicembre 2026)**: tre livelli separati per motore (presenza, avvio, scansione reale), contratto `olympus.engine-doctor` 2.0.0, evidenza firmata committata per `nmap`, `httpx` e `nuclei` ([verifica](verify/2026-12-27-httpx-nuclei-l3-engagement.md)) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.3** — (P1) Risorse, timeout e profili per engine — **FEATURE_DONE** il 27 dicembre 2026: profili fissi nel manifest (`nuclei quick`), durata massima per job, controllo di memoria libera (host e contenitore) e spazio temporaneo prima della scansione; stesso esito su CLI, API, Web e worker. Verifica differita: misure reali degli altri motori, con `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.4** — (P0) Gestione rigorosa degli output e stati canonici · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.5** — (P0) Evidenze firmate e coerenza tra percorsi di esecuzione · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
@@ -344,12 +344,12 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 
 ### Spiegabilità e provenienza dei risultati (`EXPL`)
 
-- [ ] **EXPL-1** — Contratto dati condiviso per spiegabilità dei finding — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#215-spiegabilità-e-provenienza-dei-risultati-expl)
+- [x] **EXPL-1** — Contratto dati condiviso per spiegabilità dei finding — **Fatto (27 dicembre 2026)**: contratto `olympus.finding-explanation` 1.2.0 con motore, versione, dati e comando presi soltanto dalla prova firmata e verificata dello stesso job; CLI, API e Web · [Dettagli](ROADMAP-REFERENCE.md#215-spiegabilità-e-provenienza-dei-risultati-expl)
 - [x] **EXPL-2** — Spiegabilità su backend, CLI, API, Web e reporting · [Dettagli](ROADMAP-REFERENCE.md#215-spiegabilità-e-provenienza-dei-risultati-expl)
 
 ### Validazione continua della sicurezza (`VAL`)
 
-- [ ] **VAL-1** — Confronto assessment, asset diff e monitoraggio ricorrente — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#214-validazione-continua-della-sicurezza-val)
+- [x] **VAL-1** — Confronto assessment, asset diff e monitoraggio ricorrente — **Fatto (27 dicembre 2026)**: confronto a tre assessment e ricorrenza eseguita dal worker con i controlli ordinari, da CLI, API e Web; database dei job versione 5 · [Dettagli](ROADMAP-REFERENCE.md#214-validazione-continua-della-sicurezza-val)
 - [ ] **VAL-2** — Validazione remediation e retest autorizzato — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#214-validazione-continua-della-sicurezza-val)
 - [ ] **VAL-3** — Copertura difensiva, gap e metriche di efficacia — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#214-validazione-continua-della-sicurezza-val)
 
@@ -373,7 +373,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [x] **WEB-4** — Dashboard principale (`/`): stato sistema (versione piattaforma, versione mappa ATT&CK, stato per-sottosistema configurato/non configurato), job attivi e istogramma stati, avanzamento assessment, findings · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-5** — Wizard New Assessment end-to-end (modalità guidata) — **FEATURE_DONE**: quattro fasi visibili, esito con finding per rischio e report scaricabile dalla pagina del job; stesso record in coda di quello creato da CLI, confrontato campo per campo; percorso in browser nelle due lingue. La prova con motore reale resta in `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-6** — Configurazione guidata, feedback e gestione uniforme degli errori — **FEATURE_DONE** il 27 dicembre 2026: durata e profilo del motore nelle opzioni avanzate, limiti effettivi nell'anteprima, spiegazione e rimedio per coda piena, risorse insufficienti e campi non validi · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-7** — Modalità avanzata sullo stesso backend e controlli — **In corso**: parametri dei motori entro i limiti disponibili. Residuo: flussi e automazioni, con la ricorrenza di `VAL-1` · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [x] **WEB-7** — Modalità avanzata sullo stesso backend e controlli — **Fatto (27 dicembre 2026)**: parametri dei motori entro i limiti e programmi ricorrenti con più strumenti in ordine (`/schedules`), sullo stesso servizio di CLI e API · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-8** — Esperienza coerente, correlazioni e spiegabilità — **FEATURE_DONE**: panoramica che parte dal lavoro recente e segue i permessi, componenti visivi unici (`WEB-12`), [revisione documentata](accessibility.it.md) dei percorsi reali con le correzioni fatte · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 
 **Completato quando:** Le superfici Web soddisfano i criteri di parità, sicurezza e operatività delle voci WEB.
@@ -604,14 +604,14 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicem
 | Ciclo A — Integrità, sicurezza e governance degli engine | 10 | 6 | 1 | 17 |
 | Ciclo B — Architettura, Execution Engine e persistenza | 12 | 3 | 0 | 15 |
 | Ciclo C — Capacità Red, Blue e Purple Team | 2 | 6 | 0 | 8 |
-| Ciclo D — Correlazione, spiegabilità e validazione continua | 3 | 4 | 0 | 7 |
-| Ciclo E — Web UI ed esperienza operativa | 7 | 1 | 0 | 8 |
+| Ciclo D — Correlazione, spiegabilità e validazione continua | 5 | 2 | 0 | 7 |
+| Ciclo E — Web UI ed esperienza operativa | 8 | 0 | 0 | 8 |
 | Ciclo F — Deployment, demo e documentazione | 7 | 1 | 2 | 10 |
 | Ciclo G — Quality Assurance e validazione in laboratorio | 3 | 1 | 0 | 4 |
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
 | Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 2 | 18 | 20 |
-| **Totale** | **45** | **26** | **28** | **99** |
+| **Totale** | **48** | **23** | **28** | **99** |
 
 Rispetto al 29 novembre: `SEC-4` e `DOCS-3` riaperte, `DET-1` e `OSINT-4` passate da «da fare» a «in corso».
 
@@ -661,10 +661,11 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 
 ### 27 dicembre 2026 — ondata 3, in corso
 
-- **Fatto:** `ARCH-5`, `API-3`, `TOOLS-4.3`, `WEB-6`.
+- **Fatto:** `ARCH-5`, `API-3`, `TOOLS-4.3`, `WEB-6`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `VAL-1`, `WEB-7`, `EXPL-1`, `PERF-1`, `PERF-2`, `QA-5`, `DOCS-5`; `QA-6` tranne la prova con un lettore di schermo.
+- **Ricorrenza (`DEC-8`):** vive nel worker, non in uno scheduler esterno. Ripete soltanto job già autorizzati, ha sempre una data di fine e non recupera le esecuzioni perse.
 - **Decisione:** il punto di controllo non riprende uno scanner a metà, perché gli strumenti non offrono un modo comune per farlo. Distingue invece un'interruzione innocua da una che può aver raggiunto il bersaglio.
-- **Compatibilità:** i database dei job passano alla versione 4 al primo avvio. Per tornare indietro serve la copia fatta con `themis jobs backup`.
-- **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale completa (restano i sei test della sandbox impossibili in questo ambiente), migrazione da database versione 2 e 3.
+- **Compatibilità:** i database dei job passano alla versione 5 al primo avvio. Per tornare indietro serve la copia fatta con `themis jobs backup`.
+- **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale completa (restano i sei test della sandbox impossibili in questo ambiente), migrazione da database versione 2, 3 e 4.
 - **Motori:** `TOOLS-4.2`, `TOOLS-4.6` e `TOOLS-5` avanzate. Ogni pin è stato trovato all'upstream e sei motori sono stati aggiornati. Il primo audit dei lock ha trovato una `cryptography` vulnerabile richiesta da dirsearch, ora corretta.
 - **Limite:** la base Debian dell'immagine non è scaricabile in questo ambiente. La ricetta è stata provata su Ubuntu 24.04 con lo stesso Python; la prova sulla base reale è il job CI `scanner-image`.
 

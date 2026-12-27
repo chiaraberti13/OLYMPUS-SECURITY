@@ -30,6 +30,8 @@ from olympus.core.notifications import (
 )
 from olympus.core.output import OutputFormat, render, render_table
 from olympus.core.paths import output_path
+from olympus.engines.evidence import EvidenceError, verify_evidence
+from olympus.engines.provenance import engine_run
 from olympus.findings.encryption import (
     FINDINGS_ENCRYPTION_KEY_ENV,
     FindingsEncryptionError,
@@ -98,7 +100,12 @@ from olympus.vulcan.evidence_view import (
 from olympus.vulcan.evidence_view import (
     build_finding_evidence_view,
 )
-from olympus.vulcan.explain import FindingExplanation, explain_finding, explanations_document
+from olympus.vulcan.explain import (
+    EngineRun,
+    FindingExplanation,
+    explain_finding,
+    explanations_document,
+)
 from olympus.vulcan.lifecycle import FindingLifecycle, classify_lifecycle
 from olympus.vulcan.pdf import PdfUnavailableError
 from olympus.vulcan.portable import (
@@ -116,6 +123,7 @@ from olympus.vulcan.portable import (
 from olympus.vulcan.portable import (
     import_findings as portable_import_findings,
 )
+from olympus.vulcan.provenance import load_themis_result
 from olympus.vulcan.report import export_report, export_text
 from olympus.vulcan.sarif import SarifImportError, findings_to_sarif, sarif_to_findings
 from olympus.vulcan.search import FindingFilter, search_findings
@@ -1244,13 +1252,53 @@ def _explanation_lines(explanation: FindingExplanation) -> list[str]:
     if explanation.remediation:
         lines.append("  Remediation:")
         lines.append(safe_terminal_text(f"    {explanation.remediation}"))
+    if explanation.run:
+        run = explanation.run
+        lines.append("  Run (signed evidence verified):")
+        lines.extend(
+            safe_terminal_text(f"    - {label}: {value}")
+            for label, value in (
+                ("engine", f"{run.engine} {run.detected_version or 'version unknown'}"),
+                *(("data", f"{item.name} {item.pinned_version}") for item in run.data),
+                ("command", " ".join(run.command)),
+                ("evidence", run.evidence_sha256),
+            )
+        )
     return lines
+
+
+def _load_verified_run(
+    inputs: list[Path], evidence: Path, key: Path | None
+) -> tuple[list[Finding], EngineRun]:
+    """One Themis result and its run, only when the evidence verifies and matches it."""
+    if key is None or len(inputs) != 1:
+        raise ValueError(
+            "--engine-evidence needs --evidence-public-key and exactly one --input, "
+            "the Themis result of that run"
+        )
+    result = load_themis_result(inputs[0])
+    public_pem = read_regular_text(key, max_bytes=16_384, label="evidence public key")
+    run = engine_run(
+        verify_evidence(evidence, public_pem=public_pem),
+        job_id=result.job_id,
+        engine=result.scanner,
+        finding_count=result.finding_count,
+    )
+    return result.findings, run
 
 
 @app.command("explain")
 def explain(
     input_files: list[Path] = typer.Option(
         ..., "--input", "-i", help="core.Finding JSON bundle(s) to explain (repeatable)."
+    ),
+    engine_evidence: Path | None = typer.Option(
+        None,
+        "--engine-evidence",
+        help="Signed evidence of the run that produced the input, a Themis result.",
+    ),
+    evidence_public_key: Path | None = typer.Option(
+        None, "--evidence-public-key", help="Trusted Ed25519 key that verifies the evidence."
     ),
     output_format: OutputFormat = typer.Option(
         OutputFormat.TABLE, "--format", help="Render as a text block (human) or json (machine)."
@@ -1264,24 +1312,29 @@ def explain(
 
     The explanation is derived **only** from each finding's own stored fields — no
     scanning, no network, nothing invented — separating what was observed from what
-    was inferred and stating its limits. It reuses the shared
+    was inferred and stating its limits. With ``--engine-evidence`` it also names the
+    engine, its version and the command, once the signature and the job match. It reuses the shared
     ``vulcan.explain.explain_finding`` contract, so the CLI, API and reports agree
     (`EXPL-1`/`EXPL-2`). Findings are explained in descending risk order.
     """
     try:
-        findings = _load_for_view(
-            input_files,
-            max_files=max_files,
-            max_input_bytes=max_input_bytes,
-            max_items_per_file=max_items_per_file,
-            max_total_items=max_total_items,
-        )
-    except _APPLICATION_ERRORS as exc:
+        run: EngineRun | None = None
+        if engine_evidence is not None:
+            findings, run = _load_verified_run(input_files, engine_evidence, evidence_public_key)
+        else:
+            findings = _load_for_view(
+                input_files,
+                max_files=max_files,
+                max_input_bytes=max_input_bytes,
+                max_items_per_file=max_items_per_file,
+                max_total_items=max_total_items,
+            )
+    except (*_APPLICATION_ERRORS, EvidenceError, ValueError) as exc:
         typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     ordered = sorted(findings, key=lambda f: (-f.risk_score(), f.finding_id))
-    explanations = [explain_finding(finding) for finding in ordered]
+    explanations = [explain_finding(finding, run=run) for finding in ordered]
     if output_format is OutputFormat.JSON:
         typer.echo(json.dumps([item.to_dict() for item in explanations], indent=2, sort_keys=True))
     else:

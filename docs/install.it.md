@@ -127,3 +127,12 @@ I comandi `doctor` dicono se un segreto è *impostato*, mai il suo valore.
 | OWASP ZAP | Scanner `zap` | Demone o immagine Docker di ZAP e configurazione API |
 | OpenVAS/GVM | Scanner `openvas` | Stack Greenbone GVM, Docker o manuale |
 | Nessus, Burp, Acunetix | I rispettivi scanner | Installatore del produttore, licenza e configurazione API |
+
+## Piattaforme realmente provate
+
+| | Verificato dalla suite di test | Non verificato |
+| --- | --- | --- |
+| **Sistema** | Ubuntu, suite completa; macOS e Windows, comandi principali | L'isolamento degli scanner su macOS e Windows |
+| **Python** | Da 3.11 a 3.14; l'isolamento su 3.11 | L'isolamento da 3.12 a 3.14 |
+
+L'isolamento che limita gli scanner usa funzioni POSIX assenti in Windows.

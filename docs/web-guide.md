@@ -36,9 +36,17 @@ The job page updates by itself. When the job ends, **Outcome** explains the resu
 Read it before the findings: *Partial coverage* means that something was not checked,
 so a short list does not prove that the target is clean.
 
-The same page lists what the job found, riskiest first, and offers its report. A report
-of a partial job says so in its heading. Findings and report need the `findings:read`
-permission.
+The same page lists what the job found, riskiest first: open a finding to read why it was
+reported, by which engine and what would confirm it. The page also offers the report. A
+report of a partial job says so in its heading. Findings and report need the
+`findings:read` permission.
+
+### Repeat it
+
+From the job page, **Repeat at an interval** opens **Assessments → Schedules** with that job
+selected. Add other jobs on the same target if you need more tools, then choose the interval
+and the last day. The page of the schedule shows what is new, resolved or back after each
+complete run. A worker must be active when a run is due.
 
 ## 4. Review the findings
 

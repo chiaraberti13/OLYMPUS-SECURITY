@@ -2932,8 +2932,17 @@ def test_job_detail_verifies_and_displays_signed_run_evidence(tmp_path: Path) ->
     assert "Evidence SHA-256" in page.text
     assert queued.job_id in page.text
 
+    url = f"/jobs/{queued.job_id}/findings/{result.to_dict()['findings'][0]['finding_id']}"
+    assert url in page.text
+    explained = client.get(url)
+    assert "How it was found" in explained.text and "What would confirm it" in explained.text
+    assert client.get(f"/jobs/{queued.job_id}/findings/FND-2020-00001").status_code == 404
+
     signature = evidence_path.with_name(evidence_path.name + ".sig")
     signature.write_text("tampered", encoding="utf-8")
+    # Evidence that does not verify is never quoted as the origin of a finding.
+    unproven = client.get(url)
+    assert "How it was found" not in unproven.text and "are unknown here" in unproven.text
     warning = client.get(f"/jobs/{queued.job_id}")
     assert "Evidence integrity warning" in warning.text
     assert "independently verifiable" in warning.text

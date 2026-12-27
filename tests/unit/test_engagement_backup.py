@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -78,7 +79,7 @@ def test_engagement_backup_rejects_future_schema_and_preserves_existing_restore(
         SqliteEngagementStore.restore_backup(backup, destination)
     assert destination.read_bytes() == b"keep this destination"
 
-    with sqlite3.connect(backup) as database:
+    with closing(sqlite3.connect(backup)) as database, database:
         database.execute("PRAGMA user_version = 999")
     with pytest.raises(ValueError, match="schema version"):
         SqliteEngagementStore.verify_backup(backup)

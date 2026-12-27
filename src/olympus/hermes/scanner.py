@@ -502,8 +502,10 @@ def scan_git_history(
         _terminate_process(process)
         raise
     finally:
-        for reader in readers:
+        for reader, pipe in zip(readers, (stdout_pipe, stderr_pipe), strict=True):
             reader.join(timeout=1.0)
+            if not reader.is_alive():
+                pipe.close()
     policy.check_cancellation(token)
     if stdout_exceeded.is_set():
         raise ScanLimitError(f"Git history exceeds the {max_history_bytes} byte limit")

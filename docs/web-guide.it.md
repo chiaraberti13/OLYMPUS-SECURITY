@@ -38,9 +38,18 @@ La pagina del job si aggiorna da sola. Al termine, **Esito** spiega il risultato
 Leggilo prima dei finding: *Copertura parziale* significa che qualcosa non è stato
 controllato, quindi un elenco breve non dimostra che il bersaglio sia sicuro.
 
-La stessa pagina elenca i finding del job, dal più rischioso, e offre il suo report. Il
+La stessa pagina elenca i finding del job, dal più rischioso: aprine uno per leggere perché è
+stato segnalato, con quale motore e che cosa lo confermerebbe. Offre anche il report. Il
 report di un job parziale lo dichiara nel titolo. Finding e report richiedono il
 permesso `findings:read`.
+
+### Ripetila
+
+Dalla pagina del job, **Ripeti a intervalli** apre **Valutazioni → Programmi** con quel job
+già selezionato. Aggiungi altri job sullo stesso bersaglio se ti servono più strumenti, poi
+scegli l'intervallo e l'ultimo giorno. La pagina del programma mostra che cosa è nuovo,
+risolto o ricomparso dopo ogni esecuzione completa. Alla scadenza deve esserci un worker
+attivo.
 
 ## 4. Esamina i finding
 

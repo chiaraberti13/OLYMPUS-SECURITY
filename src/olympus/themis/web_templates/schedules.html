@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Schedules") }} · Olympus{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("Schedules") }}</h1>
+  <p class="muted">{{ _("A schedule repeats jobs you already ran, with the same target, scope and authorization, and shows what changed. The authorization is checked again before every run.") }}</p>
+  {% if schedules %}
+  <div class="table-wrap" role="region" aria-label="{{ _('Schedules') }}" tabindex="0"><table>
+    <thead><tr><th scope="col">{{ _("Name") }}</th><th scope="col">{{ _("Target") }}</th><th scope="col">{{ _("Tools") }}</th><th scope="col">{{ _("Interval") }}</th><th scope="col">{{ _("Next run") }}</th><th scope="col">{{ _("State") }}</th></tr></thead>
+    <tbody>
+      {% for schedule in schedules %}
+      <tr>
+        <td><a href="/schedules/{{ schedule.schedule_id }}">{{ schedule.name }}</a></td>
+        <td class="target">{{ schedule.target }}</td>
+        <td>{{ schedule.engines }}</td>
+        <td>{{ schedule.interval|t }}</td>
+        <td>{{ schedule.next_run or "—" }}</td>
+        <td><span class="state state-{{ schedule.state }}">{{ schedule.state_label }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ _("No schedules yet.") }}</p>
+  {% endif %}
+</section>
+
+{% if can_write %}
+<section class="card" aria-labelledby="new-heading">
+  <h2 id="new-heading">{{ _("New schedule") }}</h2>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  {% if jobs %}
+  <form method="post" action="/schedules">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <fieldset>
+      <legend>{{ _("Jobs to repeat") }}</legend>
+      <p class="muted" id="jobs-hint">{{ _("Choose one or more jobs with the same target, scope and authorization. They run in this order.") }}</p>
+      {% for job in jobs %}
+      <label class="checkbox"><input type="checkbox" name="job_id" value="{{ job.job_id }}" aria-describedby="jobs-hint"
+        {% if job.job_id in form.job_ids %}checked{% endif %}> <span><strong>{{ job.scanner }}</strong> · <span class="target">{{ job.target }}</span> · {{ job.state_label }} · {{ job.created_at }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="form-grid">
+      <div class="wide">
+        <label for="name">{{ _("Name") }}</label>
+        <input id="name" name="name" value="{{ form.name or '' }}" maxlength="80" required>
+      </div>
+      <div>
+        <label for="every_hours">{{ _("Interval") }}</label>
+        <select id="every_hours" name="every_hours">
+          {% for hours, label in intervals %}
+          <option value="{{ hours }}" {% if (form.every_hours or 168) == hours %}selected{% endif %}>{{ label|t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="ends_on">{{ _("Last day (UTC)") }}</label>
+        <input id="ends_on" name="ends_on" type="date" min="{{ today }}" value="{{ form.ends_on or '' }}" required>
+      </div>
+    </div>
+    <p class="muted">{{ _("The first run starts one interval from now.") }}</p>
+    <label class="checkbox"><input type="checkbox" name="authorized" required> {{ _("The written authorization covers every run until the last day.") }}</label>
+    <button type="submit">{{ _("Create schedule") }}</button>
+  </form>
+  {% else %}
+  <p class="muted">{% trans trimmed %}Run an assessment first: a schedule repeats an existing job. <a href="/assessments/new">Start an assessment</a>.{% endtrans %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

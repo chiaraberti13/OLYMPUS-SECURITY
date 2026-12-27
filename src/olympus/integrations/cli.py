@@ -29,6 +29,7 @@ from olympus.integrations.themis_cli import (
     legacy,
     retention,
     run,
+    schedules,
     scope_files,
     services,
     workers,
@@ -46,6 +47,7 @@ themis_app.add_typer(jobs.app, name="jobs")
 themis_app.add_typer(identities.app, name="identities")
 themis_app.add_typer(scope_files.app, name="scope")
 themis_app.add_typer(retention.app, name="retention")
+themis_app.add_typer(schedules.app, name="schedules")
 
 
 def register_vap_shim(parent: typer.Typer) -> None:

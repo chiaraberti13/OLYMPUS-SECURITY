@@ -130,11 +130,11 @@ class EngagementManifest(OlympusModel):
         return (
             self.valid_from.astimezone(UTC) <= instant < self.expires_at.astimezone(UTC)
             and technique in self.allowed_techniques
-            and _scope_covers(self.scope, target)
+            and scope_covers(self.scope, target)
         )
 
 
-def _scope_covers(scope: EngagementScope, target: str) -> bool:
+def scope_covers(scope: EngagementScope, target: str) -> bool:
     """Match a host verbatim, and a URL by its host, as every other scope check does.
 
     Scope entries are host names, so an engine that takes a URL would otherwise never be

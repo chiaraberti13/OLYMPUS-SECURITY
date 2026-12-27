@@ -70,6 +70,12 @@ _ADVANCED_TOOLS: tuple[tuple[str, tuple[tuple[str, str, str, str], ...]], ...] =
                 msg("Launch a guided assessment on the shared engine."),
             ),
             (msg("Jobs"), "/jobs", "jobs:read", msg("Monitor, interpret and cancel jobs.")),
+            (
+                msg("Schedules"),
+                "/schedules",
+                "jobs:read",
+                msg("Repeat several tools in order and compare the runs."),
+            ),
         ),
     ),
     (

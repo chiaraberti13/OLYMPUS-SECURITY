@@ -43,7 +43,7 @@ the Web pages bound to each operation, is published as data in
 `python scripts/generate_api_reference.py` (or `--check` in CI) instead.
 """
 
-_HTTP_METHODS = ("get", "post", "put", "patch", "delete")
+_HTTP_METHODS = ("delete", "get", "patch", "post", "put")
 
 
 def openapi_document() -> dict[str, Any]:

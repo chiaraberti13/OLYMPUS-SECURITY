@@ -87,7 +87,8 @@ def test_taxii_poll_into_case_imports_iocs_with_provenance(
     assert payload["indicators"] == 2
     assert payload["imported"] == 2
 
-    document = CaseStore(database).load_case(case_id)
+    with CaseStore(database) as store:
+        document = store.load_case(case_id)
     values = {indicator.value for indicator in document.indicators}
     assert values == {"evil.tld", "203.0.113.7"}
     # Provenance is the pull's source label, carried onto every imported IOC.
@@ -140,7 +141,8 @@ def test_opencti_pull_into_case_imports(tmp_path: Path, monkeypatch: pytest.Monk
     )
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["imported"] == 1
-    document = CaseStore(database).load_case(case_id)
+    with CaseStore(database) as store:
+        document = store.load_case(case_id)
     assert {i.value for i in document.indicators} == {"bad.tld"}
     assert all(i.confidence == 70 for i in document.indicators)
     assert all(i.source == "opencti://opencti.example" for i in document.indicators)

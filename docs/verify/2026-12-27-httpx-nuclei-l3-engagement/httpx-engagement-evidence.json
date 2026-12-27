@@ -1,0 +1,60 @@
+{
+  "schema_name": "olympus.engine-run-evidence",
+  "schema_version": "1.0.0",
+  "run_id": "themis-249957148e02476fa05eb2b4e85201d3",
+  "created_at": "2026-12-27T22:46:58.372920Z",
+  "engine": {
+    "name": "httpx",
+    "detected_version": "[INF] Current Version: v1.13.1",
+    "pinned_version": "v1.13.1",
+    "distribution": "go",
+    "source_commit": null,
+    "manifest_sha256": "227bf1c0c27f306b9fd80864f3a1e3b7910addeeb8131168b45f9574aae7c8cf"
+  },
+  "data_dependencies": [],
+  "command": [
+    "httpx",
+    "-target",
+    "http://172.18.0.2:8080",
+    "-json",
+    "-silent",
+    "-no-color",
+    "-title",
+    "-web-server",
+    "-tech-detect",
+    "-status-code",
+    "-disable-update-check"
+  ],
+  "scope": {
+    "target": "http://172.18.0.2:8080",
+    "target_kind": "url",
+    "allowed_hosts": [
+      "172.18.0.2"
+    ],
+    "allowed_domains": [],
+    "allowed_cidrs": [
+      "172.18.0.0/16"
+    ],
+    "scope_sha256": "f7f43c835e4dd443b542ca4a506d8cd9b149da348dccc4caf422c1425fdc38a2"
+  },
+  "authorization": {
+    "job_id": "THEMIS-87B3BC330109477BB2D4F4A4E1F2A901",
+    "manifest_sha256": "62aa8c48241bc2f5ae7400d9da79a47b6d24143c520c0d03d4d689d6aafed2f2",
+    "lab_policy_sha256": null
+  },
+  "outcome": {
+    "state": "live",
+    "exit_code": 0,
+    "termination_cause": "completed",
+    "partial": false,
+    "partial_reason": null,
+    "finding_count": 4,
+    "duration_seconds": 0.743
+  },
+  "outputs": {
+    "stdout_sha256": "aa757576d6ff8f6c6f806f49c415aa98c01959cfb53968f0d02ac85128af3edb",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 493,
+    "stderr_bytes": 0
+  }
+}

@@ -196,6 +196,27 @@ def test_job_evidence_endpoint_returns_only_pinned_key_verified_evidence(tmp_pat
         provenance.job_id == queued.job_id and provenance.manifest_sha256 == signed.manifest_sha256
     )
 
+    # The explanation of a finding names the engine run, from the same verified evidence.
+    finding_id = result.to_dict()["findings"][0]["finding_id"]
+    url = f"/api/v1/jobs/{queued.job_id}/findings/{finding_id}/explanation"
+    explained = client.get(url, headers=AUTH).json()
+    assert explained["run"]["engine"] == "nmap"
+    assert explained["run"]["evidence_sha256"] == body["evidence_sha256"]
+    assert any("simulated" in limit for limit in explained["limits"])
+    assert client.get(url.replace(finding_id, "FND-2020-00001"), headers=AUTH).status_code == 404
+    key_path = tmp_path / "evidence.pem"
+    key_path.write_text(public_pem, encoding="utf-8")
+    arguments = ["vulcan", "explain", "-i", str(result_path), "--format", "json"]
+    arguments += ["--engine-evidence", str(evidence_path)]
+    trusted = [*arguments, "--evidence-public-key", str(key_path)]
+    shown = CliRunner().invoke(app, trusted)
+    assert shown.exit_code == 0, shown.output
+    assert json.loads(shown.stdout)[0]["run"] == explained["run"]
+    assert "Run (signed" in CliRunner().invoke(app, [*trusted, "--format", "table"]).stdout
+    key_path.write_text(auth_public, encoding="utf-8")
+    assert CliRunner().invoke(app, trusted).exit_code == 2
+    assert CliRunner().invoke(app, arguments).exit_code == 2
+
     document = json.loads(evidence_path.read_text(encoding="utf-8"))
     document["outcome"]["finding_count"] = 999
     evidence_path.write_text(json.dumps(document), encoding="utf-8")
@@ -680,7 +701,7 @@ def test_vulcan_explain_returns_the_versioned_contract(tmp_path: Path) -> None:
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["schema_name"] == "olympus.finding-explanation"
-    assert body["schema_version"] == "1.1.0"
+    assert body["schema_version"] == "1.2.0"
     # CVSS 9.8 -> base 98, above the KEV floor (95), no confidence nudge.
     assert body["risk_score"] == 98.0
     # Every claim is epistemically classified; the score is a deterministic result.

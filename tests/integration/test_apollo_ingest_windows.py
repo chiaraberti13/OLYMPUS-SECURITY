@@ -133,9 +133,10 @@ def test_windows_parser_applies_consumer_backpressure() -> None:
 
     def records():
         nonlocal consumed
-        for line in _FIXTURE.open(encoding="utf-8"):
-            consumed += 1
-            yield line
+        with _FIXTURE.open(encoding="utf-8") as lines:
+            for line in lines:
+                consumed += 1
+                yield line
 
     parsed = iter_windows_json(records())
     first = next(parsed)

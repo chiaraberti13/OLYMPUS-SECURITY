@@ -51,6 +51,12 @@ NAV_GROUPS: tuple[NavGroup, ...] = (
             ),
             NavEntry("/jobs", msg("Jobs"), "jobs:read", msg("Follow running and finished scans")),
             NavEntry(
+                "/schedules",
+                msg("Schedules"),
+                "jobs:read",
+                msg("Repeat scans and see what changed"),
+            ),
+            NavEntry(
                 "/engagements", msg("Engagements"), "engagements:read", msg("Authorized work")
             ),
             NavEntry("/athena", msg("Athena"), "athena:read", msg("Plan a multi-step assessment")),

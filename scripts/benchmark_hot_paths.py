@@ -10,12 +10,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import sqlite3
 import statistics
+import subprocess
 import sys
 import tempfile
 import time
 import tracemalloc
 from collections.abc import Callable
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -24,11 +28,13 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from olympus.apollo.ingest import iter_access_log
-from olympus.core.enums import AssetType, Criticality, Severity, Source
-from olympus.core.models import Asset, Event, Finding
+from olympus.core.enums import AssetType, Criticality, FindingStatus, Severity, Source
+from olympus.core.models import Asset, Event, Finding, FindingTransition
+from olympus.findings.store import SqliteFindingTransitionStore
 from olympus.themis.jobs import ThemisJobStore
 from olympus.vulcan.aggregate import dedupe_findings
 from olympus.vulcan.report import build_report_model, render_report_html
+from olympus.vulcan.trend import build_finding_trend
 
 PROFILES = {
     "quick": {"records": 1_000, "jobs": 50, "repeats": 3},
@@ -42,7 +48,15 @@ BUDGETS = {
     "finding_deduplication": {"wall_seconds": 2.5, "cpu_seconds": 2.3, "peak_mib": 64.0},
     "large_report_render": {"wall_seconds": 5.0, "cpu_seconds": 4.5, "peak_mib": 128.0},
     "themis_queue_lifecycle": {"wall_seconds": 15.0, "cpu_seconds": 12.0, "peak_mib": 128.0},
+    "transition_append": {"wall_seconds": 2.0, "cpu_seconds": 1.5, "peak_mib": 16.0},
+    "finding_trend": {"wall_seconds": 5.0, "cpu_seconds": 4.5, "peak_mib": 128.0},
+    "cli_help": {"wall_seconds": 0.7, "cpu_seconds": 0.7, "peak_mib": 16.0},
 }
+
+#: Appends timed on a decision log that already holds ``records`` entries.
+APPENDS = 50
+#: Assessments compared by the trend scenario.
+SNAPSHOTS = 5
 
 FIXED_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -134,6 +148,23 @@ def _queue_lifecycle(jobs: int, root: Path) -> int:
     return claimed
 
 
+def _transition_log(
+    path: Path, transition: FindingTransition, records: int
+) -> SqliteFindingTransitionStore:
+    """A decision log that already holds ``records`` entries."""
+    store = SqliteFindingTransitionStore(path)
+    document = transition.model_dump_json()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executemany(
+            "INSERT INTO finding_transitions VALUES (?, ?, ?, ?)",
+            (
+                (f"FTR-2026-{index:05d}", transition.finding_id, document, FIXED_TIME.isoformat())
+                for index in range(1, records + 1)
+            ),
+        )
+    return store
+
+
 def _scenario_operations(records: int, jobs: int) -> dict[str, tuple[int, Callable[[], int]]]:
     access_text = _access_log(records)
     access_lines = tuple(access_text.splitlines())
@@ -183,7 +214,42 @@ def _scenario_operations(records: int, jobs: int) -> dict[str, tuple[int, Callab
         with tempfile.TemporaryDirectory(prefix="olympus-bench-themis-") as directory:
             return _queue_lifecycle(jobs, Path(directory))
 
+    transition = FindingTransition(
+        transition_id="FTR-2026-00001",
+        finding_id="FND-BENCH-00000000",
+        from_status=FindingStatus.NEW,
+        to_status=FindingStatus.CONFIRMED,
+        actor="benchmark",
+        occurred_at=FIXED_TIME,
+    )
+    log_root = tempfile.TemporaryDirectory(prefix="olympus-bench-log-")
+    log = _transition_log(Path(log_root.name) / "log.sqlite3", transition, records)
+
+    def append_transitions() -> int:
+        for _ in range(APPENDS):
+            log.append_next(transition)
+        return APPENDS
+
+    def trend() -> int:
+        fifth = len(unique_findings) // SNAPSHOTS
+        snapshots = [
+            (f"run-{index}", unique_findings[index * fifth // 2 :]) for index in range(SNAPSHOTS)
+        ]
+        return len(build_finding_trend(snapshots).points)
+
+    def show_help() -> int:
+        done = subprocess.run(
+            [sys.executable, "-c", "import sys; from olympus.cli import app; app(['--help'])"],
+            capture_output=True,
+            check=True,
+            env={**os.environ, "PYTHONPATH": sys.path[0]},
+        )
+        return len(done.stdout)
+
     return {
+        "transition_append": (APPENDS, append_transitions),
+        "finding_trend": (records * SNAPSHOTS, trend),
+        "cli_help": (1, show_help),
         "access_log_ingest": (records, ingest),
         "finding_deduplication": (len(duplicate_findings), deduplicate),
         "large_report_render": (len(assets) + len(report_findings), render_report),
@@ -217,6 +283,9 @@ def main() -> int:
                 "large_report_render": min(200, PROFILES["quick"]["records"])
                 + min(1_000, PROFILES["quick"]["records"]),
                 "themis_queue_lifecycle": PROFILES["quick"]["jobs"],
+                "transition_append": APPENDS,
+                "finding_trend": PROFILES["quick"]["records"] * SNAPSHOTS,
+                "cli_help": 1,
             }
             scale = max(1.0, items / quick_counts[name])
             active_budget = {key: value * scale for key, value in budget.items()}

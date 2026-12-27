@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from olympus.core.contracts import validate_contract_header
-from olympus.core.migrations import initialize_sqlite_schema
+from olympus.core.migrations import closed_on_failure, initialize_sqlite_schema
 from olympus.core.models import Engagement
 from olympus.core.risk import RiskClass
 from olympus.engagements.manifest import EngagementManifest, SignedEngagementManifest
@@ -82,9 +82,10 @@ class SqliteEngagementStore:
             with contextlib.suppress(OSError):  # pragma: no cover - platform dependent
                 path.chmod(0o600)
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode = WAL")
-        self._conn.execute("PRAGMA busy_timeout = 5000")
-        initialize_sqlite_schema(self._conn, _SCHEMA, current_version=SCHEMA_VERSION)
+        with closed_on_failure(self._conn):
+            self._conn.execute("PRAGMA journal_mode = WAL")
+            self._conn.execute("PRAGMA busy_timeout = 5000")
+            initialize_sqlite_schema(self._conn, _SCHEMA, current_version=SCHEMA_VERSION)
 
     def close(self) -> None:
         """Close the underlying connection."""

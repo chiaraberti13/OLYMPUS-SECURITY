@@ -12,8 +12,8 @@ import json
 import math
 import re
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,7 +23,14 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import Response
@@ -43,6 +50,7 @@ from olympus.athena.application.profiles import (
 from olympus.athena.application.profiles import profiles as scan_profiles
 from olympus.athena.application.registry import active_adapters
 from olympus.athena.domain.contracts import AssessmentPlan, Target
+from olympus.core.errors import format_validation_error
 from olympus.core.execution import StructuredAuditRecord, append_structured_audit
 from olympus.core.i18n import msg
 from olympus.core.models import Alert, Engagement, Event, Finding
@@ -67,6 +75,7 @@ from olympus.engines.evidence import (
     verify_evidence,
 )
 from olympus.engines.preflight import EnginePreflightReport
+from olympus.engines.provenance import engine_run
 from olympus.helios.scanner import identify_banner, is_risky, sanitize_banner, service_for
 from olympus.hermes.scanner import scan_text
 from olympus.integrations.capabilities import inventory_document
@@ -107,9 +116,14 @@ from olympus.themis.jobs import (
 )
 from olympus.themis.oidc import OidcError, OidcVerifier
 from olympus.themis.persistence import resolve_job_store
+from olympus.themis.schedules import ScanSchedule, ScanScheduleList, ScheduleStore
 from olympus.themis.web_boundary import parse_trusted_proxies
 from olympus.vulcan.correlate import CorrelationsDocument, correlations_document
-from olympus.vulcan.explain import FindingExplanationDocument, explain_finding
+from olympus.vulcan.explain import (
+    FindingExplanation,
+    FindingExplanationDocument,
+    explain_finding,
+)
 
 MAX_REQUEST_BYTES = 64 * 1024
 DEFAULT_MAX_CONCURRENT_REQUESTS = 64
@@ -423,6 +437,20 @@ class EngagementList(BaseModel):
     schema_version: Literal["1.0.0"] = "1.0.0"
     count: int
     engagements: list[Engagement]
+
+
+class ScheduleRequest(BaseModel):
+    """Which jobs to repeat, how often and until when."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    job_ids: list[str] = Field(min_length=1, max_length=10)
+    name: str = Field(min_length=1, max_length=80)
+    every_hours: int = Field(ge=1, le=24 * 366)
+    ends_at: AwareDatetime
+    #: Omitted, the first run starts one interval from now.
+    starts_at: AwareDatetime | None = None
+    authorized: bool
 
 
 class JobList(BaseModel):
@@ -964,6 +992,7 @@ def create_app(settings: ApiSettings, observability: Observability | None = None
     telemetry = observability or observability_from_config()
     store = resolve_job_store(settings.database)
     store.initialize()
+    schedules = ScheduleStore(store)
     scope_root = settings.scope_directory.resolve()
     registers = _RegisterSource(settings)
     oidc: OidcVerifier | None = None
@@ -1696,6 +1725,22 @@ def create_app(settings: ApiSettings, observability: Observability | None = None
         """
         return verified_job_evidence(settings, _get(store, job_id))
 
+    @app.get(
+        "/api/v1/jobs/{job_id}/findings/{finding_id}/explanation",
+        response_model=FindingExplanationDocument,
+        tags=["jobs"],
+    )
+    def explain_job_finding(
+        job_id: str, finding_id: str, caller: Caller = reads_findings
+    ) -> FindingExplanationDocument:
+        """Explain one finding of a job, with the engine run that reported it.
+
+        Engine version and command come from the signed evidence of the job. When it is not
+        configured, missing or does not verify, ``run`` is null and the limits say so.
+        """
+        explanation = job_finding_explanation(settings, _get(store, job_id), finding_id)
+        return FindingExplanationDocument.model_validate(explanation.to_dict())
+
     @app.post(
         "/api/v1/jobs/{job_id}/cancel",
         response_model=ThemisJob,
@@ -1707,7 +1752,83 @@ def create_app(settings: ApiSettings, observability: Observability | None = None
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=exc.args[0]) from exc
 
+    @app.get("/api/v1/schedules", response_model=ScanScheduleList, tags=["schedules"])
+    def list_schedules(caller: Caller = reads_jobs) -> ScanScheduleList:
+        """List the recurring scans."""
+        return schedules.all()
+
+    @app.post(
+        "/api/v1/schedules",
+        response_model=ScanSchedule,
+        status_code=status.HTTP_201_CREATED,
+        tags=["schedules"],
+    )
+    def create_schedule(body: ScheduleRequest, caller: Caller = writes_jobs) -> ScanSchedule:
+        """Repeat authorized jobs that share target, scope and signed manifest."""
+        if not body.authorized:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="documented authorization must be confirmed",
+            )
+        with _known_schedule():
+            try:
+                return schedules.create(
+                    body.job_ids,
+                    name=body.name,
+                    every_hours=body.every_hours,
+                    starts_at=body.starts_at,
+                    ends_at=body.ends_at,
+                )
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=format_validation_error(exc, schema="olympus.scan-schedule").to_human(),
+                ) from exc
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/api/v1/schedules/{schedule_id}", response_model=ScanSchedule, tags=["schedules"])
+    def get_schedule(schedule_id: str, caller: Caller = reads_jobs) -> ScanSchedule:
+        """Return one recurring scan."""
+        with _known_schedule():
+            return schedules.get(schedule_id)
+
+    @app.post(
+        "/api/v1/schedules/{schedule_id}/pause", response_model=ScanSchedule, tags=["schedules"]
+    )
+    def pause_schedule(schedule_id: str, caller: Caller = writes_jobs) -> ScanSchedule:
+        """Stop queueing new runs; jobs already queued are not cancelled."""
+        with _known_schedule():
+            return schedules.set_enabled(schedule_id, False)
+
+    @app.post(
+        "/api/v1/schedules/{schedule_id}/resume", response_model=ScanSchedule, tags=["schedules"]
+    )
+    def resume_schedule(schedule_id: str, caller: Caller = writes_jobs) -> ScanSchedule:
+        """Queue runs again, from the next one due."""
+        with _known_schedule():
+            return schedules.set_enabled(schedule_id, True)
+
+    @app.delete(
+        "/api/v1/schedules/{schedule_id}",
+        status_code=status.HTTP_204_NO_CONTENT,
+        tags=["schedules"],
+    )
+    def delete_schedule(schedule_id: str, caller: Caller = writes_jobs) -> None:
+        """Delete a recurring scan; its jobs and their evidence stay."""
+        with _known_schedule():
+            schedules.delete(schedule_id)
+
     return app
+
+
+@contextmanager
+def _known_schedule() -> Iterator[None]:
+    """Answer 404 for a job or schedule that does not exist."""
+    try:
+        yield
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=exc.args[0]) from exc
 
 
 def _trace_id(supplied: str | None, prefix: str) -> str:
@@ -1803,6 +1924,36 @@ def _get(store: ThemisJobStore, job_id: str) -> ThemisJob:
         return store.get(job_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=exc.args[0]) from exc
+
+
+def job_finding_explanation(
+    settings: ApiSettings, job: ThemisJob, finding_id: str
+) -> FindingExplanation:
+    """Explain one recorded finding of a job, for API/Web parity."""
+    recorded = job.result.get("findings") if isinstance(job.result, dict) else None
+    if not isinstance(recorded, list):
+        recorded = []
+    findings = [
+        item for item in recorded if isinstance(item, dict) and item.get("finding_id") == finding_id
+    ]
+    if not findings:
+        raise HTTPException(status_code=404, detail=msg("this job has no such finding"))
+    try:
+        finding = Finding.model_validate(findings[0])
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=409, detail=msg("the recorded finding cannot be read")
+        ) from exc
+    try:
+        run = engine_run(
+            verified_job_evidence(settings, job),
+            job_id=job.job_id,
+            engine=job.scanner,
+            finding_count=len(recorded),
+        )
+    except (HTTPException, ValueError):
+        run = None
+    return explain_finding(finding, run=run)
 
 
 def verified_job_evidence(settings: ApiSettings, job: ThemisJob) -> EvidenceVerificationReport:

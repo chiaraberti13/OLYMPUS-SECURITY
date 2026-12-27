@@ -13,6 +13,10 @@ mandatory = true
 presence_probe = ["httpx", "-version"]
 capability = "web.probe"
 
+[engine.authorized_scan]
+version = "v1.13.1"
+document = "docs/verify/2026-12-27-httpx-nuclei-l3-engagement.md"
+
 [engine.source]
 module = "github.com/projectdiscovery/httpx/cmd/httpx"
 

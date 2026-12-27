@@ -32,7 +32,7 @@ from olympus.athena.domain.assessment import (
 )
 from olympus.athena.domain.audit import AuditEvent
 from olympus.athena.domain.contracts import AssessmentPlan, load_plan, load_result
-from olympus.core.migrations import initialize_sqlite_schema
+from olympus.core.migrations import closed_on_failure, initialize_sqlite_schema
 
 #: Maximum bytes accepted for a single stored result document.
 MAX_RESULT_BYTES = 1_000_000
@@ -117,10 +117,11 @@ class SqliteAssessmentRepository:
             with contextlib.suppress(OSError):  # pragma: no cover - platform dependent
                 path.chmod(0o600)
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA foreign_keys = ON")
-        self._conn.execute("PRAGMA journal_mode = WAL")
-        self._conn.execute("PRAGMA busy_timeout = 5000")
-        initialize_sqlite_schema(self._conn, _SCHEMA, current_version=SCHEMA_VERSION)
+        with closed_on_failure(self._conn):
+            self._conn.execute("PRAGMA foreign_keys = ON")
+            self._conn.execute("PRAGMA journal_mode = WAL")
+            self._conn.execute("PRAGMA busy_timeout = 5000")
+            initialize_sqlite_schema(self._conn, _SCHEMA, current_version=SCHEMA_VERSION)
 
     def close(self) -> None:
         """Close the underlying connection."""

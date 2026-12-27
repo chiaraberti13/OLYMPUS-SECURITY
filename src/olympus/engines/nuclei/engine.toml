@@ -14,6 +14,10 @@ presence_probe = ["nuclei", "-version"]
 capability = "web.scan"
 requires_data = ["nuclei-templates"]
 
+[engine.authorized_scan]
+version = "v3.11.1"
+document = "docs/verify/2026-12-27-httpx-nuclei-l3-engagement.md"
+
 [engine.source]
 module = "github.com/projectdiscovery/nuclei/v3/cmd/nuclei"
 

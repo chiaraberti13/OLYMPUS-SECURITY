@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from olympus.core.fileio import read_regular_text
 from olympus.core.models import AuthorizationProvenance
-from olympus.engagements.manifest import SignedEngagementManifest
+from olympus.engagements.manifest import SignedEngagementManifest, scope_covers
 from olympus.themis.model import ThemisResultDocument
 from olympus.vulcan.aggregate import AggregationError
 
@@ -53,7 +53,7 @@ def load_authorization_provenance(
 
     by_job: dict[str, AuthorizationProvenance] = {}
     for path in result_paths:
-        result = _load_result(path)
+        result = load_themis_result(path)
         if result.job_id is None or result.manifest_sha256 is None:
             raise AggregationError(f"Themis result has no manifest-bound job provenance: {path}")
         matched_manifest = manifests.get(result.manifest_sha256)
@@ -62,7 +62,7 @@ def load_authorization_provenance(
                 f"no verified signed manifest matches result digest {result.manifest_sha256}"
             )
         manifest = matched_manifest.manifest
-        if not manifest.scope.covers(result.target):
+        if not scope_covers(manifest.scope, result.target):
             raise AggregationError(
                 f"Themis result target is outside its signed manifest scope: {path}"
             )
@@ -100,7 +100,8 @@ def _load_manifest(path: Path) -> SignedEngagementManifest:
         raise AggregationError(f"invalid signed manifest: {path}") from exc
 
 
-def _load_result(path: Path) -> ThemisResultDocument:
+def load_themis_result(path: Path) -> ThemisResultDocument:
+    """Load one Themis result document, bounded and validated."""
     document = read_regular_text(path, max_bytes=MAX_PROVENANCE_BYTES, label="Themis result")
     try:
         return ThemisResultDocument.model_validate_json(document)

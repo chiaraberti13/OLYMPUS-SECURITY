@@ -1810,6 +1810,66 @@ List the complete Themis scanner catalogue (all 24 integrations).
 | --- | --- | --- | --- | --- |
 | `--check` | option | no | `False` | Also report whether each scanner's binary is available. |
 
+### `olympus themis schedules add`
+
+Repeat one or more jobs until a date.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--job` | option | yes | — | Job to repeat (repeatable). All must share target, scope and manifest. |
+| `--name` | option | yes | — | Short name shown in lists. |
+| `--every-hours` | option | yes | — | Hours between two runs, e.g. 24 or 168. |
+| `--until` | option | yes | — | End date (UTC), at most one year away. |
+| `--start` | option | no | — | First run (UTC). Default: one interval from now. |
+| `--database`, `-d` | option | no | — | — |
+| `--i-am-authorized` | option | no | `False` | — |
+
+### `olympus themis schedules changes`
+
+Compare the complete runs: new, persistent, reappeared and resolved findings.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schedule_id` | argument | yes | — | Schedule id (SCHED-...). |
+| `--database`, `-d` | option | no | — | — |
+| `--format` | option | no | `markdown` | markdown or json. |
+| `--output`, `-o` | option | no | — | Write to a file instead. |
+
+### `olympus themis schedules delete`
+
+Delete a schedule.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schedule_id` | argument | yes | — | Schedule id (SCHED-...). |
+| `--database`, `-d` | option | no | — | — |
+
+### `olympus themis schedules list`
+
+List every schedule.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--database`, `-d` | option | no | — | — |
+
+### `olympus themis schedules pause`
+
+Stop queueing new runs.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schedule_id` | argument | yes | — | Schedule id (SCHED-...). |
+| `--database`, `-d` | option | no | — | — |
+
+### `olympus themis schedules resume`
+
+Queue runs again, from the next one due.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schedule_id` | argument | yes | — | Schedule id (SCHED-...). |
+| `--database`, `-d` | option | no | — | — |
+
 ### `olympus themis scope backup`
 
 Snapshot a validated scope file create-only, owner-only.
@@ -2071,6 +2131,8 @@ Explain why each finding is reported, how risky it is, and how sure we are.
 | Name | Kind | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `--input`, `-i` | option | yes | — | core.Finding JSON bundle(s) to explain (repeatable). |
+| `--engine-evidence` | option | no | — | Signed evidence of the run that produced the input, a Themis result. |
+| `--evidence-public-key` | option | no | — | Trusted Ed25519 key that verifies the evidence. |
 | `--format` | option | no | `table` | Render as a text block (human) or json (machine). |
 | `--max-files` | option | no | `100` | — |
 | `--max-input-bytes` | option | no | `50000000` | — |

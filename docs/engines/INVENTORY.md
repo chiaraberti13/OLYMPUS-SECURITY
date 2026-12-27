@@ -44,12 +44,12 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 | `commix` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/commixproject/commix | sì | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì | L1 L2 |
 | `dalfox` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/hahwul/dalfox | sì | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì | L1 L2 |
 | `dirsearch` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/maurosoria/dirsearch | sì | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì | L1 L2 |
-| `httpx` | web | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 |
+| `httpx` | web | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
 | `katana` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/katana | sì | MIT | Go | go | `v1.9.0` | 1.x (compatible) | sì | L1 L2 |
 | `nikto` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sullo/nikto | sì | GPL-3.0 (databases not GPL) | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | sì | L1 L2 |
 | `nmap` | network | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/nmap/nmap | sì | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì | L1 L2 [L3](../verify/2026-11-22-nmap-l3-engagement.md) |
 | `nosqlmap` | web | catalog-only | no | - | https://github.com/codingo/NoSQLMap | sì | GPL-3.0 | Python | git | `0.5` @ `898a60b` | - (-) | no | - |
-| `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | sì | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì | L1 L2 |
+| `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | sì | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
 | `sqlmap` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
 | `subfinder` | dns | catalog-only | no | - | https://github.com/projectdiscovery/subfinder | sì | MIT | Go | go | `v2.17.0` | - (-) | sì | L1 L2 |
 | `testssl` | tls | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 |
@@ -111,10 +111,10 @@ evidenza firmata) non si deduce mai da L1/L2 e vale solo con evidenza **committa
   (`olympus.engine-run-evidence` 1.0.0, `state=live`, exit 0, pin `v7.992` @ `0ee5616`,
   autorizzazione via manifest firmato con `lab_policy_sha256 = null`). Runner:
   [`labs/l3/run_engagement.sh`](../../labs/l3/run_engagement.sh).
-- **`httpx`, `nuclei` — L3 dimostrato via lab-policy (non committato).** Girati live
-  end-to-end nel container indurito su bersaglio autorizzato (via
-  [`labs/l3/run.sh`](../../labs/l3/run.sh)); scansionano URL, non coperti dallo scope
-  *host* del manifest di engagement. Evidenza firmata prodotta ma non ancora committata.
+- **`httpx`, `nuclei` — L3 committato (2026-12-27, engagement-signed).** Stesso percorso di
+  `nmap`, su un URL dell'host autorizzato. Evidenze e limiti in
+  [`docs/verify/2026-12-27-httpx-nuclei-l3-engagement.md`](../verify/2026-12-27-httpx-nuclei-l3-engagement.md):
+  l'immagine usata aveva Ubuntu 24.04 come base, non quella Debian fissata.
 
 ## Supply chain: cosa è stato trovato e deciso
 

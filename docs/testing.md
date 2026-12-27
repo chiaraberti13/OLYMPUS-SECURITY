@@ -56,6 +56,13 @@ To reproduce it, install `.[dev,api,browser-test]`, run
 `python -m playwright install --with-deps chromium`, then run
 `OLYMPUS_REQUIRE_BROWSER=1 python -m pytest tests/integration/test_web_store_states_browser.py`.
 An existing Chromium binary can be selected with `OLYMPUS_CHROMIUM`.
+The `other-browsers` job repeats the module in Firefox and WebKit, the engine of Safari:
+set `OLYMPUS_BROWSER=firefox` or `OLYMPUS_BROWSER=webkit` after installing it with
+`python -m playwright install`.
+
+A test that leaves a file, a socket or an SQLite connection open fails: Python reports it as a
+`ResourceWarning`, which the pytest configuration turns into an error. `with
+sqlite3.connect(...)` commits but does not close; use `contextlib.closing` around it.
 
 The same job runs the standard performance profile with five measured samples
 after warm-up. It measures ingestion of 10,000 records, deduplication of 20,000

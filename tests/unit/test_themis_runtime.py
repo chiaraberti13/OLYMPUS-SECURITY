@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import signal
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -53,7 +54,7 @@ def test_native_migration_is_idempotent_and_retains_jobs(tmp_path: Path) -> None
 
 def test_migration_refuses_foreign_database_without_changing_it(tmp_path: Path) -> None:
     database = tmp_path / "vap.sqlite3"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("CREATE TABLE scans (evidence TEXT)")
         db.execute("INSERT INTO scans VALUES ('preserve this evidence')")
     original = database.read_bytes()
@@ -66,17 +67,17 @@ def test_migration_refuses_foreign_database_without_changing_it(tmp_path: Path) 
 def test_unknown_versions_are_not_relabelled(tmp_path: Path, version: int) -> None:
     database = tmp_path / "jobs.sqlite3"
     ThemisJobStore(database).initialize()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(f"PRAGMA user_version = {version}")
     with pytest.raises(SchemaVersionError):
         migrate_jobs(database)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == version
 
 
 def test_missing_current_schema_and_symlinks_are_refused(tmp_path: Path) -> None:
     database = tmp_path / "invalid.sqlite3"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     with pytest.raises(SchemaVersionError, match="missing"):
         migrate_jobs(database)

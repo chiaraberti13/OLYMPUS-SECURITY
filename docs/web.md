@@ -195,6 +195,8 @@ as on the API.
 | `GET /` | Overview (`WEB-4`): a system-status card (platform version, the versioned ATT&CK map, and an honest per-subsystem configured/not-configured status for the job store, findings catalogue/lifecycle/baseline, engagements, incidents and the Apollo rule pack); job totals, a state histogram, the ten most recent jobs, an assessment-progress widget (percent complete, in-flight / finished / clean-completion counts, from the authoritative terminal-state partition) shown whenever there are jobs, and — for a `findings:read` identity with `--findings-directory` — a findings-by-severity widget (with a by-source/scanner breakdown, a top-assets-by-exposure list worst severity first, and an ATT&CK tactic-coverage table of distinct techniques per tactic from the offline map) linking into the filtered findings view; a `capabilities:read` identity also sees a scanner-readiness widget (ready / installed / adapted / catalogued) drawn from the capability inventory, linking to the tools page; and — for an `incidents:read` identity with `--incidents-directory` — an incidents-by-status widget summarising the `core.Incident` documents produced by `olympus minerva triage`. |
 | `GET /incidents` | Read-only Minerva incident catalogue, gated by `incidents:read`; explicitly distinguishes an unconfigured directory, an empty directory and an unreadable/invalid store. |
 | `GET /jobs` | Every job, newest first. |
+| `GET /schedules`, `GET /schedules/{id}` | Recurring scans, their runs and what changed between them (requires `jobs:read`; the comparison also `findings:read`). |
+| `POST /schedules`, `POST /schedules/{id}/pause`, `/resume`, `/delete` | Create, pause, resume or delete a schedule (requires `jobs:write`, CSRF-protected). |
 | `GET /findings` | Findings, filtered and ranked by risk exactly as the CLI does (requires `findings:read`); available only with `--findings-directory`. |
 | `GET /findings/report` | Download a Vulcan report of the currently filtered findings as Markdown, HTML, JSON, CSV, SARIF or PDF (requires `findings:read`); the CSV is spreadsheet-safe (cells neutralised against formula injection); PDF needs the `report` extra and returns `503` when it is not installed. |
 | `GET /findings/diff` | Compare a baseline run against the current findings — new / resolved / persistent (requires `findings:read`); available only with `--baseline-directory`. `?format=json` returns the machine-readable diff. |
@@ -218,6 +220,7 @@ as on the API.
 | `POST /assessments/preview` | Renders the "Olympus is about to run" preview with the `PASSIVE`/`ACTIVE`/`INTRUSIVE` risk level and the redacted **planned command** the scan would run (SEC-G dry-run; built offline, nothing launched); queues nothing (requires `jobs:write`, CSRF-protected). |
 | `POST /jobs` | Typed, scope-gated job submission from the preview's launch form (requires `jobs:write`). An optional engagement scopes the target. |
 | `GET /jobs/{id}` | Job detail with a live state line and, with `jobs:cancel`, a **Cancel** button wired to real Olympus cancellation. |
+| `GET /jobs/{id}/findings/{finding_id}` | Why one finding of the job was reported, and by which engine run (requires `findings:read`). Engine, version and command are shown only from evidence that verifies. |
 | `POST /jobs/{id}/cancel` | Cancel a job (CSRF-protected). |
 | `GET /jobs/{id}/events` | Server-sent events stream of state transitions. |
 
@@ -551,7 +554,7 @@ same-origin `smart_scan.js` mirrors the chosen objective's summary into a hint.
 — pentesters, analysts, Red/Blue Team — on the **same backend and the same
 controls** as the guided flow. It groups the expert entry points that already
 exist: analysis (correlations, explain, ATT&CK coverage, scan diff), execution
-(new assessment, jobs) and detection & CTI (Apollo, Metis, Minerva).
+(new assessment, jobs, schedules) and detection & CTI (Apollo, Metis, Minerva).
 
 The page holds **no security logic of its own**: every entry links to an
 endpoint that is already scope-gated server-side, and the page only reads the
@@ -559,6 +562,24 @@ session's scopes to show what the current identity may reach. A tool the
 identity lacks the scope for is listed but **not linked**, annotated with the
 scope it would require; following such a link anyway still returns `403` from
 that endpoint. The CLI remains complete and independent of this view.
+
+## Schedules (`VAL-1` / `WEB-7`)
+
+A schedule repeats one or more existing jobs, in order, until an end date at most one year
+away. It copies their target, scope file, engine profile and signed manifest; it cannot
+change any of them, so it never authorizes anything new.
+
+- A running `olympus themis workers` queues each run when it is due. Every job then passes
+  the ordinary checks: scope, manifest, engine preflight, limits and signed evidence.
+- A run starts at most six hours late. Runs missed while no worker was active are skipped,
+  not caught up.
+- A run waits until the previous one has finished.
+- If a run is refused by an authorization or scope check, the schedule pauses and says why.
+- The page compares complete runs only: new, reappeared, persistent and resolved findings.
+
+The same operations are in the CLI (`olympus themis schedules`) and under
+`/api/v1/schedules`. `schedules changes` exits with `1` when the latest run is worse, so it
+can raise an alert from a script.
 
 ## Tools (`WEB-D`)
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -88,7 +89,7 @@ def test_verify_backup_rejects_corrupt_and_future_schema_files(tmp_path: Path) -
         ThemisJobStore.verify_backup(corrupt)
 
     future = tmp_path / "future.sqlite3"
-    with sqlite3.connect(future) as database:
+    with closing(sqlite3.connect(future)) as database, database:
         database.execute("CREATE TABLE themis_jobs (job_id TEXT)")
         database.execute("PRAGMA user_version = 999")
     with pytest.raises(SchemaVersionError):

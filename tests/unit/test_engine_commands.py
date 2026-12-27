@@ -10,8 +10,11 @@ that needs it (fail-open on a governance path).
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from typing import Any, cast
 
 import pytest
+from typer.main import get_command
 
 from olympus.cli import app
 from olympus.engines.commands import (
@@ -39,15 +42,16 @@ def _cli_command_ids() -> set[str]:
     """Every registered CLI command as a dotted ``group.subcommand`` id."""
     ids: set[str] = set()
 
-    def walk(typer_app: object, prefix: str) -> None:
-        for command in typer_app.registered_commands:  # type: ignore[attr-defined]
-            name = command.name or (command.callback.__name__ if command.callback else "")
-            ids.add(prefix + name)
-        for group in typer_app.registered_groups:  # type: ignore[attr-defined]
-            # An unnamed group adds its commands to the parent: it has no prefix of its own.
-            walk(group.typer_instance, prefix + (f"{group.name}." if group.name else ""))
+    def walk(commands: Mapping[str, Any], prefix: str) -> None:
+        for name, command in commands.items():
+            below = getattr(command, "commands", None)
+            if below is None:
+                ids.add(prefix + name)
+            else:
+                walk(below, f"{prefix}{name}.")
 
-    walk(app, "")
+    # Reading the commands of the root loads every tool.
+    walk(cast(Any, get_command(app)).commands, "")
     return ids
 
 

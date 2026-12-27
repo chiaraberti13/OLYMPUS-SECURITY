@@ -29,29 +29,8 @@
 {% if explanation is not none %}
 <section class="card">
   <h2>{{ _("Explanation") }}</h2>
-  <p><strong>{{ explanation.title }}</strong> — <code>{{ explanation.asset_id }}</code> · {{ explanation.severity | label }} · {% trans trimmed score="%.0f"|format(explanation.risk_score) %}risk {{ score }}{% endtrans %}</p>
-  <p>{{ explanation.summary }}</p>
-
-  <h3>{{ _("Risk factors") }}</h3>
-  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Risk factors table') }}"><table>
-    <thead><tr><th scope="col">{{ _("Factor") }}</th><th scope="col">{{ _("Detail") }}</th><th scope="col">{{ _("Decisive") }}</th></tr></thead>
-    <tbody>{% for f in explanation.risk_factors %}<tr>
-      <td>{{ f.factor }}</td><td>{{ f.detail }}</td><td>{{ _("yes") if f.decisive else "—" }}</td>
-    </tr>{% endfor %}</tbody>
-  </table></div>
-
-  <h3>{{ _("Claims") }}</h3>
-  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Claims table') }}"><table>
-    <thead><tr><th scope="col">{{ _("Statement") }}</th><th scope="col">{{ _("Epistemic class") }}</th></tr></thead>
-    <tbody>{% for s in explanation.statements %}<tr>
-      <td>{{ s.text }}</td><td><code>{{ s.epistemic_class }}</code></td>
-    </tr>{% endfor %}</tbody>
-  </table></div>
-
-  {% if explanation.limits %}
-  <h3>{{ _("Limits") }}</h3>
-  <ul>{% for limit in explanation.limits %}<li>{{ limit }}</li>{% endfor %}</ul>
-  {% endif %}
+  <p><strong>{{ explanation.title }}</strong></p>
+  {% include "_explanation.html" %}
 </section>
 {% endif %}
 {% endblock %}

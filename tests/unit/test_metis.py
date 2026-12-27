@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import stat
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -276,7 +277,7 @@ def test_verify_backup_rejects_foreign_key_corruption(tmp_path: Path) -> None:
     with CaseStore(database) as store:
         store.create_case("Synthetic backup case")
         backup = store.backup(tmp_path / "snapshot.db")
-    with sqlite3.connect(backup) as connection:
+    with closing(sqlite3.connect(backup)) as connection, connection:
         connection.execute("PRAGMA foreign_keys = OFF")
         connection.execute(
             "INSERT INTO indicators(indicator_id, case_id, indicator_type, value, source, "

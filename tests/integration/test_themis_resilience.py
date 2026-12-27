@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -70,7 +71,7 @@ def _submit(
 
 def _expire_lease(database: Path, job_id: str) -> None:
     expired = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE themis_jobs SET lease_expires_at = ? WHERE job_id = ?",
             (expired, job_id),
@@ -155,7 +156,7 @@ def test_interrupted_legacy_migration_rolls_back_and_can_be_retried(
     database = tmp_path / "legacy.sqlite3"
     stamp = datetime.now(UTC).isoformat()
     job_id = f"THEMIS-{'A' * 32}"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.executescript(_LEGACY_SCHEMA)
         db.execute(
             """INSERT INTO themis_jobs
@@ -176,7 +177,7 @@ def test_interrupted_legacy_migration_rolls_back_and_can_be_retried(
     with pytest.raises(RuntimeError, match="simulated migration interruption"):
         store.initialize()
 
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(themis_jobs)")}
         assert "idempotency_key" not in columns
         assert int(db.execute("PRAGMA user_version").fetchone()[0]) == 0
@@ -185,5 +186,5 @@ def test_interrupted_legacy_migration_rolls_back_and_can_be_retried(
     monkeypatch.setattr(jobs_module, "_execute_schema_statements", original)
     store.initialize()
     assert store.get(job_id).state is JobState.QUEUED
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         assert int(db.execute("PRAGMA user_version").fetchone()[0]) == jobs_module.SCHEMA_VERSION

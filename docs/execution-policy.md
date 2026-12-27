@@ -132,6 +132,5 @@ the declared `destructive-prohibited` class, never executed.
 - Vulcan: all input files, aggregate bytes/items, output bytes and report/rank deadlines are bounded;
   complete producer envelopes are validated, cancellation is checked between records/renderers, and
   every output is preflighted then written with a unique fsynced atomic replacement.
-- Themis adoption is tracked in
-  `upgrade.md`; offline-only work uses the same validation/redaction pieces where
-  applicable but does not invent network authorization requirements.
+- Offline-only work uses the same validation/redaction pieces where applicable but does not
+  invent network authorization requirements.

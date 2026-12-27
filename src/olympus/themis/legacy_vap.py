@@ -18,6 +18,7 @@ import sqlite3
 import stat
 import tempfile
 from collections.abc import Collection
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, cast
@@ -367,7 +368,7 @@ def _publish_backup(source: sqlite3.Connection, destination: Path) -> None:
     temporary = Path(temporary_name)
     temporary.unlink()
     try:
-        with sqlite3.connect(temporary) as backup:
+        with closing(sqlite3.connect(temporary)) as backup, backup:
             source.backup(backup)
             integrity = str(backup.execute("PRAGMA integrity_check").fetchone()[0])
             if integrity != "ok":
@@ -394,7 +395,7 @@ def create_legacy_vap_snapshot(source: Path, *, backup: Path, manifest: Path) ->
     uri = source.resolve().as_uri() + "?mode=ro"
     backup_created = False
     try:
-        with sqlite3.connect(uri, uri=True) as db:
+        with closing(sqlite3.connect(uri, uri=True)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only = ON")
             _validated_tables(db)
@@ -405,7 +406,7 @@ def create_legacy_vap_snapshot(source: Path, *, backup: Path, manifest: Path) ->
             raise LegacyVapSnapshotError("legacy database changed while the snapshot was created")
         backup_sha256, _ = _hash_regular_file(backup, label="legacy backup")
         backup_uri = backup.resolve().as_uri() + "?mode=ro"
-        with sqlite3.connect(backup_uri, uri=True) as db:
+        with closing(sqlite3.connect(backup_uri, uri=True)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only = ON")
             tables = _validated_tables(db)
@@ -460,7 +461,7 @@ def verify_legacy_vap_snapshot(source: Path, *, backup: Path, manifest: Path) ->
 
     try:
         backup_uri = backup.resolve().as_uri() + "?mode=ro"
-        with sqlite3.connect(backup_uri, uri=True) as db:
+        with closing(sqlite3.connect(backup_uri, uri=True)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only = ON")
             integrity = str(db.execute("PRAGMA integrity_check").fetchone()[0])
@@ -649,7 +650,7 @@ def approve_legacy_vap_import(
     backup_uri = backup.resolve().as_uri() + "?mode=ro"
     instant = now if now is not None else datetime.now(UTC)
     try:
-        with sqlite3.connect(backup_uri, uri=True) as db:
+        with closing(sqlite3.connect(backup_uri, uri=True)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only = ON")
             for migration_key in selected:
@@ -848,7 +849,7 @@ def import_legacy_vap_history(
     receipt_source: list[tuple[LegacyVapScan, LegacyVapImportApprovalEntry, ImportedJobState]] = []
     backup_uri = backup.resolve().as_uri() + "?mode=ro"
     try:
-        with sqlite3.connect(backup_uri, uri=True) as db:
+        with closing(sqlite3.connect(backup_uri, uri=True)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only = ON")
             for migration_key, approved in approval_by_key.items():

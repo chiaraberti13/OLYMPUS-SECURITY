@@ -7,6 +7,7 @@ import stat
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -804,7 +805,7 @@ def _submit(store: ThemisJobStore, tmp_path: Path, **overrides: object) -> Themi
 def _expire_lease(store: ThemisJobStore, job_id: str) -> None:
     """Age a lease out, exactly as a worker that stopped reporting would."""
     past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
-    with sqlite3.connect(store.path) as db:
+    with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("UPDATE themis_jobs SET lease_expires_at = ? WHERE job_id = ?", (past, job_id))
 
 
@@ -1092,7 +1093,7 @@ def test_malformed_manifest_digest_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="manifest_sha256"):
         _submit(store, tmp_path, manifest_sha256="A" * 64)
     job = _submit(store, tmp_path, manifest_sha256="a" * 64)
-    with sqlite3.connect(database) as db, pytest.raises(sqlite3.IntegrityError):
+    with closing(sqlite3.connect(database)) as db, db, pytest.raises(sqlite3.IntegrityError):
         db.execute(
             "UPDATE themis_jobs SET manifest_sha256 = ? WHERE job_id = ?",
             ("z" * 64, job.job_id),
@@ -1140,7 +1141,7 @@ CREATE TABLE themis_jobs (
 def test_a_pre_versioning_database_is_migrated_without_losing_jobs(tmp_path: Path) -> None:
     database = tmp_path / "legacy.sqlite3"
     stamp = datetime.now(UTC).isoformat()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.executescript(_LEGACY_SCHEMA)
         db.execute(
             """INSERT INTO themis_jobs
@@ -1152,7 +1153,7 @@ def test_a_pre_versioning_database_is_migrated_without_losing_jobs(tmp_path: Pat
 
     store = ThemisJobStore(database)
     store.initialize()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         assert int(db.execute("PRAGMA user_version").fetchone()[0]) == SCHEMA_VERSION
 
     migrated = store.get(f"THEMIS-{'A' * 32}")
@@ -1169,7 +1170,7 @@ def test_a_database_from_a_newer_release_is_refused(tmp_path: Path) -> None:
     database = tmp_path / "future.sqlite3"
     store = ThemisJobStore(database)
     store.initialize()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
     with pytest.raises(SchemaVersionError, match="upgrade Olympus"):
         store.get("THEMIS-" + "A" * 32)
@@ -1179,12 +1180,12 @@ def test_a_v2_database_adds_manifest_binding_without_inventing_it(tmp_path: Path
     database = tmp_path / "v2.sqlite3"
     store = ThemisJobStore(database)
     existing = _submit(store, tmp_path)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         for column in ("manifest_sha256", "engine_profile", "timeout_seconds", "checkpoint"):
             db.execute(f"ALTER TABLE themis_jobs DROP COLUMN {column}")
         db.execute("PRAGMA user_version = 2")
     store.initialize()
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(themis_jobs)")}
         assert "manifest_sha256" in columns
         with pytest.raises(sqlite3.IntegrityError):
@@ -1199,7 +1200,7 @@ def test_a_v3_database_adds_engine_options_and_checkpoint_as_unknown(tmp_path: P
     database = tmp_path / "v3.sqlite3"
     store = ThemisJobStore(database)
     existing = _submit(store, tmp_path)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         for column in ("engine_profile", "timeout_seconds", "checkpoint"):
             db.execute(f"ALTER TABLE themis_jobs DROP COLUMN {column}")
         db.execute("PRAGMA user_version = 3")
@@ -1357,11 +1358,11 @@ def test_an_idempotency_key_covers_the_engine_options(tmp_path: Path) -> None:
 def test_the_store_uses_write_ahead_logging_and_a_busy_timeout(tmp_path: Path) -> None:
     store = ThemisJobStore(tmp_path / "jobs.sqlite3")
     store.initialize()
-    with sqlite3.connect(store.path) as db:
+    with closing(sqlite3.connect(store.path)) as db, db:
         assert db.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
     # A reader must not be blocked out while a writer holds a transaction.
     _submit(store, tmp_path)
-    with sqlite3.connect(store.path) as writer:
+    with closing(sqlite3.connect(store.path)) as writer, writer:
         writer.execute("BEGIN IMMEDIATE")
         writer.execute("UPDATE themis_jobs SET updated_at = updated_at")
         assert len(store.list()) == 1
@@ -1534,7 +1535,7 @@ def _finish(store: ThemisJobStore, tmp_path: Path, *, key: str) -> ThemisJob:
 
 def _age_job(store: ThemisJobStore, job_id: str, days: int) -> None:
     stamp = (datetime.now(UTC) - timedelta(days=days)).isoformat()
-    with sqlite3.connect(store.path) as db:
+    with closing(sqlite3.connect(store.path)) as db, db:
         db.execute(
             "UPDATE themis_jobs SET finished_at = ?, updated_at = ? WHERE job_id = ?",
             (stamp, stamp, job_id),

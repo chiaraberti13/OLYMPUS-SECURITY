@@ -133,3 +133,12 @@ All `doctor` output is secret-safe: it reports whether a secret env var is
 | OWASP ZAP | `zap` scanner | ZAP daemon/docker image + API config |
 | OpenVAS/GVM | `openvas` scanner | Greenbone GVM stack (docker/manual) |
 | Nessus / Burp / Acunetix | those scanners | vendor installer + commercial licence + API config |
+
+## Platforms actually tested
+
+| | Verified by the test suite | Not verified |
+| --- | --- | --- |
+| **System** | Ubuntu, whole suite; macOS and Windows, main commands | The scanner sandbox on macOS and Windows |
+| **Python** | 3.11 to 3.14; the sandbox on 3.11 | The sandbox on 3.12 to 3.14 |
+
+The sandbox that limits the scanners needs POSIX features that Windows does not have.

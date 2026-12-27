@@ -14,32 +14,14 @@ from pathlib import Path
 import typer
 
 from olympus import __version__
-from olympus.apollo.cli import app as apollo_app
-from olympus.argus.cli import app as argus_app
-from olympus.artemis.cli import app as artemis_app
-from olympus.athena.cli import app as athena_app
+from olympus.cli_tools import RootGroup, add_tools
 from olympus.core import config as core_config
 from olympus.core import policy as core_policy
 from olympus.core.execution import redact_mapping
 from olympus.core.exit_codes import ExitCode
-from olympus.engagements.cli import app as engagement_app
-from olympus.engines.cli import app as engines_app
-from olympus.helios.cli import app as helios_app
-from olympus.hermes.cli import app as hermes_app
-from olympus.integrations.cli import (
-    register_aegis_shim,
-    register_doctor,
-    register_vap_shim,
-    themis_app,
-)
-from olympus.metis.cli import app as metis_app
-from olympus.minerva.cli import app as minerva_app
-from olympus.nemesis.cli import app as nemesis_app
-from olympus.proteus.cli import app as proteus_app
-from olympus.scopes.cli import app as scope_app
-from olympus.vulcan.cli import app as vulcan_app
 
 app = typer.Typer(
+    cls=RootGroup,
     help="Olympus — offensive-security platform (Red + Blue).",
     no_args_is_help=True,
     epilog=(
@@ -552,24 +534,7 @@ def signing_verify(
 app.add_typer(core_app, name="core")
 app.add_typer(config_app, name="config")
 app.add_typer(policy_app, name="policy")
-app.add_typer(engagement_app, name="engagement")
-app.add_typer(scope_app, name="scope")
-app.add_typer(argus_app, name="argus")
-app.add_typer(athena_app, name="athena")
-app.add_typer(helios_app, name="helios")
-app.add_typer(artemis_app, name="artemis")
-app.add_typer(proteus_app, name="proteus")
-app.add_typer(hermes_app, name="hermes")
-app.add_typer(nemesis_app, name="nemesis")
-app.add_typer(apollo_app, name="apollo")
-app.add_typer(minerva_app, name="minerva")
-app.add_typer(vulcan_app, name="vulcan")
-app.add_typer(metis_app, name="metis")
-app.add_typer(themis_app, name="themis")
-app.add_typer(engines_app, name="engines")
-register_aegis_shim(app)  # deprecated 'olympus aegis' -> forwards to 'olympus themis'
-register_vap_shim(app)  # deprecated 'olympus vap' -> forwards to 'olympus themis'
-register_doctor(app)  # 'olympus doctor'
+add_tools(app)
 
 
 @app.command()

@@ -16,7 +16,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -34,6 +34,7 @@ from olympus.engagements.store import SqliteEngagementStore
 from olympus.themis.api import ApiSettings
 from olympus.themis.identity import SCOPES
 from olympus.themis.jobs import HistoricalJobImport, JobState, ThemisJobStore
+from olympus.themis.schedules import ScheduleStore
 from olympus.themis.web import create_web_app
 
 pytestmark = pytest.mark.integration
@@ -41,8 +42,12 @@ pytestmark = pytest.mark.integration
 API_KEY = "b" * 32
 
 
+#: ``chromium``, ``firefox`` or ``webkit`` (the engine of Safari).
+BROWSER = os.environ.get("OLYMPUS_BROWSER", "chromium")
+
+
 def _chromium_path() -> str | None:
-    override = os.environ.get("OLYMPUS_CHROMIUM")
+    override = os.environ.get("OLYMPUS_CHROMIUM") if BROWSER == "chromium" else None
     if override:
         return override
     return None
@@ -111,13 +116,13 @@ class _Server:
 def browser_page() -> Iterator[object]:
     with sync_api.sync_playwright() as playwright:
         try:
-            browser = playwright.chromium.launch(
+            browser = getattr(playwright, BROWSER).launch(
                 executable_path=_chromium_path(), args=_launch_args()
             )
         except sync_api.Error as exc:
             if os.environ.get("OLYMPUS_REQUIRE_BROWSER") == "1":
                 raise
-            pytest.skip(f"Chromium unavailable: {type(exc).__name__}")
+            pytest.skip(f"{BROWSER} unavailable: {type(exc).__name__}")
         context = browser.new_context()
         yield context.new_page()
         browser.close()
@@ -279,7 +284,16 @@ def _seed_terminal_job(settings: ApiSettings) -> str:
                 result={
                     "partial": True,
                     "partial_reason": "Incomplete synthetic record",
-                    "finding_count": 0,
+                    "finding_count": 1,
+                    "findings": [
+                        {
+                            "finding_id": "FND-2026-00009",
+                            "title": "Synthetic finding",
+                            "asset_id": "AST-1",
+                            "severity": "medium",
+                            "source": "themis",
+                        }
+                    ],
                 },
             )
         ]
@@ -287,10 +301,35 @@ def _seed_terminal_job(settings: ApiSettings) -> str:
     return job.job_id
 
 
+def _seed_schedule(settings: ApiSettings) -> str:
+    """A weekly schedule with one queued run, to exercise both tables of its page."""
+    store = ThemisJobStore(settings.database)
+    store.initialize()
+    job = store.submit(
+        scanner="nmap",
+        target="127.0.0.1",
+        target_kind="host",
+        scope_path=settings.scope_directory / "engagement.json",
+        authorized=True,
+    )
+    now = datetime.now(UTC)
+    schedule = ScheduleStore(store).create(
+        [job.job_id],
+        name="Weekly check",
+        every_hours=168,
+        starts_at=now,
+        ends_at=now + timedelta(days=60),
+    )
+    ScheduleStore(store).submit_due()
+    return schedule.schedule_id
+
+
 AUDITED_VIEWS = [
     ("/login", "Sign in"),
     ("/", "Overview"),
     ("/jobs", "Jobs"),
+    ("/schedules", "Schedules"),
+    ("/schedules/{schedule_id}", "Weekly check"),
     ("/findings", "Findings"),
     ("/engagements", "Engagements"),
     ("/incidents", "Incidents"),
@@ -314,6 +353,7 @@ AUDITED_VIEWS = [
     ("/findings/FND-2026-00001", "TCP port 443 exposed"),
     ("/engagements/ENG-2026-00001", "Accessibility review"),
     ("/jobs/{job_id}", "Job {job_id}"),
+    ("/jobs/{job_id}/findings/FND-2026-00009", "Synthetic finding"),
     ("/jobs/missing", "Job not found"),
     ("/missing-page", "Not found"),
 ]
@@ -338,6 +378,76 @@ def test_audit_matrix_exercises_each_html_get_route(tmp_path: Path) -> None:
         next(route.path for route in pages if route.path_regex.fullmatch(path)) for path in audited
     }
     assert visited == {route.path for route in pages}
+
+
+#: Text cut by its own box, and text drawn outside it: both lose content for the reader.
+_LOST_TEXT = """() => [...document.querySelectorAll("body *")].filter(element => {
+    if (!element.checkVisibility() || !element.innerText?.trim()) return false;
+    if (element.closest(".visually-hidden, .skip-link")) return false;
+    const style = getComputedStyle(element);
+    const cut = style.overflowY === "hidden" || style.overflowX === "hidden"
+        || style.textOverflow === "ellipsis";
+    return cut && (element.scrollHeight > element.clientHeight + 1
+        || element.scrollWidth > element.clientWidth + 1);
+}).map(element => element.outerHTML.slice(0, 160))"""
+
+#: The values of WCAG 1.4.12, applied by the reader on top of the page.
+_TEXT_SPACING = """* {
+    line-height: 1.5 !important; letter-spacing: .12em !important;
+    word-spacing: .16em !important;
+} p { margin-bottom: 2em !important; }"""
+
+#: Controls without a visible edge once the system replaces the colours of the page.
+_CONTROLS_WITHOUT_EDGE = """() => [
+    ...document.querySelectorAll("button, .button, input:not([type=hidden]), select, textarea")
+].filter(element => {
+    if (!element.checkVisibility() || ["checkbox", "radio", "file"].includes(element.type)) {
+        return false;
+    }
+    const style = getComputedStyle(element);
+    return parseFloat(style.borderBottomWidth) === 0 || style.borderBottomStyle === "none";
+}).map(element => element.outerHTML.slice(0, 160))"""
+
+#: The current page and step must not rely on a shadow, which forced colours remove.
+_CURRENT_WITHOUT_MARK = """() => [...document.querySelectorAll("[aria-current]")].filter(
+    element => element.checkVisibility()
+        && getComputedStyle(element).outlineStyle === "none"
+        && getComputedStyle(element).borderBottomStyle === "none"
+).map(element => element.outerHTML.slice(0, 160))"""
+
+
+def _assert_adapts_to_the_reader(page: sync_api.Page, width: int, view: str) -> None:
+    """Zoom, custom text spacing and high contrast lose neither content nor controls (QA-6)."""
+
+    def fits(condition: str) -> None:
+        available, needed = page.evaluate(
+            "[document.documentElement.clientWidth, document.documentElement.scrollWidth]"
+        )
+        assert needed <= available, f"{view}: the page scrolls sideways with {condition}"
+        assert not (lost := page.evaluate(_LOST_TEXT)), f"{view}: text cut with {condition}: {lost}"
+
+    # A 1280 px window at 200% and 400% leaves the page 640 and 320 CSS pixels.
+    page.set_viewport_size({"width": 640 if width == 1280 else 320, "height": 400})
+    fits("zoom")
+    style = page.evaluate_handle(
+        """css => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css);
+        document.adoptedStyleSheets = [sheet]; return sheet; }""",
+        _TEXT_SPACING,
+    )
+    fits("zoom and text spacing")
+    page.set_viewport_size({"width": width, "height": 800})
+    fits("text spacing")
+    style.evaluate("sheet => sheet.replaceSync('')")
+
+    if BROWSER != "chromium":
+        return  # the other engines do not emulate forced colours here
+    page.emulate_media(forced_colors="active")
+    assert not (bare := page.evaluate(_CONTROLS_WITHOUT_EDGE)), f"{view}: no edge: {bare}"
+    assert not (bare := page.evaluate(_CURRENT_WITHOUT_MARK)), f"{view}: no mark: {bare}"
+    page.keyboard.press("Tab")
+    ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+    assert ring not in {"none", "hidden"}, f"{view}: focus is not visible in high contrast"
+    page.emulate_media(forced_colors="none")
 
 
 @pytest.mark.parametrize("width", [320, 1280], ids=["mobile", "desktop"])
@@ -390,10 +500,13 @@ def test_wcag_a_aa_and_page_reflow(
         apollo_rules_directory=rules,
     )
     expected_heading = heading
-    if route == "/jobs/{job_id}":
+    if route.startswith("/jobs/{job_id}"):
         job_id = _seed_terminal_job(settings)
         route = route.format(job_id=job_id)
         expected_heading = heading.format(job_id=job_id)
+    if route.startswith("/schedules"):
+        schedule_id = _seed_schedule(settings)
+        route = route.format(schedule_id=schedule_id)
     expected_status = 404 if route in {"/jobs/missing", "/missing-page"} else 200
     with _Server(settings) as server:
         if route != "/login":
@@ -453,6 +566,7 @@ def test_wcag_a_aa_and_page_reflow(
             assert result["pageWidth"] <= width, (
                 f"Page content overflows at {width}px on {route} ({language})"
             )
+            _assert_adapts_to_the_reader(browser_page, width, f"{route} ({language})")
 
 
 ENGLISH_ONLY = re.compile(

@@ -192,16 +192,16 @@
     {
       "direction": "output",
       "name": "olympus.finding-explanation",
-      "path": "contracts/olympus.finding-explanation/1.1.0.schema.json",
-      "schema_version": "1.1.0",
-      "sha256": "571b0e5a49749745cc24b032d5803eeb80a01463abc03867756c0b23bc19b0ac"
+      "path": "contracts/olympus.finding-explanation/1.2.0.schema.json",
+      "schema_version": "1.2.0",
+      "sha256": "742b29f885727f45b640cb900efc6b7521a7685442eb95d1b87ad1548e9f6056"
     },
     {
       "direction": "output",
       "name": "olympus.finding-explanations",
-      "path": "contracts/olympus.finding-explanations/1.1.0.schema.json",
-      "schema_version": "1.1.0",
-      "sha256": "2ee3aa68ed2a6b8aa5e068d44fea50ec553fe7d60133ac8864c43eb14083b711"
+      "path": "contracts/olympus.finding-explanations/1.2.0.schema.json",
+      "schema_version": "1.2.0",
+      "sha256": "c60c99a4438f6fda1818ebee0ef2ea9e728f52eb73c082a04928d64bc28e09f2"
     },
     {
       "direction": "shared",
@@ -314,6 +314,20 @@
       "path": "contracts/olympus.scan-job/1.0.0.schema.json",
       "schema_version": "1.0.0",
       "sha256": "0134ac2715c110faf22816f4d87345a211f10ba9e0b38c1c19dc58114454d9bd"
+    },
+    {
+      "direction": "output",
+      "name": "olympus.scan-schedule",
+      "path": "contracts/olympus.scan-schedule/1.0.0.schema.json",
+      "schema_version": "1.0.0",
+      "sha256": "63926e7c5315a675d707df26c10cc0f68cacf5bda1bc41274fbdd65cf0d7dba3"
+    },
+    {
+      "direction": "output",
+      "name": "olympus.scan-schedule-list",
+      "path": "contracts/olympus.scan-schedule-list/1.0.0.schema.json",
+      "schema_version": "1.0.0",
+      "sha256": "71ed27273d1feee195b2c0f7bc5cf98400f5e55c5c431f60faa3167697081067"
     },
     {
       "direction": "output",

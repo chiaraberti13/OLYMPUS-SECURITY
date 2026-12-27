@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -32,7 +33,7 @@ def _legacy_database(
     target: str = "https://example.test/search?token=super-secret",
     state: str = "completed",
 ) -> None:
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute(
             """CREATE TABLE scans (
             id INTEGER PRIMARY KEY,
@@ -131,7 +132,7 @@ def test_snapshot_is_read_only_consistent_minimized_and_deterministic(tmp_path: 
     assert "example.test" not in manifest.read_text(encoding="utf-8")
     assert snapshot.excluded_tables[0].name == "consent_records"
     assert snapshot.excluded_tables[0].row_count == 1
-    with sqlite3.connect(backup) as db:
+    with closing(sqlite3.connect(backup)) as db, db:
         assert db.execute("SELECT subject_id FROM consent_records").fetchone()[0] == "person-1"
 
 
@@ -144,7 +145,7 @@ def test_active_and_unknown_states_never_become_executable_jobs(tmp_path: Path) 
     assert snapshot.scans[0].native_state is None
     assert snapshot.scans[0].conversion_decision == "blocked_active"
 
-    with sqlite3.connect(source) as db:
+    with closing(sqlite3.connect(source)) as db, db:
         db.execute("UPDATE scans SET status = 'report_failed'")
     second = create_legacy_vap_snapshot(
         source, backup=tmp_path / "backup-2.db", manifest=tmp_path / "manifest-2.json"
@@ -155,7 +156,7 @@ def test_active_and_unknown_states_never_become_executable_jobs(tmp_path: Path) 
 
 def test_snapshot_refuses_foreign_schema_collisions_and_symlinks(tmp_path: Path) -> None:
     foreign = tmp_path / "foreign.db"
-    with sqlite3.connect(foreign) as db:
+    with closing(sqlite3.connect(foreign)) as db, db:
         db.execute("CREATE TABLE unrelated (id INTEGER)")
     with pytest.raises(LegacyVapSnapshotError, match="no scans table"):
         create_legacy_vap_snapshot(
@@ -186,7 +187,7 @@ def test_invalid_legacy_row_rolls_back_new_artifacts(tmp_path: Path) -> None:
     backup = tmp_path / "backup.db"
     manifest = tmp_path / "manifest.json"
     _legacy_database(source)
-    with sqlite3.connect(source) as db:
+    with closing(sqlite3.connect(source)) as db, db:
         db.execute("UPDATE scans SET scan_type = ?", ("x" * 51,))
 
     with pytest.raises(ValueError, match="at most 50 characters"):
@@ -205,7 +206,7 @@ def test_hostile_legacy_scan_id_fails_closed_as_domain_error(tmp_path: Path, id_
     source = tmp_path / "vap.db"
     backup = tmp_path / "backup.db"
     manifest = tmp_path / "manifest.json"
-    with sqlite3.connect(source) as db:
+    with closing(sqlite3.connect(source)) as db, db:
         db.execute(
             "CREATE TABLE scans (id, target TEXT, scan_type TEXT, status TEXT, created_at TEXT)"
         )
@@ -490,7 +491,7 @@ def test_import_approval_fails_closed(tmp_path: Path, failure: str) -> None:
     elif failure == "unselected":
         selected = ("0" * 64,)
     else:
-        with sqlite3.connect(source) as db:
+        with closing(sqlite3.connect(source)) as db, db:
             db.execute("UPDATE scans SET status = 'running'")
 
     with pytest.raises(ValueError):
@@ -706,7 +707,7 @@ def test_conversion_plan_fails_closed_by_disposition(
     backup = tmp_path / "backup.db"
     manifest = tmp_path / "manifest.json"
     _legacy_database(source, state=state)
-    with sqlite3.connect(source) as db:
+    with closing(sqlite3.connect(source)) as db, db:
         db.execute(
             "UPDATE scans SET scan_type = ?, deleted_at = ?",
             (scan_type, "2026-01-02T00:00:00+00:00" if deleted else None),
@@ -763,7 +764,7 @@ def test_conversion_plan_reverifies_snapshot_before_writing(tmp_path: Path) -> N
     output = tmp_path / "plan.json"
     _legacy_database(source)
     create_legacy_vap_snapshot(source, backup=backup, manifest=manifest)
-    with sqlite3.connect(backup) as db:
+    with closing(sqlite3.connect(backup)) as db, db:
         db.execute("UPDATE scans SET status = 'failed'")
 
     with pytest.raises(LegacyVapSnapshotError, match="does not match"):
@@ -786,10 +787,10 @@ def test_verify_refuses_each_tampered_artifact(tmp_path: Path, artifact: str) ->
     create_legacy_vap_snapshot(source, backup=backup, manifest=manifest)
 
     if artifact == "source":
-        with sqlite3.connect(source) as db:
+        with closing(sqlite3.connect(source)) as db, db:
             db.execute("UPDATE scans SET status = 'failed'")
     elif artifact == "backup":
-        with sqlite3.connect(backup) as db:
+        with closing(sqlite3.connect(backup)) as db, db:
             db.execute("UPDATE scans SET status = 'failed'")
     else:
         payload = json.loads(manifest.read_text(encoding="utf-8"))
