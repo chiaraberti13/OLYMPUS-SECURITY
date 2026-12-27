@@ -1,6 +1,6 @@
 # Triage di chiusura per criterio — 2026-11-27
 
-Companion operativo del [Piano di chiusura per dipendenze](ROADMAP.md#piano-di-chiusura-per-dipendenze).
+Companion operativo del [Piano di chiusura per dipendenze](ROADMAP-REFERENCE.md#piano-di-chiusura-per-dipendenze).
 Mentre il piano ordina le tappe `T*` per dipendenze, questo documento classifica le
 **voci aperte** per *criterio di chiusura*: capire in anticipo quali hanno già codice e
 test sufficienti e quali no è il primo risparmio, perché evita di aprire una sessione di

@@ -98,6 +98,9 @@ La TUI richiama la CLI Python. I moduli espongono funzioni distinte per la gesti
 | **Minerva** | `olympus minerva` | Triage degli incidenti e catena di custodia. |
 | **Vulcan** | `olympus vulcan` | Aggregazione, deduplica, ranking, confronto tra run (nuovi/risolti/persistenti), trend di severità e rendering dei report. |
 | **Metis** | `olympus metis` | Routing deterministico delle competenze, piani d'ingaggio, casi CTI, correlazione IOC e report operativi. |
+| **Nemesis** | `olympus nemesis` | Verifica offline di credenziali deboli, predefinite e riutilizzate; i segreti restano mascherati e la rete non viene usata. |
+| **Engagements** | `olympus engagement` | Registro degli ingaggi, manifest di autorizzazione firmati e revoche. |
+| **Engines** | `olympus engines` | Versioni fissate dei motori esterni, presenza, preflight e verifica delle evidenze firmate. |
 | **core** | `olympus core` | Utility del contratto dati condiviso (es. `export-schemas`). |
 | **Themis** | `olympus themis` | Orchestrazione scanner con scope, stato capacità, job SQLite persistenti, cancellazione, audit e stati di esecuzione espliciti. Nativo per 16 dei 24 motori catalogati; API, Web, migrazioni e worker non richiedono alcun albero vendor. |
 | **TUI unificata** | `olympus ui` | Interfaccia da tastiera su tutti i comandi reali Olympus, con form tipizzati guidati (validati localmente prima del run), output in streaming e cancellazione del processo. |
@@ -165,11 +168,22 @@ olympus athena plan from-profile light \
   --output plan.json
 ```
 
-Athena usa gli stessi exit code canonici di ogni altro modulo — `0` pulito,
-`1` finding, `2` input non valido, `3` negazione di scope, `5` parziale,
-`6` errore d'esecuzione, `7` annullato, `8` engine obbligatorio mancante (non è
-partito nulla) — quindi si integra bene in CI e negli
-script. Un'esecuzione parziale non viene mai riportata come pulita; vedi
+Athena usa gli stessi codici di uscita canonici di ogni altro modulo, quindi si
+integra bene in CI e negli script:
+
+| Codice | Significato |
+| --- | --- |
+| `0` | Pulito: copertura completa, nulla da segnalare. |
+| `1` | Sono presenti finding su cui intervenire. |
+| `2` | Errore d'uso o di input (opzione errata, file illeggibile o non valido, scope malformato). |
+| `3` | Bloccato: il bersaglio è fuori dallo scope autorizzato e il tentativo è stato registrato. |
+| `4` | Rifiutato: mancava un'autorizzazione o un consenso obbligatorio. |
+| `5` | Parziale: la copertura è incompleta, quindi gli eventuali finding **non** sono esaustivi. |
+| `6` | Fallito: nulla è stato completato, quindi il risultato non contiene informazioni. |
+| `7` | Annullato su richiesta prima della fine. |
+| `8` | Motore mancante: un motore esterno obbligatorio è assente e nulla è partito. |
+
+Un'esecuzione parziale non viene mai riportata come pulita; vedi
 [stato e copertura delle esecuzioni](docs/run-status.md).
 
 ## ⚙️ Configurazione
@@ -219,11 +233,11 @@ floor di branch coverage first-party sono i gate di qualità bloccanti, concaten
 da `make check`. La prontezza funzionale richiede inoltre prove di esecuzione
 reali: gate verdi, da soli, non vengono definiti parità.
 
-> **Stato della continuous integration (31 ottobre 2026).** `.github/workflows/ci.yml`
-> e `codeql.yml` sono presenti e configurati per push/PR. La presenza dei file
-> non dimostra un run verde né branch protection con check obbligatori: verifica
-> il run dello SHA esatto e le regole del repository prima di considerarli
-> enforcement attivo. Esegui anche `make check` in locale; `make audit` e
+> **Continuous integration.** `.github/workflows/ci.yml` e `codeql.yml` partono a ogni
+> push su `main`. Nell'attuale fase di sviluppo `main` non ha protezioni di branch,
+> quindi i controlli segnalano ma non bloccano: leggi il
+> [run del commit esatto](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/workflows/ci.yml?query=branch%3Amain)
+> prima di farvi affidamento. Esegui anche `make check` in locale; `make audit` e
 > `make secrets-scan` sono gate supply-chain separati.
 
 ```bash
@@ -267,10 +281,37 @@ runtime da `vendor/`. Il sorgente VAP è stato rimosso fisicamente dopo aver
 registrato una decisione verificata per ogni route e confine dati (`SEC-A`);
 lo storico terminale revisionato mantiene un percorso di import non eseguibile. I processi API/Web che condividono lo stesso
 database applicano ora un unico limite di concorrenza recuperabile dopo crash;
-anche i worker applicano un limite atomico ai job in esecuzione. Rimozione
-fisica del sorgente e milestone Web avanzate restano punti distinti.
+anche i worker applicano un limite atomico ai job in esecuzione. Le milestone Web
+avanzate restano in roadmap.
 Configurazione e rollback sono nella
 [guida al runtime nativo](docs/themis-runtime.md), bilingue IT/EN.
+
+**Quanta parte del catalogo viene davvero eseguita.** Il registro dei 24 scanner è un
+catalogo, non una dichiarazione di implementazione. Oggi:
+
+| Maturità | Numero | Significato |
+| --- | --- | --- |
+| `catalog-only` | 8 | Solo voce di registro; non esegue nulla. |
+| `adapter-ready` | 1 | Adapter registrato, parser non ancora provato (`wpscan`). |
+| `offline-tested` | 3 | Parser provato su output registrato (`testssl`, `whatweb`, `wapiti`). |
+| `live-tested` | 12 | Eseguito dall'inizio alla fine con il motore reale (`nmap`, `nikto`, `sqlmap`, `wafw00f`, `httpx`, `nuclei`, `katana`, `dalfox`, `dirsearch`, `commix`, `arjun`, `xsstrike`). |
+| **`production-ready`** | **0** | Eseguito dal vivo **e** con l'intera Definition of Done soddisfatta. |
+
+Nessun adapter è ancora `production-ready`. `olympus themis capabilities` riporta lo
+stato di ogni motore; vedi [maturità degli scanner](docs/scanner-maturity.md).
+
+> [!IMPORTANT]
+> Gli scope di Themis usano un contratto proprio, quindi lo `scope.json` di Argus
+> dell'avvio rapido qui viene rifiutato. Creane uno con gli host che sei autorizzato
+> a scansionare:
+>
+> ```bash
+> cat > themis-scope.json <<'JSON'
+> { "schema_name": "olympus.themis-scope", "schema_version": "1.0.0",
+>   "allowed_hosts": ["example.com"], "allowed_cidrs": [] }
+> JSON
+> olympus themis run nmap --target example.com --scope themis-scope.json --simulate
+> ```
 
 I motori di scansione specialistici sono **integrati e governati, non copiati**.
 Olympus ne rileva versioni e configurazione, li esegue entro lo scope autorizzato,
@@ -283,7 +324,7 @@ olympus argus doctor                       # readiness dipendenze/configurazione
 
 olympus themis capabilities                 # stati configured/available/ready
 olympus themis jobs init                    # archivio job locale persistente
-olympus themis jobs submit nmap --target example.com --scope scope.json \
+olympus themis jobs submit nmap --target example.com --scope themis-scope.json \
   --signed-manifest signed-manifest.json --manifest-public-key approver-public.pem \
   --engagement-storage .olympus/engagements --i-am-authorized
 olympus themis jobs work                    # elabora un job in coda

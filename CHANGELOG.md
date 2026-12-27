@@ -6,11 +6,25 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html): once a first
 tagged release exists, breaking changes bump MAJOR, backward-compatible features
 bump MINOR, and fixes bump PATCH.
 
-Signed release tags and database migrations are still open (see `ROADMAP.md`:
-`SEC-4.5`, `CICD-3`, `DEV-D`, `DEV-F`); until a release is tagged, everything
-below lives under **Unreleased**.
+Version 0.2.0 is the latest tagged release; changes since then are listed under
+**Unreleased**.
 
 ## [Unreleased]
+
+### Fixed — repository analysis of 2026-12-27
+
+- **Themis Web (SEC-6):** signing out now revokes the session on the server. A copied
+  cookie previously kept working until its eight-hour expiry.
+- **Themis Web (WEB-10):** an identity without `jobs:read` lands on `/tools` after
+  sign-in instead of an error page whose only link led back to it. The assessment
+  preview and Smart Scan planning forms now honour the per-identity rate limit.
+- **Exit codes (CLI-1) — behaviour change:** Argus `scan`, `fronting`, `myip`, `web`,
+  `dns` and `whois`, and the Themis API client, exit `6` (failed) when the network or
+  a provider is unreachable. They returned `4`, which is documented as "authorization
+  missing". Scripts that branch on `4` for network failures must use `6`.
+- **CI (CI-1):** the documentation link checker accepts explicit `<a id="…">` anchors.
+- **Docs (DOCS-6):** both READMEs list every module, the full exit-code table, scanner
+  maturity and the Themis scope format.
 
 ### Added — TOOLS-4.5: evidenze firmate condivise e verificabili su tutti i percorsi live
 

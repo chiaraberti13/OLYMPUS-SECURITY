@@ -1347,3 +1347,130 @@ esplicito:
 - **REDK-7 Proteus tracking di ingaggio** (§26 Grabify/IPLogger/canary): link/beacon di telemetria dentro un ingaggio di social-engineering autorizzato; la telemetria è coperta dalle regole d'ingaggio del cliente consenziente, come la simulazione Proteus. Redazione/retention (`DATA-3`), correlazione in Proteus/Minerva; nessun link senza ingaggio firmato. Complementare al honeytoken difensivo `DEF-1`.
 - **OSINT-6 Argus OSINT su persone** (§7/§49 Pipl/Spokeo/ThatsThem/PimEyes): aggregazione su soggetto nominato con **base di liceità documentata obbligatoria** nel manifest (consenso o autorità investigativa), altrimenti fail-closed; connettore reverse-image/face-match opzionale con gate aggiuntivo GDPR art. 9, minimizzazione e retention. Priorità P4, confidenza bassa: alto onere legale, non tecnico.
 - **OSINT-7 Argus dispositivi/telecamere esposti** (§23): scoperta passiva dei soli asset esposti dell'org **in scope** (query Shodan/Censys/dork), mai accesso ai flussi né a dispositivi di terzi; vincolata allo scope via porta iniettabile, rifiuto fuori scope testato.
+
+<a id="archivio-roadmap-2026-12-27"></a>
+
+## Archivio della roadmap operativa fino al 27 dicembre 2026
+
+Sezioni sostituite dalla riformulazione del 27 dicembre 2026 e conservate senza modifiche di contenuto. Non pianificano nuovo lavoro.
+
+### Assessment del 28 novembre 2026
+
+Base analizzata: `d71f855`. Il progetto è maturo nei contratti e nella struttura
+dei moduli, con validazione operativa ancora parziale. Il [catalogo delle
+competenze](COMPETENZE.md) guida le valutazioni di prodotto, ingegneria, design,
+localizzazione, qualità e sicurezza.
+
+| Ambito | Evidenza e decisione |
+|---|---|
+| Architettura e tecnologie | CLI Python, Web/API Themis e persistenza SQLite condividono contratti documentati. Mantenere il monolite modulare e valutare separazione e storage alternativi con misure di carico. |
+| Funzionalità e sicurezza | Apollo, Minerva e Vulcan forniscono i punti di ingresso per rilevazione, custodia e reportistica. Dare priorità a consultazione, integrità delle evidenze e tutela dei dati. |
+| Prestazioni e scalabilità | I [benchmark esistenti](performance.md) coprono ingest, deduplicazione, rendering e code. Una misura sintetica in memoria della singola allocazione di un ID ha rilevato 0,25 ms con mille record e 26,35 ms con centomila, senza I/O su disco o contesa. Estendere il profilo con storico di remediation e serie di snapshot di volumi crescenti. |
+| Visual design e accessibilità | La Web nativa ha navigazione da tastiera e test browser. Applicare alla documentazione statica landmark principale, salto della navigazione e contrasto del footer in modalità scura. |
+| Bilinguismo e documentazione | README IT/EN disponibili, Web operativa prevalentemente inglese. Correggere i link della roadmap e dare priorità alla localizzazione dei flussi di consultazione. |
+| Qualità e release | Makefile e workflow versionati. La verifica sul commit candidato, i test browser e il rilascio stabile richiedono evidenze dedicate. |
+
+| ID | Stato e priorità | Impatto, stima e dipendenze | Criterio di chiusura |
+|---|---|---|---|
+| DOCS-4 | FEATURE_DONE · P1 | Navigazione documentale e accessibilità di base, meno di un giorno, collegata a DOCS-3 | Percorso canonico unico, link interni validi, HTML aggiornato e verifica di landmark, skip link e lingua della roadmap. Prima tranche verificata su main (`1322660`), con 108 file Markdown e 86 pagine HTML. Seconda verifica mirata sulle ancore HTML della roadmap. |
+| WEB-9 | PARTIAL · P2 | Orientamento e bilinguismo nei percorsi dashboard e risultati, 2–4 giorni, con QA-2 e DOCS-3 | Catalogo IT/EN con parità e fallback, pagina corrente identificata semanticamente, stati vuoto/errore tradotti, test browser esistenti estesi per tastiera e reflow. **Consegnato (28 nov 2026):** navigazione primaria con sorgente unica in `web.py` (`_NAV_ITEMS`/`_active_nav`) e `aria-current="page"` risolto per prefisso più lungo su ogni pagina, con indicatore visivo non basato sul solo colore (WCAG 2.2); tre test unitari offline (`tests/unit/test_themis_web.py`) verificano logica, parità dei link e assenza di marcatore nella pagina di login. **Residuo:** catalogo i18n IT/EN con parità/fallback, traduzione degli stati vuoto/errore, estensione dei test browser per tastiera e reflow. |
+| PERF-1 | TODO · P2 | Ridurre il costo di lettura e scrittura dello storico difensivo, 2–4 giorni, con DB e QA-4 | Misurare append concorrente delle transizioni e serie Vulcan su volumi crescenti. Verificare compatibilità con database precedenti e parità di output prima di adottare contatore transazionale o lettura incrementale. |
+
+Le tre voci di assessment sono tracciate sopra, fuori dal conteggio storico dei
+cicli. `FUT-1` resta nello storico tecnico come voce assorbita dal ciclo H.
+La validazione finale comprende installazione pulita, test applicabili, revisione
+IT/EN, accessibilità browser, audit delle dipendenze, deploy e rollback.
+
+### Fondamenta già disponibili
+
+Consultare lo [stato verificato dei componenti](#2-stato-verificato-dei-componenti) e le relative istantanee: non sono task aggiuntivi.
+
+### Ordine di implementazione
+
+Le tappe originali T1–T13 e i criteri di chiusura restano vincolanti nei limiti delle dipendenze documentate. Consultare [priorità e dipendenze](#priorità-di-implementazione-e-dipendenze).
+
+| Ordine | Tappa | Riferimento tecnico |
+|---|---|---|
+| T1 (P0) | Gate del repository: `SEC-4.1–4.4` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T2 (P0) | Stati e output: `TOOLS-4.4` (prima nmap, nuclei, httpx) | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T3 (P0) | Preflight: `TOOLS-4.1` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T4 (P0) | Evidenze condivise: `TOOLS-4.5` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T5 (P1) | Doctor rigoroso e immagine: `TOOLS-4.2` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T6 (P1) | Risorse: `TOOLS-4.3` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T7 (P1) | Supply chain: `TOOLS-4.6`, `TOOLS-5`, `CICD-1/2/3` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T8 (P2) | Contratti di conoscenza: `EXPL-1`, `CORR-1` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T9 (P2) | Motori e verifica continua: `CORR-2`, `EXPL-2`, `VAL-1/2/3`, `PURPLE-1/2` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T10 (P3) | Esperienza d'uso: `WEB-5/6/7/8` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T11 (P4) | Rivalutazione `FUT-2/3` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T12 (P2) | Fondamenta AI (21.9): `AI-0` (ADR+licenze), `AI-2` (router), `AI-3` (fact graph), `AI-7` (eval) | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+| T13 (P2/P3) | Orchestrazione e agenti (21.9): `AI-1`, `AI-4`, `AI-5`, `AI-6` | [Prerequisiti e accettazione](#218-sequenza-proposta-di-implementazione) |
+
+> T1/T2 indipendenti; T7 dopo T1/T5. Per T3/T4 rispettare i prerequisiti di `API-3`; T5/T6 vanno coordinati secondo i criteri tecnici. Le dipendenze prevalgono sulla numerazione dei cicli.
+
+---
+
+### Piano di chiusura per dipendenze
+
+Analisi del 26 novembre 2026. Il riepilogo conta **80 task padre**, di cui **29 completati, 39 in corso e 12 da iniziare**. Le 51 voci aperte hanno dimensioni diverse. Per stimare il calendario servono il lavoro residuo per criterio, la disponibilità del laboratorio e i tempi osservati sui primi collaudi.
+
+#### Prima consegna: T3, con T4 in parallelo
+
+| Tappa | Evidenza già disponibile | Lavoro residuo e criterio di chiusura |
+|---|---|---|
+| T3 · Preflight | Il worker registra sei motivi di rifiuto. Il [collaudo nel container](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/runs/45702883200) conferma codice 8 e stato `missing` senza nmap. | Per i sei rifiuti il test rilegge il job tramite l’identificativo del record di audit e verifica stato `failed`, risultato assente e codice 8. Il preflight diagnostico distingue l’opzionale assente accettato (5). Il job degradato è ora dimostrato: motivazione di audit `degraded` (codice 5) e risultato parziale persistente. |
+| T4 · Evidenze | Produttore e verificatore condivisi, firma Ed25519 e tentativi immutabili sono integrati con la [PR #279](https://github.com/chiaraberti13/OLYMPUS-SECURITY/pull/279). | Durante la CI di T3, seguire un job da API o Web fino al report Vulcan. Conservare il collegamento verificabile fra job, audit, manifesto firmato e report. Documentare e provare rotazione e revoca delle chiavi, compresa la verifica delle evidenze storiche. |
+
+Per ogni cella della matrice T3 registrare il test o il run esistente, il risultato atteso e quello osservato. Per esempio, il test del worker copre il rifiuto del job accodato dalla Web; serve una verifica distinta per ciò che la pagina mostra all’operatore. Ripetere una prova quando cambia il comportamento sotto esame.
+
+#### Consegne successive
+
+Verifica T3 del 26 novembre 2026: con `--allow-missing-engines` solo una dipendenza opzionale implicita assente può produrre exit 5. Engine errato, inutilizzabile, pin di versione o commit diverso e dati non conformi restano bloccanti (exit 8). La CLI in formato tabella riporta il motivo canonico per engine; la TUI distingue il blocco dalla copertura parziale.
+
+**Verifica offline del 26 novembre 2026.** CLI, API, Web e Athena sono provate sui sei motivi di blocco già coperti dal worker. Per ciascun motivo, i test di CLI, worker e Athena falliscono anche se il codice intercetta un tentativo di risoluzione con `getaddrinfo`, connessione con `connect` o `connect_ex`, o invio con `sendto` su socket IPv4/IPv6. Tutte le 18 combinazioni hanno restituito il rifiuto previsto senza attivare questi controlli. La prova T4 segue un job simulato dal registro persistente alla verifica API, al digest di audit e alla provenienza nel report Vulcan. La rotazione usa due coppie Ed25519 temporanee e verifica il rifiuto della firma con la chiave diversa. La prova operativa e la gestione delle chiavi di deployment restano distinte dai risultati offline.
+
+**Verifica TUI di T3.** Per ciascuno dei sei motivi di blocco, `test_preflight_screen_displays_each_blocking_reason` avvia il comando dal modulo TUI e verifica il motivo accanto al nome del motore nel log e il codice 8 nella barra di stato. Il test usa la CLI reale in memoria e simula il confine del sottoprocesso. I due test della conferma degradata verificano che Esc annulli e che Invio trasmetta il flag esplicito. Tutti gli otto casi sono passati.
+
+**Verifica job degradato di T3 (26 novembre 2026).** Il worker ora distingue il rifiuto dal degrado: un verdetto con engine opzionale tollerato assente (`exit 5`, `blocking` vuoto) non fa fallire il job ma lascia proseguire la scansione e ne declassa l'esito. `test_live_job_degraded_optional_engine_proceeds_partial_and_audits_motivation` inietta un verdetto degradato, esegue l'adapter reale e verifica: record di audit `themis.engine-preflight` con `outcome="degraded"`, `exit_code=5`, `blocking_engines` vuoto e l'engine opzionale in `degraded_engines`; job riletto dall'identificativo del record in stato `partial`, con risultato persistito `partial=true`, `schema_version` 1.3.0 e `partial_reason` che nomina l'engine mancante. È il contraltare dei sei rifiuti: motivazione di audit e risultato parziale persistente, mai un successo pulito.
+
+**Rotazione e revoca operativa.** Sospendere i nuovi job e attendere la fine dei tentativi in corso. Conservare in sola lettura le evidenze precedenti e la chiave pubblica con il suo periodo di validità. Generare la nuova coppia nel gestore di segreti e sostituire il signer dei worker e le chiavi pubbliche fidate di API e Web. Riavviare i processi, verificare un nuovo tentativo e il rifiuto con la chiave precedente prima di riaprire la coda. In caso di compromissione, ritirare subito il vecchio signer, registrare il momento della revoca e mettere in quarantena le evidenze di data incerta. Per le verifiche storiche usare la chiave pubblica archiviata e una data attestata indipendentemente: la sola firma non dimostra quando fu prodotta.
+
+| Quando partire | Lavoro raggruppabile | Evidenza da riutilizzare |
+|---|---|---|
+| Dopo T3 | T5 prepara l’immagine verificata. Dopo T5, T6 e T7 possono procedere in parallelo, rispettando T1 per T7. | Fissare il digest dell’immagine. Collegare a quel digest la diagnostica rigorosa, le misure di risorse e i controlli di provenienza. Ogni criterio conserva il proprio esito. |
+| Chiuse le P0 precedenti e disponibili T2/T4 | T8 consolida i contratti. Da T8 possono partire T9 con il laboratorio QA-3 e T12 per le fondamenta AI. | Riutilizzare catalogo e casi versionati per verificare correlazioni, spiegazioni e distinzione fra ipotesi e fatti. |
+| Disponibili API-3, ARCH-4 e T3–T6 | T10 raggruppa i percorsi Web con le verifiche browser e accessibilità di QA-2. WEB-8 richiede anche T9. | Un percorso end-to-end può documentare più criteri se conserva separatamente esito funzionale, audit e riscontro di accessibilità. |
+| Disponibili T9, T12 e prerequisiti di laboratorio | T13 integra i componenti. Dopo il consolidamento di T8–T9, T11 rivaluta separatamente le tre evoluzioni differite. | Per T11 registrare, per ciascuna voce, requisito osservato e decisione di avvio o rinvio. |
+
+Per pianificare le voci in corso, partire da quelle che sbloccano la prossima consegna. Accanto a ciascun criterio aperto registrare cosa manca (codice, prova, documentazione o accesso esterno), il riferimento alla prova riutilizzabile e la dipendenza che determina la data. Stimare separatamente giornate di lavoro e attesa esterna. Aggiornare checkbox e riepilogo quando la Definition of Done della voce è soddisfatta su `main`.
+
+La [triage di chiusura per criterio](piano-chiusura-triage.md) classifica le voci aperte in tre bucket — codice e test già sufficienti (chiusura a costo basso), sviluppo offline, o bloccate su laboratorio/infra esterna — e fissa la convenzione per le voci lab: implementare la fetta offline fino a «verificato in CI», lasciare la voce `[~]` con il blocker annotato e non riaprirla come codice da scrivere.
+
+### Avanzamento per ciclo
+
+Conteggio dei task padre dalle checkbox correnti, aggiornato il 29 novembre 2026.
+
+| Ciclo | Completati | In corso | Da fare | Totale |
+|---|---:|---:|---:|---:|
+| Ciclo A — Integrità, sicurezza e governance degli engine | 11 | 4 | 2 | 17 |
+| Ciclo B — Architettura, Execution Engine e persistenza | 9 | 6 | 0 | 15 |
+| Ciclo C — Capacità Red, Blue e Purple Team | 2 | 6 | 0 | 8 |
+| Ciclo D — Correlazione, spiegabilità e validazione continua | 3 | 4 | 0 | 7 |
+| Ciclo E — Web UI ed esperienza operativa | 4 | 4 | 0 | 8 |
+| Ciclo F — Deployment, demo e documentazione | 7 | 1 | 2 | 10 |
+| Ciclo G — Quality Assurance e validazione in laboratorio | 2 | 2 | 0 | 4 |
+| Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
+| Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
+| Ciclo J — Integrazione dell'arsenale OSINT e Red Team | 0 | 0 | 20 | 20 |
+| **Totale** | 39 | 29 | 31 | 99 |
+
+---
+
+### Identità di ecosistema — anteprima statica (2026-12-12)
+
+Ciclo F (deployment, demo e documentazione) PARZIALE: la palette dell'anteprima statica (`scripts/build_preview.py`, `_STYLE`) è stata allineata ai token dello Studio Design System canonico, condiviso con gli altri repository dell'ecosistema, così che l'anteprima di Olympus legga come parte della stessa suite senza somigliare a un artefatto generico. Modifiche di sola presentazione, nessun cambio di contenuto, logica o dati:
+
+- Rail dell'header `#285784` → ciano accent `#22d3ee`; link in chiaro `#1d4ed8` → primario `#0e7490`.
+- Tema scuro: canvas `#0b0f19` → `#020617`; testo `#e5e7eb` → `#f1f5f9`; superfici/bordi tabella `#1f2937`/`#374151` → `#1e293b`; link `#93c5fd` → `#22d3ee`.
+- I riempimenti dei grafici di severità (`.sev-*`) restano invariati per leggibilità del dato.
+
+Pagine rigenerate con `PYTHONPATH=src python3 scripts/build_preview.py` (14 pagine) e `python3 scripts/build_docs_site.py` (87 pagine). Quest'ultimo era in deriva su `main`: la pagina `public/docs/DESIGN_SYSTEM.html` mancava e `COMPETENZE.html`/`index.html` erano obsolete (difetto preesistente, non introdotto da questa modifica). Verifiche: `tests/unit/test_themis_preview_cli.py` 8/8, `tests/unit/test_docs_site.py` 9/9 (sito ora in sincrono), screenshot Chromium chiaro/scuro di `public/index.html` confermano la palette ecosistema. Nessun gestore inline aggiunto; CSP invariata. Residuo: osservazione su deploy reale.

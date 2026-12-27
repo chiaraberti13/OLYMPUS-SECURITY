@@ -99,6 +99,9 @@ The keyboard interface calls the Python CLI. Its modules handle assessment recor
 | **Minerva** | `olympus minerva` | Incident triage and chain-of-custody records. |
 | **Vulcan** | `olympus vulcan` | Aggregation, deduplication, ranking, scan diff (new/resolved/persistent), severity trend and report rendering. |
 | **Metis** | `olympus metis` | Deterministic capability routing, engagement plans, CTI cases, IOC correlation and operational reports. |
+| **Nemesis** | `olympus nemesis` | Offline audit of weak, default and reused credentials; secrets stay masked and no network is used. |
+| **Engagements** | `olympus engagement` | Engagement register, signed authorization manifests and revocation. |
+| **Engines** | `olympus engines` | External engine pins, presence, preflight and signed-evidence verification. |
 | **core** | `olympus core` | Shared data-contract utilities (`export-schemas`, versioned migration manifest). |
 | **Themis** | `olympus themis` | Scope-gated scanner orchestration, capability readiness and maturity, durable SQLite jobs, cancellation, audit and explicit execution states. Native for 16 of 24 catalogued engines; API, Web, migrations and workers require no vendor tree. |
 | **Unified TUI** | `olympus ui` | Keyboard-first interface over every real Olympus command, with guided typed forms (locally validated before run), streamed output and process cancellation. |
@@ -258,10 +261,11 @@ branch-coverage floor are the blocking quality gates, chained by `make check`.
 Functional readiness additionally requires real execution evidence; green gates
 alone are not called parity.
 
-> **Continuous integration status (31 October 2026).** `.github/workflows/ci.yml`
-> and `codeql.yml` are present and configured for pushes/PRs. A workflow file
-> does not prove a green run or required branch protection: check the run for
-> the exact commit and repository rules before treating the gates as enforced.
+> **Continuous integration.** `.github/workflows/ci.yml` and `codeql.yml` run on
+> every push to `main`. During the current development phase `main` has no branch
+> protection, so the checks report but do not block: read the
+> [run for the exact commit](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/workflows/ci.yml?query=branch%3Amain)
+> before relying on it.
 > Run `make check` locally as well; `make audit` and `make secrets-scan` are
 > separate supply-chain gates.
 
@@ -321,7 +325,7 @@ contract-tested retirement decision (`SEC-A`), and
 reviewed terminal history has a non-executable import path. API/Web processes
 sharing the same job database now enforce one crash-recoverable concurrency
 limit, and workers sharing the database enforce one atomic running-job cap.
-Physical source removal and advanced Web milestones remain roadmap work. See the bilingual
+Advanced Web milestones remain roadmap work. See the bilingual
 [native runtime guide](docs/themis-runtime.md) for configuration and rollback.
 
 **How much of the catalogue actually executes.** The 24-scanner registry is a
@@ -343,6 +347,18 @@ this per engine, and a gate can enforce it with
 declarations are cross-checked against the repository on every test run, so the
 table cannot quietly drift; see [`docs/scanner-maturity.md`](docs/scanner-maturity.md).
 
+> [!IMPORTANT]
+> Themis scopes use their own contract, so the Argus `scope.json` of the quick start
+> is rejected here. Create one with the hosts you are authorized to scan:
+>
+> ```bash
+> cat > themis-scope.json <<'JSON'
+> { "schema_name": "olympus.themis-scope", "schema_version": "1.0.0",
+>   "allowed_hosts": ["example.com"], "allowed_cidrs": [] }
+> JSON
+> olympus themis run nmap --target example.com --scope themis-scope.json --simulate
+> ```
+
 Specialist scanner engines are **integrated and governed, not copied**. Olympus
 detects their installed versions, validates configuration, executes them within
 an authorized scope, normalizes their output and records evidence. Their own
@@ -358,7 +374,7 @@ olympus themis doctor --scanner all         # the same, for every catalogued eng
 olympus themis matrix                       # classification matrix, generated from the registry
 olympus themis matrix --check               # drift gate: fail if docs/scanner-matrix.md drifted
 olympus themis jobs init                    # durable local job store
-olympus themis jobs submit nmap --target example.com --scope scope.json \
+olympus themis jobs submit nmap --target example.com --scope themis-scope.json \
   --signed-manifest signed-manifest.json --manifest-public-key approver-public.pem \
   --engagement-storage .olympus/engagements --i-am-authorized
 olympus themis jobs work                    # process one queued job

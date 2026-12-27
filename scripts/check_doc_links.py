@@ -7,7 +7,7 @@ checks each inline link ``[text](target)``:
   links are not followed;
 * a relative file link must resolve to an existing file or directory;
 * a ``#anchor`` (same file or ``path#anchor``) must match a heading in the target,
-  using GitHub-style slug rules.
+  using GitHub-style slug rules, or an explicit ``<a id="...">`` anchor.
 
 Autolinks and reference-style definitions are out of scope; the repository uses
 inline links. Run from the repository root:
@@ -28,6 +28,7 @@ _EXTERNAL = ("http://", "https://", "mailto:", "tel:", "//")
 # whitespace (a title) or the closing paren. Images ![...](...) are included too.
 _LINK = re.compile(r"\[(?:[^\]]*)\]\(\s*([^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+_EXPLICIT_ANCHOR = re.compile(r"""<a\s+(?:id|name)=["']([^"']+)["']""")
 
 
 def iter_markdown(root: Path) -> list[Path]:
@@ -63,6 +64,7 @@ def heading_slugs(path: Path) -> set[str]:
             continue
         if in_fence:
             continue
+        result.update(_slug(anchor) for anchor in _EXPLICIT_ANCHOR.findall(line))
         match = _HEADING.match(line)
         if not match:
             continue

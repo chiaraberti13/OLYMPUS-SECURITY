@@ -2,42 +2,135 @@
 
 # 🏛️ OLYMPUS-SECURITY — Roadmap
 
-> Checklist canonica operativa per la piattaforma Red/Blue/Purple Team. Requisiti, criteri di accettazione, evidenze, decisioni e storico completi sono conservati nel [riferimento tecnico](ROADMAP-REFERENCE.md). Non costituisce una seconda roadmap operativa.
+> Unica roadmap operativa del progetto, riformulata il **27 dicembre 2026** dopo l'analisi completa del repository. Requisiti estesi, decisioni e storico sono nel [riferimento tecnico](ROADMAP-REFERENCE.md); i ruoli che hanno guidato l'analisi sono nel [catalogo delle competenze](COMPETENZE.md) e sono prospettive di lavoro, non revisioni di persone reali.
 
-## Assessment del 28 novembre 2026
+## Sintesi
 
-Base analizzata: `d71f855`. Il progetto è maturo nei contratti e nella struttura
-dei moduli, con validazione operativa ancora parziale. Il [catalogo delle
-competenze](COMPETENZE.md) guida le valutazioni di prodotto, ingegneria, design,
-localizzazione, qualità e sicurezza.
+- **Il motore è solido.** 263 file sorgente superano mypy strict, i test superati sono oltre 3.800, la copertura dei rami è dell'82,7% e i 47 contratti pubblicati sono allineati.
+- **Il prodotto è più indietro del motore.** Navigazione, lingua, identità visiva e primo utilizzo non sono all'altezza del codice che espongono.
+- **Alcune dichiarazioni erano più ottimistiche dei fatti.** La CI di `main` era rossa dal 29 novembre, le protezioni di `main` segnate come chiuse non sono attive e il sito documentale non è bilingue.
+- **Decisione di prodotto:** prima si completa e si rende usabile ciò che esiste. Le nuove capacità del Ciclo J e lo strato AI ripartono dopo la prima release stabile.
+- **Stato complessivo:** funzionalmente parziale, **non** production-ready. Nessuno dei 24 motori catalogati è `production-ready`.
 
-| Ambito | Evidenza e decisione |
-|---|---|
-| Architettura e tecnologie | CLI Python, Web/API Themis e persistenza SQLite condividono contratti documentati. Mantenere il monolite modulare e valutare separazione e storage alternativi con misure di carico. |
-| Funzionalità e sicurezza | Apollo, Minerva e Vulcan forniscono i punti di ingresso per rilevazione, custodia e reportistica. Dare priorità a consultazione, integrità delle evidenze e tutela dei dati. |
-| Prestazioni e scalabilità | I [benchmark esistenti](performance.md) coprono ingest, deduplicazione, rendering e code. Una misura sintetica in memoria della singola allocazione di un ID ha rilevato 0,25 ms con mille record e 26,35 ms con centomila, senza I/O su disco o contesa. Estendere il profilo con storico di remediation e serie di snapshot di volumi crescenti. |
-| Visual design e accessibilità | La Web nativa ha navigazione da tastiera e test browser. Applicare alla documentazione statica landmark principale, salto della navigazione e contrasto del footer in modalità scura. |
-| Bilinguismo e documentazione | README IT/EN disponibili, Web operativa prevalentemente inglese. Correggere i link della roadmap e dare priorità alla localizzazione dei flussi di consultazione. |
-| Qualità e release | Makefile e workflow versionati. La verifica sul commit candidato, i test browser e il rilascio stabile richiedono evidenze dedicate. |
+## Analisi del 27 dicembre 2026
 
-| ID | Stato e priorità | Impatto, stima e dipendenze | Criterio di chiusura |
+Base analizzata: `b408c85`. Metodo: lettura del codice, suite locale su Python 3.13, comandi dei README eseguiti in una cartella pulita, Web UI e anteprima statica aperte in Chromium a 1280 e 375 px, prove dinamiche su sessioni e permessi, cronologia dei workflow GitHub.
+
+### Valutazione per area
+
+| Area (ruoli applicati) | Giudizio | Punti di forza verificati | Cosa manca o va migliorato |
 |---|---|---|---|
-| DOCS-4 | FEATURE_DONE · P1 | Navigazione documentale e accessibilità di base, meno di un giorno, collegata a DOCS-3 | Percorso canonico unico, link interni validi, HTML aggiornato e verifica di landmark, skip link e lingua della roadmap. Prima tranche verificata su main (`1322660`), con 108 file Markdown e 86 pagine HTML. Seconda verifica mirata sulle ancore HTML della roadmap. |
-| WEB-9 | PARTIAL · P2 | Orientamento e bilinguismo nei percorsi dashboard e risultati, 2–4 giorni, con QA-2 e DOCS-3 | Catalogo IT/EN con parità e fallback, pagina corrente identificata semanticamente, stati vuoto/errore tradotti, test browser esistenti estesi per tastiera e reflow. **Consegnato (28 nov 2026):** navigazione primaria con sorgente unica in `web.py` (`_NAV_ITEMS`/`_active_nav`) e `aria-current="page"` risolto per prefisso più lungo su ogni pagina, con indicatore visivo non basato sul solo colore (WCAG 2.2); tre test unitari offline (`tests/unit/test_themis_web.py`) verificano logica, parità dei link e assenza di marcatore nella pagina di login. **Residuo:** catalogo i18n IT/EN con parità/fallback, traduzione degli stati vuoto/errore, estensione dei test browser per tastiera e reflow. |
-| PERF-1 | TODO · P2 | Ridurre il costo di lettura e scrittura dello storico difensivo, 2–4 giorni, con DB e QA-4 | Misurare append concorrente delle transizioni e serie Vulcan su volumi crescenti. Verificare compatibilità con database precedenti e parità di output prima di adottare contatore transazionale o lettura incrementale. |
+| Progettazione (Software Architect, Technical Lead) | Buono | Contratti versionati, porte e adattatori, ADR, macchine a stati esplicite | `create_web_app` è una sola funzione di circa 2.700 righe; `integrations/cli.py` supera 3.000 righe |
+| Sviluppo (Backend, Quality Engineer) | Buono | mypy strict pulito, nessun `shell=True`, nessun finding Bandit di gravità alta | Codici di uscita diversi da quelli documentati; formati di scope diversi per ogni modulo |
+| Sicurezza (AppSec, Red/Blue Team, Supply Chain) | Buono con lacune | Scope e manifest firmati, CSP senza inline, CSRF, sandbox, redazione | Sessione valida dopo il logout, login bloccabile da terzi, audit delle dipendenze limitato al nucleo |
+| Contenuti e accuratezza (SME, Content QA) | Discreto | Maturità dei motori derivata dal codice e non dichiarata a mano | Voci già implementate segnate come da iniziare, note di stato ferme a ottobre |
+| Completezza (Product Manager, QA Lead) | Parziale | 12 motori su 24 provati dal vivo, tutti i moduli hanno CLI | 62 voci aperte su 99, di cui 20 sono funzioni nuove del Ciclo J; prove in laboratorio ed Execution Engine da completare |
+| README e documentazione (Technical Writer, Editor) | Discreto | README in due lingue, comandi locali funzionanti | README lunghi oltre 480 righe, versione italiana incompleta, 36 guide solo in inglese e 10 solo in italiano |
+| UI (Visual, UI, Design System) | Insufficiente | Focus visibile, tabelle scorrevoli, stati vuoti espliciti | Tre identità diverse (Web, documentazione, anteprima) e palette Web lontana dal design system |
+| UX (UX, Accessibility, UX Writer) | Insufficiente | Skip link, pagina corrente marcata, anteprima prima dell'esecuzione | 22 voci di menu allo stesso livello, che su telefono occupano il 43% dello schermo |
+| Lingue (Localization, Linguistic QA) | Insufficiente | Coppia di README | Web UI, TUI e CLI solo in inglese; demo pubblica solo in italiano |
+| Consegna (DevSecOps, Release) | Discreto | Immagini fissate per digest, release firmata, CodeQL verde | CI rossa per quattro settimane senza reazione; `main` senza regole attive |
 
-Le tre voci di assessment sono tracciate sopra, fuori dal conteggio storico dei
-cicli. `FUT-1` resta nello storico tecnico come voce assorbita dal ciclo H.
-La validazione finale comprende installazione pulita, test applicabili, revisione
-IT/EN, accessibilità browser, audit delle dipendenze, deploy e rollback.
+### Riscontri principali
+
+Gravità: **A** alta, **M** media, **B** bassa. «Corretto» indica una correzione inclusa in questa tranche.
+
+| # | Gravità | Riscontro ed evidenza | Voce |
+|---|:---:|---|---|
+| 1 | A | CI di `main` rossa a ogni push completato dopo `f96a3e6` (28 novembre): ancora non riconosciuta, sito documentale non rigenerato, due righe oltre il limite, un file non formattato | `CI-1` · corretto |
+| 2 | A | Un cookie copiato restava valido dopo il logout: la richiesta a `/jobs` rispondeva 200 fino alla scadenza di otto ore | `SEC-6` · corretto |
+| 3 | A | Con la chiave predefinita (`capabilities:read`) il login portava a un errore 403 il cui unico pulsante riportava allo stesso errore | `WEB-10` · corretto |
+| 4 | A | 60 tentativi di login errati al minuto, da chiunque, bloccano l'accesso a tutti: il limite è unico per l'intero server | `SEC-7` |
+| 5 | A | L'audit delle dipendenze in CI copre solo il nucleo. FastAPI, Jinja2, PyJWT e ReportLab restano fuori; l'audit completo locale segnala Pillow 13.0.0 (CVE-2026-137940, senza versione corretta) | `SEC-8` |
+| 6 | A | Web UI senza catalogo di traduzione: 31 template in inglese. Demo pubblica solo in italiano, collegata anche dal README inglese | `I18N-1`, `DEMO-4` |
+| 7 | A | Menu piatto di 22 voci, mostrate anche a chi non ha i permessi per aprirle | `WEB-11` |
+| 8 | M | Un errore di rete in Argus usciva con codice 4 (autorizzazione mancante) invece di 6 (fallito) in sei comandi, più uno di Themis | `CLI-1` · corretto |
+| 9 | M | Lo `scope.json` del README era rifiutato da `themis run`, con un errore Python grezzo e codice 6 invece di 2 | `DOCS-6` · README corretto; `CLI-2` |
+| 10 | M | README italiano senza codice 4 e senza tabella di maturità, quindi senza lo «zero production-ready»; Nemesis, Engagements ed Engines assenti in entrambe le lingue | `DOCS-6` · corretto |
+| 11 | M | Regole di `main` assenti (API: nessun ruleset), mentre `SEC-4.1` risultava completata | `SEC-4.1` · riaperta |
+| 12 | M | Sito documentale dichiarato bilingue, ma ogni pagina ha una sola lingua; nove guide italiane sono pubblicate come inglesi, con pronuncia errata negli screen reader | `DOCS-3` · riaperta |
+| 13 | M | Azioni GitHub richiamate per tag o branch mobile, comprese quelle che firmano e pubblicano | `SEC-8` |
+| 14 | M | Pagine demo senza landmark principale, descrizione e anteprima social; tabella strumenti e roadmap escono dallo schermo a 375 px | `DEMO-4`, `DOCS-3` |
+| 15 | B | `color-scheme` dichiara un tema chiaro che la Web UI non possiede | `WEB-12` |
+| 16 | B | `DET-1` e l'export GraphML di `OSINT-4` erano già presenti nel codice ma segnati come da iniziare | Ciclo J · corretto |
+| 17 | B | Una connessione SQLite restava aperta a ogni avvio del limitatore di concorrenza | `QA-5` · corretto in parte |
+| 18 | B | Circa 1,4 secondi per mostrare `olympus --help` | `PERF-2` |
+
+**Limiti dell'analisi.** La demo pubblicata non è raggiungibile da questo ambiente: sono stati verificati i file che la compongono e l'esito del deploy riportato da GitHub, non il sito online. I lookup verso Internet non sono stati provati per lo stesso motivo. Non sono state eseguite prove con screen reader, scansioni in laboratorio o la suite di mutazione. L'analisi non equivale a un penetration test indipendente.
+
+## Ordine di lavoro
+
+Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](ROADMAP-REFERENCE.md#archivio-roadmap-2026-12-27). Un'ondata può iniziare mentre la precedente è bloccata da fattori esterni; il lavoro bloccato non ferma quello indipendente.
+
+| Ondata | Obiettivo per chi usa Olympus | Voci | Si chiude quando |
+|---|---|---|---|
+| **0 · Verità** | Ciò che il repository dichiara corrisponde ai fatti | `CI-1`, `SEC-6`, `CLI-1`, `WEB-10`, `DOCS-6` | CI verde sul commit pubblicato |
+| **1 · Sicurezza e primo utilizzo** | Accesso affidabile e primo comando riuscito | `SEC-7`, `SEC-8`, `CLI-2`, `SEC-9` | Nessun riscontro A o M di sicurezza aperto; percorso del README eseguito in CI |
+| **2 · Esperienza** | Una sola interfaccia, chiara, in italiano e inglese | `WEB-11`, `WEB-12`, `I18N-1`, `DEMO-4`, `DOCS-3`, poi `WEB-5`, `WEB-6`, `WEB-7`, `WEB-8`, `QA-2` | Percorso da login a report completato in due lingue, a 375 e 1280 px |
+| **3 · Nucleo** | Esecuzioni lunghe affidabili e codice mantenibile | `ARCH-5`, `API-3`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `TOOLS-4.3`, `TOOLS-4.6`, `TOOLS-5`, `EXPL-1`, `VAL-1`, `PERF-1`, `PERF-2`, `QA-5`, `DOCS-5` | Criteri delle voci soddisfatti in CI |
+| **4 · Prove reali** | Capacità dimostrate, non solo implementate | `QA-3`, `TOOLS-2`, `TOOLS-3`, `SEC-3`, `RED-1`, `RED-2`, `RED-3`, `BLUE-2`, `BLUE-3`, `PURPLE-1`, `VAL-2`, `VAL-3` | Evidenze firmate da laboratorio autorizzato |
+| **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
+| **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
+
+**Prima attività da riprendere:** `SEC-7`, poi `SEC-8` e `CLI-2`. Sono indipendenti fra loro e non richiedono accessi esterni.
+
+Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
+
+## Nuove attività
+
+Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque giorni.
+
+| ID | Stato · Priorità | Stima e dipendenze | Lavoro e criterio di chiusura | Test |
+|---|---|---|---|---|
+| **CI-1** | READY_TO_CLOSE · P0 | S | Riportare `main` in verde: ancore HTML esplicite riconosciute dal controllo dei link, sito rigenerato, lint e formato corretti. Chiusa con il run verde sul commit pubblicato. | `test_doc_links.py`, `test_docs_site.py`, Ruff |
+| **SEC-6** | FEATURE_DONE · P0 | S | Il logout revoca la sessione sul server e non tocca quelle degli altri utenti. Limite: registro per processo, come il segreto che firma i cookie. | `test_logout_revokes_the_session_server_side_and_leaves_others_signed_in` |
+| **CLI-1** | FEATURE_DONE · P1 | S | Rete o provider non raggiungibili escono con 6; il codice 4 resta riservato all'autorizzazione mancante. | Test CLI di `dns`, `whois`, `web`, `myip` |
+| **WEB-10** | FEATURE_DONE · P1 | S | Dopo il login ogni identità con `capabilities:read` arriva a una pagina utilizzabile. | `test_sign_in_with_the_default_scope_lands_on_a_usable_page` |
+| **DOCS-6** | FEATURE_DONE · P1 | S | README allineati fra loro e al codice: moduli mancanti, codici di uscita, maturità, scope di Themis, stato della CI. | Controllo dei link; comando `--simulate` del README eseguito |
+| **SEC-7** | TODO · P1 | S | Limitare i tentativi di login per origine e contare solo quelli falliti, con un tetto globale separato che non escluda chi ha una chiave valida. Dietro un proxy, usare l'indirizzo reale solo se il proxy è dichiarato fidato. | 60 errori da un'origine non bloccano l'altra; header falsificato ignorato |
+| **SEC-8** | TODO · P1 | M | Audit di tutti gli extra distribuiti (`api`, `report`, `observability`); valutazione di CVE-2026-137940 con deroga a scadenza o rimozione; azioni GitHub fissate per SHA; aggiornamenti automatici delle dipendenze. | La CI fallisce con un extra vulnerabile; test che rifiuta azioni non fissate |
+| **SEC-9** | TODO · P2 | S, con `SEC-7` | Header HSTS (solo su HTTPS) e Permissions-Policy; limite di frequenza anche sulle letture costose. L'annullamento dei job resta sempre possibile. | Test sugli header e sul limite |
+| **CLI-2** | TODO · P1 | M | Un comando `olympus scope init` e `scope validate` che crea e verifica lo scope per ogni modulo. Gli errori indicano campo e correzione in linguaggio semplice, con codice 2. I contratti esistenti restano leggibili. | Percorso del README eseguito in CI in una cartella pulita |
+| **WEB-11** | TODO · P1 | M | Menu raggruppato per compito (Panoramica, Valutazioni, Risultati, Analisi, Amministrazione), filtrato per permessi, richiudibile su telefono e usabile da tastiera. Al massimo sette voci di primo livello; intestazione entro 64 px a 375 px. | Test browser a 320, 375 e 1280 px; axe; test dei permessi |
+| **WEB-12** | TODO · P1 | M, con `WEB-11` | Applicare il [design system](DESIGN_SYSTEM.md) alla Web UI: token unici, tema chiaro e scuro reali, un solo marchio per Web, documentazione e demo, moduli a tutta larghezza utile, etichette di stato leggibili al posto dei codici interni. | Test che vieta colori fuori dai token; contrasto automatico; screenshot nei due temi |
+| **I18N-1** | TODO · P1 | L, dopo `WEB-11` | Catalogo IT/EN centralizzato con scelta della lingua e fallback, prima per la Web e poi per TUI e messaggi CLI. Assorbe la parte residua di `WEB-9`. I contratti JSON non vengono tradotti. | Parità delle chiavi; nessuna stringa fissa nei template; test browser nelle due lingue |
+| **DEMO-4** | TODO · P1 | M, con `WEB-12` | Demo pubblica in italiano e inglese, con ogni README che apre la propria lingua; landmark, descrizione, anteprima social, un solo avviso, nessun superamento dello schermo a 375 px. Il testo iniziale spiega a chi serve Olympus e cosa fa. | Test del generatore; test browser sulle pagine statiche |
+| **DOCS-5** | TODO · P2 | M | README sotto le 200 righe, con i dettagli spostati nelle guide; archiviazione di `upgrade.md` e dei registri storici; date e stati superati rimossi; guide d'uso principali in due lingue. | Controllo dei link; elenco delle guide bilingui verificato da test |
+| **ARCH-5** | TODO · P2 | L, dopo `WEB-11` | Dividere `create_web_app` in router per area e separare i comandi di `integrations/cli.py`, senza cambiare URL, contratti o permessi. | Suite Web invariata; inventario delle rotte identico |
+| **PERF-2** | TODO · P3 | S | Caricare i moduli solo quando servono: `olympus --help` sotto 0,7 secondi sulla stessa macchina. | Misura prima e dopo; budget in CI |
+| **QA-5** | PARTIAL · P2 | S | Eliminare gli avvisi di connessioni SQLite non chiuse nella suite e trasformarli in errori. Corretta la connessione aperta all'avvio del limitatore. | Suite con `ResourceWarning` bloccante |
+| **REL-1** | TODO · P1 | M, dopo le ondate 1–3 | Release successiva alla 0.2.0 con changelog leggibile, installazione da copia pulita, prova di aggiornamento e di ritorno alla versione precedente. | Validazione finale descritta sotto |
+
+### Attività ereditate fuori dai cicli
+
+| ID | Stato · Priorità | Residuo |
+|---|---|---|
+| **DOCS-4** | FEATURE_DONE · P1 | Nessuno; la prova sui link è di nuovo verde con `CI-1` |
+| **WEB-9** | PARTIAL · P2 | Pagina corrente marcata e verificata; la localizzazione passa a `I18N-1`, tastiera e reflow a `WEB-11` |
+| **PERF-1** | TODO · P2 | Misurare append concorrente delle transizioni e serie Vulcan su volumi crescenti; verificare la compatibilità con i database precedenti prima di cambiare strategia |
+
+## Blocchi esterni
+
+| Voce | Cosa serve | Cosa si può fare senza |
+|---|---|---|
+| `QA-3`, `TOOLS-3`, `SEC-3`, `PURPLE-1`, `VAL-2` | Laboratorio autorizzato con traffico reale | Adapter, contratti e test su output registrato |
+| `BLUE-2-check-3` | Ambiente Azure compatibile con il limite di spesa di 0 € | Prova HTTPS locale, già completata |
+| `CICD-3` | Trusted Publisher su PyPI, configurato dal proprietario | Pipeline e firma, già pronte |
+| `SEC-4.1` | Riattivazione delle regole su `main` nella fase finale, dal proprietario | Verifica automatica delle regole, già pronta |
+| `DEPLOY-2`, `DEMO-3` | Host per il backend e relativo costo autorizzato | Proxy in sola lettura, già pronto |
+
+Finché le regole di `main` sono assenti per scelta di sviluppo, il workflow `post-merge-verification` resta rosso: segnala correttamente la mancanza e non indica un difetto del codice.
 
 ## Regole di utilizzo
 
 - `[x]` completato; `[ ]` aperto; **In corso** indica lo stato originale `[~]`, ora rappresentato con checkbox Markdown standard.
 - Gli ID originali sono immutati. I suffissi `-check-N` identificano esclusivamente verifiche già presenti ma prive di ID; non introducono nuovi requisiti.
+- Gli stati estesi sono TODO, PARTIAL, READY_TO_CLOSE, FEATURE_DONE, DONE, BLOCKED e OBSOLETE, con il significato definito in [AGENTS.md](../AGENTS.md).
+- Dopo ogni push su `main` controllare l'esito della CI su quel commit. Una CI rossa ha la precedenza su ogni nuova funzionalità.
+- Prima di segnare una voce come TODO, cercare nel codice se è già implementata in parte.
 - Prima di lavorare su un task, leggere il relativo link tecnico, i prerequisiti e i criteri di accettazione; le note storiche non costituiscono una nuova verifica.
 - Se un task padre ha sotto-task, chiuderlo soltanto dopo tutte le verifiche applicabili e la Definition of Done. Non contare due volte padre e figli.
-- Se un task è bloccato, documentare causa, evidenza e condizione di sblocco; non spuntarlo. Non avviare P2–P4 con P0 precedente ancora aperta.
+- Se un task è bloccato, documentare causa, evidenza e condizione di sblocco; non spuntarlo. L'ordine di esecuzione è quello delle ondate.
 - Dopo ogni intervento aggiornare la checkbox, rimuovere **In corso** se concluso, registrare evidenza/SHA nel riferimento tecnico come nuova nota datata e aggiornare il riepilogo. Non riscrivere le evidenze storiche.
 - Le checkbox sono compatibili con GitHub; la modifica persistente richiede un commit. Il riepilogo non è un calcolo automatico di Markdown.
 
@@ -108,69 +201,9 @@ normative applicabili.» Il disclaimer non giustifica funzionalità incomplete e
 sostituisce l'autorizzazione: le attività attive restano gated da autorizzazione
 (engagement manifest firmato, scope registrato, `--i-am-authorized`).
 
-## Fondamenta già disponibili
+## Catalogo delle voci per ciclo
 
-Consultare lo [stato verificato dei componenti](ROADMAP-REFERENCE.md#2-stato-verificato-dei-componenti) e le relative istantanee: non sono task aggiuntivi.
-
-## Ordine di implementazione
-
-Le tappe originali T1–T13 e i criteri di chiusura restano vincolanti nei limiti delle dipendenze documentate. Consultare [priorità e dipendenze](ROADMAP-REFERENCE.md#priorità-di-implementazione-e-dipendenze).
-
-| Ordine | Tappa | Riferimento tecnico |
-|---|---|---|
-| T1 (P0) | Gate del repository: `SEC-4.1–4.4` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T2 (P0) | Stati e output: `TOOLS-4.4` (prima nmap, nuclei, httpx) | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T3 (P0) | Preflight: `TOOLS-4.1` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T4 (P0) | Evidenze condivise: `TOOLS-4.5` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T5 (P1) | Doctor rigoroso e immagine: `TOOLS-4.2` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T6 (P1) | Risorse: `TOOLS-4.3` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T7 (P1) | Supply chain: `TOOLS-4.6`, `TOOLS-5`, `CICD-1/2/3` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T8 (P2) | Contratti di conoscenza: `EXPL-1`, `CORR-1` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T9 (P2) | Motori e verifica continua: `CORR-2`, `EXPL-2`, `VAL-1/2/3`, `PURPLE-1/2` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T10 (P3) | Esperienza d'uso: `WEB-5/6/7/8` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T11 (P4) | Rivalutazione `FUT-2/3` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T12 (P2) | Fondamenta AI (21.9): `AI-0` (ADR+licenze), `AI-2` (router), `AI-3` (fact graph), `AI-7` (eval) | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-| T13 (P2/P3) | Orchestrazione e agenti (21.9): `AI-1`, `AI-4`, `AI-5`, `AI-6` | [Prerequisiti e accettazione](ROADMAP-REFERENCE.md#218-sequenza-proposta-di-implementazione) |
-
-> T1/T2 indipendenti; T7 dopo T1/T5. Per T3/T4 rispettare i prerequisiti di `API-3`; T5/T6 vanno coordinati secondo i criteri tecnici. Le dipendenze prevalgono sulla numerazione dei cicli.
-
----
-
-## Piano di chiusura per dipendenze
-
-Analisi del 26 novembre 2026. Il riepilogo conta **80 task padre**, di cui **29 completati, 39 in corso e 12 da iniziare**. Le 51 voci aperte hanno dimensioni diverse. Per stimare il calendario servono il lavoro residuo per criterio, la disponibilità del laboratorio e i tempi osservati sui primi collaudi.
-
-### Prima consegna: T3, con T4 in parallelo
-
-| Tappa | Evidenza già disponibile | Lavoro residuo e criterio di chiusura |
-|---|---|---|
-| T3 · Preflight | Il worker registra sei motivi di rifiuto. Il [collaudo nel container](https://github.com/chiaraberti13/OLYMPUS-SECURITY/actions/runs/45702883200) conferma codice 8 e stato `missing` senza nmap. | Per i sei rifiuti il test rilegge il job tramite l’identificativo del record di audit e verifica stato `failed`, risultato assente e codice 8. Il preflight diagnostico distingue l’opzionale assente accettato (5). Il job degradato è ora dimostrato: motivazione di audit `degraded` (codice 5) e risultato parziale persistente. |
-| T4 · Evidenze | Produttore e verificatore condivisi, firma Ed25519 e tentativi immutabili sono integrati con la [PR #279](https://github.com/chiaraberti13/OLYMPUS-SECURITY/pull/279). | Durante la CI di T3, seguire un job da API o Web fino al report Vulcan. Conservare il collegamento verificabile fra job, audit, manifesto firmato e report. Documentare e provare rotazione e revoca delle chiavi, compresa la verifica delle evidenze storiche. |
-
-Per ogni cella della matrice T3 registrare il test o il run esistente, il risultato atteso e quello osservato. Per esempio, il test del worker copre il rifiuto del job accodato dalla Web; serve una verifica distinta per ciò che la pagina mostra all’operatore. Ripetere una prova quando cambia il comportamento sotto esame.
-
-### Consegne successive
-
-Verifica T3 del 26 novembre 2026: con `--allow-missing-engines` solo una dipendenza opzionale implicita assente può produrre exit 5. Engine errato, inutilizzabile, pin di versione o commit diverso e dati non conformi restano bloccanti (exit 8). La CLI in formato tabella riporta il motivo canonico per engine; la TUI distingue il blocco dalla copertura parziale.
-
-**Verifica offline del 26 novembre 2026.** CLI, API, Web e Athena sono provate sui sei motivi di blocco già coperti dal worker. Per ciascun motivo, i test di CLI, worker e Athena falliscono anche se il codice intercetta un tentativo di risoluzione con `getaddrinfo`, connessione con `connect` o `connect_ex`, o invio con `sendto` su socket IPv4/IPv6. Tutte le 18 combinazioni hanno restituito il rifiuto previsto senza attivare questi controlli. La prova T4 segue un job simulato dal registro persistente alla verifica API, al digest di audit e alla provenienza nel report Vulcan. La rotazione usa due coppie Ed25519 temporanee e verifica il rifiuto della firma con la chiave diversa. La prova operativa e la gestione delle chiavi di deployment restano distinte dai risultati offline.
-
-**Verifica TUI di T3.** Per ciascuno dei sei motivi di blocco, `test_preflight_screen_displays_each_blocking_reason` avvia il comando dal modulo TUI e verifica il motivo accanto al nome del motore nel log e il codice 8 nella barra di stato. Il test usa la CLI reale in memoria e simula il confine del sottoprocesso. I due test della conferma degradata verificano che Esc annulli e che Invio trasmetta il flag esplicito. Tutti gli otto casi sono passati.
-
-**Verifica job degradato di T3 (26 novembre 2026).** Il worker ora distingue il rifiuto dal degrado: un verdetto con engine opzionale tollerato assente (`exit 5`, `blocking` vuoto) non fa fallire il job ma lascia proseguire la scansione e ne declassa l'esito. `test_live_job_degraded_optional_engine_proceeds_partial_and_audits_motivation` inietta un verdetto degradato, esegue l'adapter reale e verifica: record di audit `themis.engine-preflight` con `outcome="degraded"`, `exit_code=5`, `blocking_engines` vuoto e l'engine opzionale in `degraded_engines`; job riletto dall'identificativo del record in stato `partial`, con risultato persistito `partial=true`, `schema_version` 1.3.0 e `partial_reason` che nomina l'engine mancante. È il contraltare dei sei rifiuti: motivazione di audit e risultato parziale persistente, mai un successo pulito.
-
-**Rotazione e revoca operativa.** Sospendere i nuovi job e attendere la fine dei tentativi in corso. Conservare in sola lettura le evidenze precedenti e la chiave pubblica con il suo periodo di validità. Generare la nuova coppia nel gestore di segreti e sostituire il signer dei worker e le chiavi pubbliche fidate di API e Web. Riavviare i processi, verificare un nuovo tentativo e il rifiuto con la chiave precedente prima di riaprire la coda. In caso di compromissione, ritirare subito il vecchio signer, registrare il momento della revoca e mettere in quarantena le evidenze di data incerta. Per le verifiche storiche usare la chiave pubblica archiviata e una data attestata indipendentemente: la sola firma non dimostra quando fu prodotta.
-
-| Quando partire | Lavoro raggruppabile | Evidenza da riutilizzare |
-|---|---|---|
-| Dopo T3 | T5 prepara l’immagine verificata. Dopo T5, T6 e T7 possono procedere in parallelo, rispettando T1 per T7. | Fissare il digest dell’immagine. Collegare a quel digest la diagnostica rigorosa, le misure di risorse e i controlli di provenienza. Ogni criterio conserva il proprio esito. |
-| Chiuse le P0 precedenti e disponibili T2/T4 | T8 consolida i contratti. Da T8 possono partire T9 con il laboratorio QA-3 e T12 per le fondamenta AI. | Riutilizzare catalogo e casi versionati per verificare correlazioni, spiegazioni e distinzione fra ipotesi e fatti. |
-| Disponibili API-3, ARCH-4 e T3–T6 | T10 raggruppa i percorsi Web con le verifiche browser e accessibilità di QA-2. WEB-8 richiede anche T9. | Un percorso end-to-end può documentare più criteri se conserva separatamente esito funzionale, audit e riscontro di accessibilità. |
-| Disponibili T9, T12 e prerequisiti di laboratorio | T13 integra i componenti. Dopo il consolidamento di T8–T9, T11 rivaluta separatamente le tre evoluzioni differite. | Per T11 registrare, per ciascuna voce, requisito osservato e decisione di avvio o rinvio. |
-
-Per pianificare le voci in corso, partire da quelle che sbloccano la prossima consegna. Accanto a ciascun criterio aperto registrare cosa manca (codice, prova, documentazione o accesso esterno), il riferimento alla prova riutilizzabile e la dipendenza che determina la data. Stimare separatamente giornate di lavoro e attesa esterna. Aggiornare checkbox e riepilogo quando la Definition of Done della voce è soddisfatta su `main`.
-
-La [triage di chiusura per criterio](piano-chiusura-triage.md) classifica le voci aperte in tre bucket — codice e test già sufficienti (chiusura a costo basso), sviluppo offline, o bloccate su laboratorio/infra esterna — e fissa la convenzione per le voci lab: implementare la fetta offline fino a «verificato in CI», lasciare la voce `[~]` con il blocker annotato e non riaprirla come codice da scrivere.
+I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordine di esecuzione è quello delle ondate.
 
 ## Ciclo A — Integrità, sicurezza e governance degli engine
 
@@ -184,8 +217,8 @@ La [triage di chiusura per criterio](piano-chiusura-triage.md) classifica le voc
 - [x] **SEC-1** — Scope/authorization gate, execution policy (tetti non alzabili), sandbox processi, redaction, audit firmato · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
 - [x] **SEC-2** — Manifest d'ingaggio firmati (Ed25519), gate di rischio, input non fidato trattato come ostile (anti terminal-injection, escaping export) · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
 - [ ] **SEC-3** — Egress scanner/DNS vincolato allo scope a livello kernel/container — richiede validazione lab — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
-- [x] **SEC-4** — Release signing, protezione di main e gate di pubblicazione · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
-  - [x] **SEC-4.1** — (P0) Ruleset e protezione del branch `main` · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
+- [ ] **SEC-4** — Release signing, protezione di main e gate di pubblicazione — **In corso**, riaperta per `SEC-4.1` · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
+  - [ ] **SEC-4.1** — (P0) Ruleset e protezione del branch `main` — **Riaperta il 27 dicembre 2026**: nessuna regola attiva su `main`; si ripristina nell'ondata 5 · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
   - [x] **SEC-4.2** — (P0) Check obbligatori vincolati allo SHA corretto · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
   - [x] **SEC-4.3** — (P0) Verifica post-merge, registro SHA e rollback · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
   - [x] **SEC-4.4** — (P0) Gate di pubblicazione per immagini validate · [Dettagli](ROADMAP-REFERENCE.md#13-sicurezza-e-affidabilità-del-prodotto)
@@ -364,7 +397,7 @@ La [triage di chiusura per criterio](piano-chiusura-triage.md) classifica le voc
 
 - [x] **DOCS-1** — README IT/EN, docs per modulo, CLI reference generata, disclaimer d'uso · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
 - [x] **DOCS-2** — Guide Web UI per ogni tool; documentazione API completa; guida deploy split + Vercel · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
-- [x] **DOCS-3** — Sito doc statico bilingue (Pages/Vercel) dalla stessa fonte `docs/` · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
+- [ ] **DOCS-3** — Sito doc statico bilingue (Pages/Vercel) dalla stessa fonte `docs/` — **In corso**, riaperta: il sito esiste, ma ogni pagina ha una sola lingua. Residuo: lingua dichiarata correttamente per ogni pagina, coppie IT/EN delle guide principali, nessun superamento dello schermo a 375 px · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
 
 **Completato quando:** I criteri DEPLOY, DEMO e DOCS sono soddisfatti, con separazione esplicita tra demo e live.
 
@@ -451,6 +484,13 @@ scartate, purché gated e tracciabili.
 
 **Priorità di riferimento:** P2/P3.
 
+**Rinviato all'ondata 6 (decisione del 27 dicembre 2026).** Il ciclo resta interamente in roadmap e
+nessuna capacità viene esclusa, ma parte dopo la prima release stabile: venti funzioni nuove aumenterebbero
+superficie d'attacco e manutenzione prima che le interfacce attuali siano complete. Alla ripresa l'ordine
+consigliato per rapporto fra valore e rischio è `DET-1`, `INTEL-1`, `OSINT-2`, `OSINT-5`, `OSINT-1`, poi le
+altre voci passive. Le voci attive (`REDK-*`) richiedono `QA-3` e `SEC-3` chiuse. `OSINT-6`, `REDK-6` e
+`REDK-7` richiedono anche una valutazione legale e privacy documentata, voce per voce.
+
 **Metodo e filtro (gap analysis del 29 novembre 2026).** Il Technical Lead ha coinvolto OSINT/Recon,
 Offensive Security / Red Team, Security Architect, Privacy Engineer, Threat Intelligence, Detection
 Engineer, GRC e Localization. Ogni voce è disponibile **sia da CLI sia da Web UI** con lo stesso backend e
@@ -508,11 +548,11 @@ Il razionale esteso è nel [riferimento tecnico](ROADMAP-REFERENCE.md#j-osint-ar
 - [ ] **OSINT-1** — TODO · P2 · dip. `ARCH-4`, scope Argus. **Argus `metadata`**: estrazione passiva di metadati EXIF/documento (autore, software, GPS, utenze) dai file/URL **in scope** pubblicati dall'organizzazione, per misurarne l'esposizione informativa. *Chiusura:* parser offline deterministico su formati immagine/documento, redazione dei valori sensibili nei log, pagina Web dedicata + comando CLI con output tabella/JSON, gating di scope; test unit+contract su fixture sintetiche e parità CLI/Web. (arsenale §6/§22)
 - [ ] **OSINT-2** — TODO · P2 · dip. `ARCH-4`, scope Argus. **Argus `archive`**: scoperta passiva degli URL storici di un dominio in scope dal Wayback Machine/CDX (nessun crawl attivo del bersaglio). *Chiusura:* client CDX con porta iniettabile, deduplicazione/normalizzazione, exit code canonici, CLI+Web, gating di scope; test offline con risposte CDX registrate. (waybackurls/gau, §49)
 - [ ] **OSINT-3** — TODO · P2 · dip. enrichment Argus (porta esistente). **Argus `breach`**: valutazione dell'esposizione da data-breach per domini/email in scope (sorgente keyless o key-gated, stile HIBP), complemento dell'esposizione telefonica già presente. *Chiusura:* porta `BreachSource` iniettabile come l'enrichment esistente, mai dump di password, solo conteggi/sorgenti; distinzione osservato vs ipotesi; CLI+Web; test con doppio offline. (§9)
-- [ ] **OSINT-4** — TODO · P3 · scope Argus. **Catalogo account esteso + export grafo**: catalogo account `accounts` ampliato in formato dati-driven rivedibile (stile WhatsMyName), mantenendo il modello a config dichiarativa; **export** del grafo di investigazione in formato interscambiabile (GraphML/Maltego CSV). *Chiusura:* registry versionato con validazione, export deterministico scaricabile da Web e da CLI; test di validazione del registry e round-trip dell'export. (§1/§8/§32)
+- [ ] **OSINT-4** — PARTIAL · P3 (export GraphML già presente in `argus/graph.py`; residuo: catalogo account esteso, export per Maltego, download dal Web) · scope Argus. **Catalogo account esteso + export grafo**: catalogo account `accounts` ampliato in formato dati-driven rivedibile (stile WhatsMyName), mantenendo il modello a config dichiarativa; **export** del grafo di investigazione in formato interscambiabile (GraphML/Maltego CSV). *Chiusura:* registry versionato con validazione, export deterministico scaricabile da Web e da CLI; test di validazione del registry e round-trip dell'export. (§1/§8/§32)
 - [ ] **OSINT-5** — TODO · P2 · scope Argus (entità `asn` già presente). **Argus `asn`**: mappatura passiva ASN→prefissi/netblock (RDAP/BGP) per dimensionare la superficie autorizzata. *Chiusura:* risoluzione via porta iniettabile, nessuna scansione attiva, CLI+Web, gating di scope; test offline con risposte registrate. (§4 BGP Toolkit)
 - [ ] **INTEL-1** — TODO · P2 · dip. `BLUE-3`, enrichment Argus. **Metis/Argus reputazione & feed CTI**: connettori a sorgenti di reputazione/feed keyless o key-gated (GreyNoise community, AbuseIPDB, abuse.ch/ThreatFox/URLhaus) come arricchimento IP in Argus e feed in Metis, trattando osservato vs ipotesi senza promuovere. *Chiusura:* porte iniettabili con test offline, cache/limiti, provenienza esplicita, CLI+Web; nessuna dipendenza da server reali in CI. (§4/§44/§49)
 - [ ] **INTEL-2** — TODO · P3 · scope Metis. **Metis `screen`**: screening di un'organizzazione/dominio in scope contro dataset aperti di sanzioni (OpenSanctions/OFAC) per due-diligence dell'ingaggio. *Chiusura:* dataset offline o API con porta iniettabile, esito con fonte e limiti, CLI+Web; test su dataset sintetico. (§20)
-- [ ] **DET-1** — TODO · P2 · dip. `BLUE-1`, scope Apollo. **Apollo Sigma**: ingestione di regole di detection in formato **Sigma** (YAML standard) mappate sulla valutazione SIEM-lite di Apollo, così le detection si scrivono nella lingua franca e la matrice di copertura ATT&CK cresce. *Chiusura:* parser Sigma→modello Apollo con sottoinsieme supportato dichiarato e fail-closed sulle regole non supportate, CLI+Web, nessuna rete; test su corpus Sigma reale + copertura ATT&CK. (§43)
+- [ ] **DET-1** — PARTIAL · P2 (importazione di un sottoinsieme Sigma già presente: `apollo/sigma.py`, comando `sigma-import`, `test_apollo_sigma.py`; residuo: modificatori, selezioni multiple, pagina Web e corpus reale) · dip. `BLUE-1`, scope Apollo. **Apollo Sigma**: ingestione di regole di detection in formato **Sigma** (YAML standard) mappate sulla valutazione SIEM-lite di Apollo, così le detection si scrivono nella lingua franca e la matrice di copertura ATT&CK cresce. *Chiusura:* parser Sigma→modello Apollo con sottoinsieme supportato dichiarato e fail-closed sulle regole non supportate, CLI+Web, nessuna rete; test su corpus Sigma reale + copertura ATT&CK. (§43)
 - [ ] **DEF-1** — TODO · P3 · scope Apollo/Minerva. **Honeytoken/canary difensivi**: generazione e tracciamento di honeytoken (web beacon, DNS, documento) per rilevare accessi non autorizzati durante un ingaggio — difensivo, non tracciamento di persone. *Chiusura:* generazione offline, registro dei token e correlazione dell'innesco in Apollo/Minerva, disclaimer d'uso, CLI+Web; test di generazione e di rilevazione dell'innesco simulato. (§26 — la variante difensiva, non gli IP-logger)
 - [ ] **EXPO-1** — TODO · P3 · dip. scope Hermes. **Hermes esposizione pubblica**: scoperta dell'esposizione pubblica di segreti/asset di un'organizzazione **autorizzata** (ricerca codice su GitHub pubblico, bucket cloud aperti stile GrayhatWarfare), come valutazione di esposizione gated allo scope. *Chiusura:* porte iniettabili, redazione dei segreti trovati, correlazione con i finding Hermes, CLI+Web; test offline con risposte registrate. (§49 git-hound/GrayhatWarfare)
 - [ ] **ART-1** — TODO · P3 · scope Artemis. **Artemis `snapshot`**: cattura screenshot dei servizi web in scope (stile EyeWitness/gowitness) con il Chromium headless preinstallato, per il triage visivo del perimetro. *Chiusura:* cattura headless `--no-sandbox` con timeout/limiti, galleria nella Web UI e output file da CLI, gating di scope; test con server di loopback. (§41/§49)
@@ -549,33 +589,46 @@ Questa checklist sintetizza i vincoli originari e resta aperta perché continua.
 
 ## Avanzamento per ciclo
 
-Conteggio dei task padre dalle checkbox correnti, aggiornato il 29 novembre 2026.
+Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicembre 2026. Le nuove attività e quelle ereditate fuori dai cicli non sono incluse. Il conteggio non pesa la dimensione delle voci e non misura la stabilità del prodotto.
 
 | Ciclo | Completati | In corso | Da fare | Totale |
 |---|---:|---:|---:|---:|
-| Ciclo A — Integrità, sicurezza e governance degli engine | 11 | 4 | 2 | 17 |
+| Ciclo A — Integrità, sicurezza e governance degli engine | 10 | 5 | 2 | 17 |
 | Ciclo B — Architettura, Execution Engine e persistenza | 9 | 6 | 0 | 15 |
 | Ciclo C — Capacità Red, Blue e Purple Team | 2 | 6 | 0 | 8 |
 | Ciclo D — Correlazione, spiegabilità e validazione continua | 3 | 4 | 0 | 7 |
 | Ciclo E — Web UI ed esperienza operativa | 4 | 4 | 0 | 8 |
-| Ciclo F — Deployment, demo e documentazione | 7 | 1 | 2 | 10 |
+| Ciclo F — Deployment, demo e documentazione | 6 | 2 | 2 | 10 |
 | Ciclo G — Quality Assurance e validazione in laboratorio | 2 | 2 | 0 | 4 |
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
-| Ciclo J — Integrazione dell'arsenale OSINT e Red Team | 0 | 0 | 20 | 20 |
-| **Totale** | 39 | 29 | 31 | 99 |
+| Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 2 | 18 | 20 |
+| **Totale** | **37** | **33** | **29** | **99** |
 
----
+Rispetto al 29 novembre: `SEC-4` e `DOCS-3` riaperte, `DET-1` e `OSINT-4` passate da «da fare» a «in corso».
 
-## Identità di ecosistema — anteprima statica (2026-12-12)
+## Validazione finale
 
-Ciclo F (deployment, demo e documentazione) PARZIALE: la palette dell'anteprima statica (`scripts/build_preview.py`, `_STYLE`) è stata allineata ai token dello Studio Design System canonico, condiviso con gli altri repository dell'ecosistema, così che l'anteprima di Olympus legga come parte della stessa suite senza somigliare a un artefatto generico. Modifiche di sola presentazione, nessun cambio di contenuto, logica o dati:
+Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i punti superati.
 
-- Rail dell'header `#285784` → ciano accent `#22d3ee`; link in chiaro `#1d4ed8` → primario `#0e7490`.
-- Tema scuro: canvas `#0b0f19` → `#020617`; testo `#e5e7eb` → `#f1f5f9`; superfici/bordi tabella `#1f2937`/`#374151` → `#1e293b`; link `#93c5fd` → `#22d3ee`.
-- I riempimenti dei grafici di severità (`.sev-*`) restano invariati per leggibilità del dato.
+- [ ] Installazione da copia pulita e percorso del README completato nelle due lingue.
+- [ ] Suite completa, copertura, mutazione, container e test browser verdi sullo stesso commit.
+- [ ] Revisione di sicurezza dell'applicazione e della catena di fornitura, con audit di tutti gli extra.
+- [ ] Verifica di accessibilità automatica e manuale, con tastiera e screen reader.
+- [ ] Revisione linguistica IT/EN nel contesto d'uso.
+- [ ] Nessuna funzione dichiarata ma non implementata; demo e collegamenti dei README verificati online.
+- [ ] Prova di backup, ripristino, aggiornamento e ritorno alla versione precedente.
+- [ ] Protezioni di `main` e controlli obbligatori riattivati e provati.
+- [ ] Nessun segreto nella cronologia; tag firmato e verificato sul remoto.
 
-Pagine rigenerate con `PYTHONPATH=src python3 scripts/build_preview.py` (14 pagine) e `python3 scripts/build_docs_site.py` (87 pagine). Quest'ultimo era in deriva su `main`: la pagina `public/docs/DESIGN_SYSTEM.html` mancava e `COMPETENZE.html`/`index.html` erano obsolete (difetto preesistente, non introdotto da questa modifica). Verifiche: `tests/unit/test_themis_preview_cli.py` 8/8, `tests/unit/test_docs_site.py` 9/9 (sito ora in sincrono), screenshot Chromium chiaro/scuro di `public/index.html` confermano la palette ecosistema. Nessun gestore inline aggiunto; CSP invariata. Residuo: osservazione su deploy reale.
+## Registro delle sessioni
+
+### 27 dicembre 2026
+
+- **Fatto:** analisi completa, riformulazione della roadmap, correzioni di `CI-1`, `SEC-6`, `CLI-1`, `WEB-10`, `DOCS-6` e parte di `QA-5`.
+- **Verifiche eseguite:** Ruff, formato, mypy strict, catalogo dei contratti, suite locale e 65 test nel browser con Chromium. Cinque test della sandbox e uno del runner non possono riuscire in questo ambiente, perché l'interprete si trova in una cartella non leggibile dall'utente isolato; in CI risultavano superati su `b408c85`.
+- **Differito:** suite di mutazione e test container, affidati alla CI sul commit pubblicato.
+- **Ripresa:** `SEC-7`.
 
 ---
 
