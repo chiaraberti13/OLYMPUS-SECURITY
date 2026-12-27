@@ -113,4 +113,4 @@ def test_cli_geo_and_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 def test_cli_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(argus_cli, "UrllibHttpClient", _BrokenHttp)
     result = runner.invoke(app, ["argus", "myip"])
-    assert result.exit_code == 4
+    assert result.exit_code == 6

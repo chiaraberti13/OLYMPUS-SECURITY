@@ -156,4 +156,4 @@ def test_cli_provider_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     result = runner.invoke(
         app, ["argus", "dns", "--domain", "example.com", "--scope", str(_scope(tmp_path))]
     )
-    assert result.exit_code == 4
+    assert result.exit_code == 6

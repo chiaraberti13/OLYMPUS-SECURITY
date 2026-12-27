@@ -176,4 +176,4 @@ def test_cli_lookup_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     result = runner.invoke(
         app, ["argus", "whois", "--domain", "example.com", "--scope", str(_scope(tmp_path))]
     )
-    assert result.exit_code == 4
+    assert result.exit_code == 6

@@ -233,4 +233,4 @@ def test_cli_unreachable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     result = runner.invoke(
         app, ["argus", "web", "--url", "https://example.com", "--scope", str(_scope(tmp_path))]
     )
-    assert result.exit_code == 4
+    assert result.exit_code == 6

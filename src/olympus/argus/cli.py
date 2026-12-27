@@ -197,7 +197,7 @@ def scan(
 
     except CertificateTransparencyError as exc:
         typer.echo(f"argus: Certificate Transparency error: {exc}", err=True)
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
     export_assets(recon_to_assets(result), output)
     typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))
 
@@ -230,7 +230,7 @@ def fronting(
 
     except CertificateTransparencyError as exc:
         typer.echo(f"argus: Certificate Transparency error: {exc}", err=True)
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
 
     asset = report_to_asset(report, asset_id)
     findings = report_to_findings(report, asset_id)
@@ -781,7 +781,7 @@ def myip(
         result = MyIpDiscoveryService(http, http).run(MyIpDiscoveryRequest(geolocate=geo))
     except MyIpError as exc:
         typer.echo(f"argus: {exc}", err=True)
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))
     if output is not None:
         export_myip(result, output)
@@ -824,7 +824,7 @@ def web(
 
     except WebReconError as exc:
         typer.echo(f"argus: {exc}", err=True)
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
 
     typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
     if output is not None:
@@ -870,7 +870,7 @@ def dns(
 
     except DnsRecordError as exc:
         typer.echo(f"argus: {exc}", err=True)
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
 
     asset = build_dns_asset(report)
     payload = {"report": report.to_dict(), "asset": json.loads(asset.model_dump_json())}
@@ -907,7 +907,7 @@ def whois(
 
     except WhoisError as exc:
         typer.echo(f"argus: {exc}", err=True)
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
 
     asset = build_whois_asset(report)
     payload = {"report": report.to_dict(), "asset": json.loads(asset.model_dump_json())}

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -125,7 +125,9 @@ class RequestConcurrencyGate:
             raise ValueError("Themis concurrency database must not be a symlink")
         self._path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with self._connect(timeout=10.0) as db:
+            # The connection is in autocommit mode: ``closing`` releases the handle,
+            # which the bare connection context manager would leave open.
+            with closing(self._connect(timeout=10.0)) as db:
                 db.execute("PRAGMA journal_mode = WAL")
                 db.execute(
                     "CREATE TABLE IF NOT EXISTS request_leases ("

@@ -516,6 +516,41 @@ def test_login_sets_a_hardened_session_cookie_and_rejects_bad_credentials(
     assert "samesite=strict" in cookie_header
 
 
+def test_logout_revokes_the_session_server_side_and_leaves_others_signed_in(
+    tmp_path: Path,
+) -> None:
+    """A copied cookie must stop working at logout, not at its eight-hour expiry (SEC-6)."""
+    app = create_web_app(_settings(tmp_path))
+    operator = TestClient(app, base_url=BASE)
+    colleague = TestClient(app, base_url=BASE)
+    _login(operator)
+    _login(colleague)
+    stolen = operator.cookies[SESSION_COOKIE]
+    assert operator.get("/jobs", follow_redirects=False).status_code == 200
+
+    assert operator.post("/logout", follow_redirects=False).status_code == 303
+
+    thief = TestClient(app, base_url=BASE, cookies={SESSION_COOKIE: stolen})
+    replay = thief.get("/jobs", follow_redirects=False)
+    assert replay.status_code == 303
+    assert replay.headers["location"] == "/login"
+    assert colleague.get("/jobs", follow_redirects=False).status_code == 200
+
+
+def test_sign_in_with_the_default_scope_lands_on_a_usable_page(tmp_path: Path) -> None:
+    """``capabilities:read`` is the shared-key default: no 403 loop after login (WEB-10)."""
+    client = _client(tmp_path, api_key_scopes=("capabilities:read",))
+    _login(client)
+    landing = client.get("/", follow_redirects=False)
+    assert landing.status_code == 303
+    assert landing.headers["location"] == "/tools"
+    assert client.get("/tools").status_code == 200
+
+    other = _client(tmp_path, api_key_scopes=("metis:read",))
+    _login(other)
+    assert other.get("/", follow_redirects=False).status_code == 403
+
+
 def test_state_changing_posts_require_a_valid_csrf_token(tmp_path: Path) -> None:
     client = _client(tmp_path)
     _login(client)

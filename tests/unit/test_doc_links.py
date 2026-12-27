@@ -69,3 +69,12 @@ def test_anchor_inside_code_fence_is_not_a_heading(tmp_path: Path) -> None:
     result = _run(tmp_path, str(doc))
     assert result.returncode == 1
     assert "anchor" in result.stderr
+
+
+def test_accepts_explicit_html_anchor(tmp_path: Path) -> None:
+    (tmp_path / "ref.md").write_text('<a id="stable-id"></a>\n\n## Other title\n', encoding="utf-8")
+    doc = tmp_path / "a.md"
+    doc.write_text("[ok](./ref.md#stable-id)\n", encoding="utf-8")
+    assert _run(tmp_path, str(doc)).returncode == 0
+    doc.write_text("[nope](./ref.md#unstable-id)\n", encoding="utf-8")
+    assert _run(tmp_path, str(doc)).returncode == 1

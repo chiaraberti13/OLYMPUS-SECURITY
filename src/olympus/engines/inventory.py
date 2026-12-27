@@ -94,9 +94,7 @@ def scanner_image_drift(dockerfile_text: str) -> tuple[list[str], list[str]]:
     )
     installed_owners = {tokens[token] for token in found if token in tokens}
     shipped = {
-        name
-        for name in load_all()
-        if (spec := by_name(name)) is not None and spec.in_scanner_image
+        name for name in load_all() if (spec := by_name(name)) is not None and spec.in_scanner_image
     }
     shipped_missing = sorted(shipped - installed_owners)
     return ungoverned, shipped_missing

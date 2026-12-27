@@ -771,6 +771,10 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     # A per-process secret: restarting the server invalidates every session,
     # which is the safe default. It never leaves the process.
     session_secret = secrets.token_bytes(32)
+    # Signed-out sessions, nonce -> expiry. The cookie is stateless, so clearing it
+    # in the browser alone would leave a copied cookie valid until its expiry. The
+    # register is per-process like ``session_secret``: a restart drops both together.
+    revoked_sessions: dict[str, int] = {}
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
     @asynccontextmanager
@@ -830,7 +834,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         except ValueError:
             return None
         now = datetime.now(UTC)
-        if expiry < int(now.timestamp()):
+        if expiry < int(now.timestamp()) or nonce in revoked_sessions:
             return None
         identity = registers.current().find(identity_id)
         if identity is None or not identity.usable_at(now):
@@ -838,12 +842,36 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             return None
         return WebSession(identity_id, nonce, identity.validated_scopes())
 
+    def _revoke_session(session: WebSession) -> None:
+        """Refuse this session from now on, and forget entries that expired anyway."""
+        now = int(time.time())
+        for nonce in [key for key, expiry in revoked_sessions.items() if expiry < now]:
+            revoked_sessions.pop(nonce, None)
+        # A session cannot outlive one full TTL from now, whenever it was minted.
+        revoked_sessions[session.nonce] = now + SESSION_TTL_SECONDS
+
     def _require_session(request: Request) -> WebSession:
         session = _load_session(request)
         if session is None:
             raise _Redirect("/login")
         request.state.identity_id = session.identity_id
         return session
+
+    def _dashboard_session(request: Request) -> WebSession:
+        """Land an identity without ``jobs:read`` on the page its scopes do allow.
+
+        The shared key defaults to ``capabilities:read`` only, so the first page after
+        a successful sign-in must not be a 403 whose only link leads back to itself.
+        """
+        session = _require_session(request)
+        if "jobs:read" in session.scopes:
+            return session
+        if "capabilities:read" in session.scopes:
+            raise _Redirect("/tools")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="session identity is not granted the jobs:read scope",
+        )
 
     def requires(scope: str) -> WebSession:
         def dependency(request: Request) -> WebSession:
@@ -859,6 +887,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         return cast(WebSession, Depends(dependency))
 
     reads_jobs = requires("jobs:read")
+    opens_dashboard = cast(WebSession, Depends(_dashboard_session))
     writes_jobs = requires("jobs:write")
     cancels_jobs = requires("jobs:cancel")
     reads_engagements = requires("engagements:read")
@@ -1328,11 +1357,12 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         session = _load_session(request)
         response = RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
         if session is not None:
+            _revoke_session(session)
             response.delete_cookie(SESSION_COOKIE, path="/")
         return response
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    def dashboard(request: Request, session: WebSession = reads_jobs) -> Response:
+    def dashboard(request: Request, session: WebSession = opens_dashboard) -> Response:
         jobs = store.list(limit=200)
         histogram = store.counts_by_state()
         total_jobs = sum(histogram.values())
@@ -2457,6 +2487,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         class. Only the explicit launch form on this page submits to ``/jobs``.
         """
         _check_csrf(session, csrf_token)
+        _rate_limit(session)
         form = {
             "scanner": scanner,
             "target": target,
@@ -2680,6 +2711,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         stages, so no branch is ever proposed out of scope.
         """
         _check_csrf(session, csrf_token)
+        _rate_limit(session)
         form = {
             "objective": objective,
             "target": target,

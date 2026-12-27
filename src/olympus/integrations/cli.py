@@ -2597,7 +2597,7 @@ def themis_scan(
             "Start it with: olympus themis api",
             err=True,
         )
-        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+        raise typer.Exit(code=ExitCode.FAILED) from exc
 
 
 @themis_app.command("doctor")
