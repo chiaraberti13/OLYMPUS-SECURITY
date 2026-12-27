@@ -192,7 +192,7 @@ def test_keyboard_sign_in_and_skip_navigation(
         sync_api.expect(main.locator(":focus")).to_have_count(1)
 
 
-@pytest.mark.parametrize("width", [320, 375])
+@pytest.mark.parametrize("width", [320, 375, 1040])
 def test_phone_menu_stays_closed_until_asked(
     tmp_path: Path, browser_page: sync_api.Page, width: int
 ) -> None:
@@ -221,10 +221,16 @@ def test_phone_menu_stays_closed_until_asked(
         sync_api.expect(menu).to_have_attribute("aria-expanded", "false")
 
 
-@pytest.mark.parametrize("width", [1040, 1280])
+@pytest.mark.parametrize("width", [1160, 1280])
 def test_desktop_menu_opens_one_group_inside_the_window(
     tmp_path: Path, browser_page: sync_api.Page, width: int
 ) -> None:
+    # A wide fallback font, whatever this machine has: Inter may be missing.
+    tokens = Path(__file__).resolve().parents[2] / "src/olympus/themis/web_static/tokens.css"
+    wide = tokens.read_text(encoding="utf-8").replace("Inter, ", '"DejaVu Sans", Verdana, ')
+    browser_page.route(
+        "**/tokens.css*", lambda route: route.fulfill(body=wide, content_type="text/css")
+    )
     browser_page.set_viewport_size({"width": width, "height": 800})
     with _Server(_settings(tmp_path)) as server:
         _login(browser_page, server.url)

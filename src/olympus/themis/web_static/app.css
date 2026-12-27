@@ -75,7 +75,8 @@ main:focus { outline: none; }
   .topbar { gap: .25rem; }
   .topbar .quiet { padding: 0 .6rem; }
 }
-@media (max-width: 64rem) {
+/* Below this width the menu folds: a fallback font wider than Inter must still fit. */
+@media (max-width: 72rem) {
   .topbar { flex-wrap: wrap; }
   .js .topbar { flex-wrap: nowrap; }
   .js .menu-toggle { display: inline-flex; align-items: center; margin: 0; order: 2; }
