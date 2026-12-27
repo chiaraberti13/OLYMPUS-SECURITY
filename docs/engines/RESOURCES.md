@@ -11,7 +11,36 @@ the reviewed engine timeout through one shared resolver. This covers direct
 CLI execution, jobs submitted by API or Web, and workers. An explicit CLI value
 remains explicit. Estimated values do not change runtime defaults.
 
-## Current profiles
+## Checks before a live run
+
+Before any contact with the target, the same resolver refuses the run when:
+
+1. the reviewed address space is above `THEMIS_SANDBOX_MEMORY_BYTES`;
+2. the reviewed **resident** memory (`min_resident_bytes`) is more than what is free. "Free" is
+   the smaller of `MemAvailable` on the host and the room left under the cgroup v2 limit of
+   the container;
+3. less than 16 MiB are free in the temporary directory.
+
+A measure the system does not offer (macOS, Windows, no cgroup limit) is skipped, never
+guessed. The check describes the moment before the scan: it cannot promise that other programs
+will not take the memory later. A refused job ends as `failed` and says what was missing.
+
+## Named profiles
+
+A manifest may offer other reviewed ways to run its engine under `[[adapter.profiles]]`. A
+person chooses a name; the arguments are fixed in the manifest, so no interface accepts free
+flags. The default is always the full run.
+
+| Engine | Profile | What changes |
+| --- | --- | --- |
+| nuclei | `quick` | Only templates rated high or critical (`-severity high,critical`) |
+
+Choose it with `--engine-profile quick` on `themis run`, `themis preview` and
+`themis jobs submit`, with `engine_profile` in the API, or in the advanced options of the Web
+form. A profile finds less than the full run. `quick` has not been measured separately, so it
+keeps the memory and the timeout of the full set.
+
+## Current engines
 
 | Engine | Profile | Timeout | Confidence | Minimum address space |
 | --- | --- | ---: | --- | ---: |

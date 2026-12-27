@@ -32,6 +32,7 @@ from olympus.core.i18n import (
     use_language,
 )
 from olympus.engines.doctor import EngineState
+from olympus.engines.loader import load_all
 from olympus.integrations.activity import ActivityType, RiskClass
 from olympus.integrations.maturity import Maturity
 from olympus.integrations.scanners import KIND
@@ -127,7 +128,13 @@ def _python_messages() -> set[str]:
 
 def _translatable() -> set[str]:
     codes = {_text(code) for code in LABEL_CODES} | INSERTED_WORDS
-    return _template_messages() | _python_messages() | codes
+    profiles = {
+        profile.summary
+        for manifest in load_all().values()
+        if manifest.adapter is not None
+        for profile in manifest.adapter.profiles
+    }
+    return _template_messages() | _python_messages() | codes | profiles
 
 
 @pytest.fixture(autouse=True)

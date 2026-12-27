@@ -99,25 +99,25 @@ Scan submitted text for secrets offline, returning only masked findings.
 
 | Tags | Request contract | Response contract |
 | --- | --- | --- |
-| jobs | — | `olympus.themis-job-list` `3.0.0` |
+| jobs | — | `olympus.themis-job-list` `4.0.0` |
 
 ### `POST /api/v1/jobs`
 
 | Tags | Request contract | Response contract |
 | --- | --- | --- |
-| jobs | `JobSubmission` | `olympus.themis-job` `3.0.0` |
+| jobs | `JobSubmission` | `olympus.themis-job` `4.0.0` |
 
 ### `GET /api/v1/jobs/{job_id}`
 
 | Tags | Request contract | Response contract |
 | --- | --- | --- |
-| jobs | — | `olympus.themis-job` `3.0.0` |
+| jobs | — | `olympus.themis-job` `4.0.0` |
 
 ### `POST /api/v1/jobs/{job_id}/cancel`
 
 | Tags | Request contract | Response contract |
 | --- | --- | --- |
-| jobs | — | `olympus.themis-job` `3.0.0` |
+| jobs | — | `olympus.themis-job` `4.0.0` |
 
 ### `GET /api/v1/jobs/{job_id}/evidence`
 

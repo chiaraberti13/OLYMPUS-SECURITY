@@ -53,6 +53,38 @@ When a lease is lost mid-scan, the heartbeat marks the run cancelled through the
 same cooperative token used for operator cancellation, so the abandoned worker
 stops scanning rather than racing its replacement.
 
+## Checkpoints: what an interruption means
+
+Each attempt records how far it got **before** taking the next step:
+
+| Checkpoint | Meaning | If the worker disappears |
+| --- | --- | --- |
+| `checking` | Authorization, tools and evidence settings are being verified | The attempt is given back: the target never heard from this worker |
+| `scanning` | The scan is about to start or is running | The attempt counts: the target may have been contacted |
+
+Without this distinction a job with the default single attempt was lost whenever a worker was
+restarted during the checks. Attempts are given back up to the absolute limit of 10, so a job
+that keeps killing its worker still ends as `failed`. Recording `scanning` also requires the
+lease: a worker that stalled and lost its job stops there and never contacts the target.
+
+Olympus does not resume a scanner halfway. The tools it runs offer no common way to do it, so
+a new attempt starts the scan again.
+
+## A full queue
+
+At most `THEMIS_MAX_QUEUED_JOBS` jobs may wait (default 1000, 1–100000). Past the limit a new
+job is refused and nothing is stored: the API and the Web answer **503** with `Retry-After`,
+the CLI exits with code 6. Running jobs do not count, and resubmitting an existing
+`idempotency_key` still returns its job. `olympus themis jobs health` reports `queue_limit`
+and `queue_full`. Set the same value for every service that shares the database.
+
+## Engine profile and longest run
+
+`--engine-profile` and `--timeout` (API: `engine_profile`, `timeout_seconds`) travel with the
+job. A profile must be declared in the engine manifest and the timeout cannot exceed 3600
+seconds; both are checked on submission and again by the worker. See
+[`engines/RESOURCES.md`](engines/RESOURCES.md).
+
 ## Retries, backoff and idempotency
 
 - `max_attempts` (1–10, default **1**) bounds executions of one job. The default
@@ -88,7 +120,7 @@ expiry immediately before execution.
 
 ## Schema versioning, migration and durability
 
-- The SQLite layout carries `PRAGMA user_version`; the current version is **3**.
+- The SQLite layout carries `PRAGMA user_version`; the current version is **4**.
 - `initialize()` migrates forward: a fresh file gets the current schema, and a
   pre-versioning database is altered in place (leases, attempt budget,
   availability and idempotency columns are added, `available_at` is backfilled
@@ -117,7 +149,7 @@ operator-visible at the same time:
   shared `redact_text`, and absolute filesystem paths reduced to
   `[path]/<name>` — an error message must not describe the server's layout.
 - **`scope_path` is server-side state.** The `olympus.themis-job` document
-  (`3.0.0`) publishes `scope_name` only; workers read the real path through
+  (`4.0.0`) publishes `scope_name` only; workers read the real path through
   `execution_record()`, which no API surfaces.
 - **`manifest_sha256` binds authorization provenance.** New jobs may persist
   the lowercase SHA-256 digest of their signed engagement manifest. Legacy jobs

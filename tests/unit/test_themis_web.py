@@ -3317,3 +3317,76 @@ def test_the_wizard_and_the_command_line_queue_the_same_job(tmp_path: Path) -> N
     ]
     assert plain[0] == plain[1]
     assert plain[0]["manifest_sha256"] == signed.manifest_sha256
+
+
+def test_guided_flow_carries_the_engine_options_to_the_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from olympus.themis.web_views import assessments
+
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nmap", "nuclei"})
+    client = _client(tmp_path)
+    _login(client)
+    csrf = _csrf(client)
+    assert 'value="nuclei:quick"' in client.get("/assessments/new").text
+
+    options = {"activity": "web", "scanner": "nuclei", "engine_profile": "nuclei:quick"}
+    preview = _preview(client, csrf, **options, timeout_seconds="600")
+    assert preview.status_code == 200, preview.text
+    assert "high,critical" in preview.text  # the planned command shows what the profile adds
+    assert "600 seconds" in preview.text
+    assert 'name="engine_profile" value="quick"' in preview.text
+
+    job_id = _submit(client, csrf, scanner="nuclei", engine_profile="quick", timeout_seconds="600")
+    detail = client.get(f"/jobs/{job_id}").text
+    assert "Engine profile" in detail and "600 seconds" in detail
+
+    other = _preview(
+        client, csrf, activity="network", scanner="nmap", engine_profile="nuclei:quick"
+    )
+    assert other.status_code == 422
+    assert "belongs to nuclei" in other.text
+    too_long = _preview(client, csrf, **options, timeout_seconds="3601")
+    assert too_long.status_code == 422
+    assert "Check these fields: Longest run, in seconds" in too_long.text
+
+
+def test_a_full_queue_is_explained_and_keeps_the_form(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("THEMIS_MAX_QUEUED_JOBS", "1")
+    client = _client(tmp_path)
+    _login(client)
+    csrf = _csrf(client)
+    _submit(client, csrf)
+    full = client.post(
+        "/jobs",
+        data={
+            "scanner": "nmap",
+            "target": "127.0.0.9",
+            "scope_id": "engagement",
+            "authorized": "on",
+            "csrf_token": csrf,
+        },
+    )
+    assert full.status_code == 503
+    assert full.headers["retry-after"] == "60"
+    assert "The queue is full (jobs waiting: 1)" in full.text
+    assert 'value="127.0.0.9"' in full.text
+
+
+def test_missing_resources_are_explained_with_a_remedy(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    job_id = _submit(client, _csrf(client), scanner="nuclei")
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    store.claim_next("worker-a")
+    store.complete(
+        job_id,
+        worker_id="worker-a",
+        state=JobState.FAILED,
+        error="EngineResourceError: nuclei needs 1024 MiB of free memory",
+    )
+    page = client.get(f"/jobs/{job_id}").text
+    assert "did not have enough memory or disk space" in page
+    assert "1024 MiB" in page

@@ -91,7 +91,7 @@ class NucleiAdapter(ScannerAdapter):
         if templates:
             values["-templates"] = templates
         try:
-            return build_argv(manifest_for(self.name), values)
+            return build_argv(manifest_for(self.name), values, profile=request.engine_profile)
         except ArgvError as exc:
             raise ParseError(f"nuclei command refused: {exc}") from exc
 

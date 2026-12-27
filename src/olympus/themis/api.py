@@ -101,6 +101,7 @@ from olympus.themis.jobs import (
     TERMINAL_STATES,
     IdempotencyConflict,
     JobState,
+    QueueFullError,
     ThemisJob,
     ThemisJobStore,
 )
@@ -407,6 +408,10 @@ class JobSubmission(BaseModel):
         default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
     )
     max_attempts: int = Field(default=1, ge=1, le=MAX_ATTEMPTS_LIMIT)
+    #: One of the profiles listed for the scanner; omitted, the engine runs in full.
+    engine_profile: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,31}$")
+    #: Longest run in seconds; omitted, the engine's own default applies.
+    timeout_seconds: int | None = Field(default=None, ge=1, le=3_600)
 
 
 class EngagementList(BaseModel):
@@ -425,7 +430,7 @@ class JobList(BaseModel):
 
     schema_name: Literal["olympus.themis-job-list"] = "olympus.themis-job-list"
     # The list version tracks its embedded olympus.themis-job contract.
-    schema_version: Literal["3.0.0"] = "3.0.0"
+    schema_version: Literal["4.0.0"] = "4.0.0"
     count: int
     jobs: list[ThemisJob]
 
@@ -1638,11 +1643,17 @@ def create_app(settings: ApiSettings, observability: Observability | None = None
                 manifest_sha256=manifest_sha256,
                 idempotency_key=body.idempotency_key,
                 max_attempts=body.max_attempts,
+                engine_profile=body.engine_profile,
+                timeout_seconds=body.timeout_seconds,
             )
             with telemetry.span("themis.job.queued", Correlation(job_id=job.job_id)):
                 return job
         except IdempotencyConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except QueueFullError as exc:
+            raise HTTPException(
+                status_code=503, detail=str(exc), headers={"Retry-After": "60"}
+            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

@@ -280,6 +280,11 @@ def themis_preview(
         "can gate a scan on readiness. Runs the engine's version probe. Off by default: a "
         "plain preview launches nothing.",
     ),
+    engine_profile: str | None = typer.Option(
+        None,
+        "--engine-profile",
+        help="Named engine profile from its manifest, e.g. nuclei 'quick'. Default: the full run.",
+    ),
     timeout: float | None = typer.Option(
         None,
         "--timeout",
@@ -344,6 +349,7 @@ def themis_preview(
             simulate=simulate,
             timeout_seconds=timeout,
             deadline_seconds=deadline,
+            engine_profile=engine_profile,
             output_path=Path(output) if output else None,
             audit_path=Path(audit) if audit else None,
         )

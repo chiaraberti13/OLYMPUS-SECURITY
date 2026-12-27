@@ -14,7 +14,7 @@ from olympus.core.enums import FindingStatus, Severity
 from olympus.core.i18n import msg
 from olympus.core.models import Asset, Finding
 from olympus.integrations.activity import RiskClass
-from olympus.themis.jobs import TERMINAL_STATES, JobState, ThemisJob
+from olympus.themis.jobs import TERMINAL_STATES, JobCheckpoint, JobState, ThemisJob
 from olympus.themis.web_context import safe
 from olympus.vulcan.report import (
     ReportSection,
@@ -41,6 +41,13 @@ STATE_LABELS: dict[JobState, str] = {
 }
 
 
+#: What the last recorded checkpoint tells the operator about the target.
+CHECKPOINT_LABELS: dict[JobCheckpoint, str] = {
+    JobCheckpoint.CHECKING: msg("Checking authorization and tools; the target was not contacted"),
+    JobCheckpoint.SCANNING: msg("Scan started; the target may have been contacted"),
+}
+
+
 def when(moment: datetime) -> str:
     """Show an instant to a person: to the second, always in UTC."""
     return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -61,6 +68,11 @@ def present_job(job: ThemisJob) -> dict[str, object]:
         "is_terminal": job.state in TERMINAL_STATES,
         "attempts": job.attempts,
         "max_attempts": job.max_attempts,
+        "engine_profile": job.engine_profile,
+        "timeout_seconds": job.timeout_seconds,
+        "checkpoint_label": CHECKPOINT_LABELS.get(job.checkpoint)
+        if job.checkpoint and job.state not in {JobState.SUCCEEDED, JobState.PARTIAL}
+        else None,
         "created_at": when(job.created_at),
         "updated_at": when(job.updated_at),
         "finished_at": when(job.finished_at) if job.finished_at else None,

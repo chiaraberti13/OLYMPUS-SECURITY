@@ -244,6 +244,7 @@ def _build_planned_command(
     target_kind: str,
     host: str,
     *,
+    engine_profile: str | None = None,
     adapter_factory: Callable[[str], ScannerAdapter] | None = None,
 ) -> tuple[str, ...] | None:
     """Return the redacted argv a native adapter would run for ``host``, or ``None``.
@@ -267,7 +268,9 @@ def _build_planned_command(
     except UnknownScannerError:
         return None
     try:
-        scan_request = ScanRequest(scanner=scanner, target=target, target_kind=target_kind)
+        scan_request = ScanRequest(
+            scanner=scanner, target=target, target_kind=target_kind, engine_profile=engine_profile
+        )
         argv = adapter.build_argv(host, scan_request)
     except (ValueError, OSError):
         return None
@@ -293,6 +296,7 @@ def _planned_command(
         request.target,
         request.target_kind,
         host,
+        engine_profile=request.engine_profile,
         adapter_factory=adapter_factory,
     )
 
@@ -303,6 +307,7 @@ def planned_command(
     target_kind: str,
     scope: ThemisScope,
     *,
+    engine_profile: str | None = None,
     adapter_factory: Callable[[str], ScannerAdapter] | None = None,
 ) -> tuple[str, ...] | None:
     """Public offline dry-run: the redacted argv a scan would run, or ``None``.
@@ -323,7 +328,12 @@ def planned_command(
     except (SsrfBlockedError, OutOfScopeError, TargetValidationError):
         return None
     return _build_planned_command(
-        scanner, target, target_kind, host, adapter_factory=adapter_factory
+        scanner,
+        target,
+        target_kind,
+        host,
+        engine_profile=engine_profile,
+        adapter_factory=adapter_factory,
     )
 
 
@@ -350,6 +360,7 @@ def preview_run(
         # the engine preflight/doctor path and must not prevent rendering the
         # planned budget on a workstation with a smaller local sandbox.
         enforce_memory=False,
+        engine_profile=request.engine_profile,
     )
 
     activity_profile = profile(request.scanner)

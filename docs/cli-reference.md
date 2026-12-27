@@ -1579,6 +1579,8 @@ Persist one manifest-authorized scan job without executing it.
 | `--database`, `-d` | option | no | — | — |
 | `--idempotency-key` | option | no | — | Resubmitting the same key returns the existing job instead of queueing a second. |
 | `--max-attempts` | option | no | `1` | Execution attempts before the job is failed. |
+| `--engine-profile` | option | no | — | Named engine profile from its manifest, e.g. nuclei 'quick'. Default: the full run. |
+| `--timeout` | option | no | — | Longest run in seconds. Default: the engine's. |
 | `--signed-manifest` | option | no | — | Signed engagement manifest authorizing this exact target and scanner. |
 | `--manifest-public-key` | option | no | — | Pinned Ed25519 approver public key used to verify the manifest. |
 | `--engagement-storage` | option | no | — | Directory holding the durable signed-manifest and revocation store. |
@@ -1706,6 +1708,7 @@ Show the safety preview of a single planned scan.
 | `--simulate` | option | no | `False` | Preview a simulated run (no live traffic, no authorization). |
 | `--i-am-authorized` | option | no | `False` | Reflect that live authorization would be asserted. |
 | `--require-engine` | option | no | `False` | Exit 8 (engine missing) if the scanner's engine is not ready — binary, version/commit and pinned data (e.g. nuclei templates) all checked — so automation can gate a scan on readiness. Runs the engine's version probe. Off by default: a plain preview launches nothing. |
+| `--engine-profile` | option | no | — | Named engine profile from its manifest, e.g. nuclei 'quick'. Default: the full run. |
 | `--timeout` | option | no | — | Per-process timeout. Omit it to preview the reviewed engine default. |
 | `--deadline` | option | no | — | Overall deadline. Omit it to preview the shared derived deadline. |
 | `--output`, `-o` | option | no | — | Where a result would be written. |
@@ -1747,6 +1750,7 @@ Run a real scanner with explicit execution states (never implicit simulation).
 | `--target` | option | no | — | Authorized target (host/url/domain). |
 | `--kind` | option | no | `host` | Target kind: host, url, or domain. |
 | `--scope` | option | no | — | Versioned Themis scope JSON file. |
+| `--engine-profile` | option | no | — | Named engine profile from its manifest, e.g. nuclei 'quick'. Default: the full run. |
 | `--timeout` | option | no | — | Per-process timeout in seconds. Default 300, or the engine's measured value when its manifest is reviewed (nuclei: 1200). |
 | `--deadline` | option | no | — | Overall scan deadline in seconds (default 600, or timeout+300). |
 | `--max-scope-bytes` | option | no | `1000000` | — |

@@ -102,6 +102,18 @@
       <label for="max_attempts">{{ _("Max attempts") }}</label>
       <input id="max_attempts" name="max_attempts" type="number" min="1" max="5"
              value="{{ form.max_attempts or 1 }}">
+      <label for="timeout_seconds">{{ _("Longest run, in seconds") }}</label>
+      <input id="timeout_seconds" name="timeout_seconds" type="number" min="1" max="3600"
+             value="{{ form.timeout_seconds or '' }}" aria-describedby="timeout-hint">
+      <p class="muted" id="timeout-hint">{{ _("Leave it empty to use the limit of the tool. No run can last longer than one hour.") }}</p>
+      <label for="engine_profile">{{ _("Engine profile") }}</label>
+      <select id="engine_profile" name="engine_profile" aria-describedby="profile-hint">
+        <option value="">{{ _("Full run") }}</option>
+        {% for profile in profiles %}
+        <option value="{{ profile.value }}" {% if form.engine_profile == profile.value %}selected{% endif %}>{{ profile.scanner }} · {{ profile.name }} — {{ profile.summary | t }}</option>
+        {% endfor %}
+      </select>
+      <p class="muted" id="profile-hint">{{ _("A profile runs the same tool with fewer checks, so it finds less.") }}</p>
       <label for="idempotency_key">{{ _("Idempotency key (optional)") }}</label>
       <input id="idempotency_key" name="idempotency_key" value="{{ form.idempotency_key or '' }}"
              pattern="[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}" maxlength="128">

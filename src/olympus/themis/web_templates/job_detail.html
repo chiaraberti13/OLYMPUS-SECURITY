@@ -78,6 +78,9 @@
     <dt>{{ _("Scanner") }}</dt><dd>{{ job.scanner }}</dd>
     <dt>{{ _("Target") }}</dt><dd class="target">{{ job.target }} ({{ job.target_kind | label }})</dd>
     <dt>{{ _("Scope") }}</dt><dd>{{ job.scope_name }}</dd>
+    {% if job.engine_profile %}<dt>{{ _("Engine profile") }}</dt><dd>{{ job.engine_profile }}</dd>{% endif %}
+    {% if job.timeout_seconds %}<dt>{{ _("Longest run") }}</dt><dd>{% trans trimmed seconds=job.timeout_seconds %}{{ seconds }} seconds{% endtrans %}</dd>{% endif %}
+    {% if job.checkpoint_label %}<dt>{{ _("Progress") }}</dt><dd>{{ job.checkpoint_label }}</dd>{% endif %}
     <dt>{{ _("Attempts") }}</dt><dd>{{ job.attempts }}/{{ job.max_attempts }}</dd>
     <dt>{{ _("Created") }}</dt><dd>{{ job.created_at }}</dd>
     <dt>{{ _("Updated") }}</dt><dd>{{ job.updated_at }}</dd>

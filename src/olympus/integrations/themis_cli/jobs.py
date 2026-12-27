@@ -107,6 +107,14 @@ def themis_jobs_submit(
     max_attempts: int = typer.Option(
         1, "--max-attempts", min=1, max=10, help="Execution attempts before the job is failed."
     ),
+    engine_profile: str | None = typer.Option(
+        None,
+        "--engine-profile",
+        help="Named engine profile from its manifest, e.g. nuclei 'quick'. Default: the full run.",
+    ),
+    timeout: int | None = typer.Option(
+        None, "--timeout", min=1, max=3600, help="Longest run in seconds. Default: the engine's."
+    ),
     signed_manifest: str = typer.Option(
         "",
         "--signed-manifest",
@@ -136,7 +144,7 @@ def themis_jobs_submit(
         MAX_DOCUMENT_BYTES,
         SqliteEngagementStore,
     )
-    from olympus.themis.jobs import ThemisJobStore
+    from olympus.themis.jobs import QueueFullError, ThemisJobStore
 
     if not i_am_authorized:
         typer.echo("olympus: queued live work requires --i-am-authorized", err=True)
@@ -191,7 +199,12 @@ def themis_jobs_submit(
             manifest_sha256=signed.manifest_sha256,
             idempotency_key=idempotency_key,
             max_attempts=max_attempts,
+            engine_profile=engine_profile,
+            timeout_seconds=timeout,
         )
+    except QueueFullError as exc:
+        typer.echo(f"olympus: {exc}", err=True)
+        raise typer.Exit(code=ExitCode.FAILED) from exc
     except ValueError as exc:
         typer.echo(f"olympus: {exc}", err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
@@ -219,7 +232,7 @@ def themis_jobs_list(
         json.dumps(
             {
                 "schema_name": "olympus.themis-job-list",
-                "schema_version": "3.0.0",
+                "schema_version": "4.0.0",
                 "count": len(jobs),
                 "jobs": [job.model_dump(mode="json") for job in jobs],
             },

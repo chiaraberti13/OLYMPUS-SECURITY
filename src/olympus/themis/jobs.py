@@ -58,17 +58,22 @@ from olympus.engines.preflight import PreflightVerdict
 from olympus.integrations.activity import RiskClass
 from olympus.integrations.activity import profile as activity_profile
 from olympus.themis.application import ThemisApplicationService, ThemisRunRequest
+from olympus.themis.config import get as get_env
 from olympus.themis.config import live_enabled
 from olympus.themis.model import ScanResult
+from olympus.themis.resources import MAX_ENGINE_TIMEOUT_SECONDS, resolve_engine_runtime_budget
 from olympus.themis.runner import TerminationCause
 from olympus.themis.states import ExecutionState
 
 #: Bumped whenever the SQLite layout changes; ``initialize`` migrates forward.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 DEFAULT_LEASE_SECONDS = 300.0
 DEFAULT_HEARTBEAT_SECONDS = 60.0
 MAX_ATTEMPTS_LIMIT = 10
+#: Jobs that may wait at once before new ones are refused (``THEMIS_MAX_QUEUED_JOBS``).
+DEFAULT_MAX_QUEUED_JOBS = 1_000
+MAX_QUEUED_JOBS_LIMIT = 100_000
 
 WORKER_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$")
 IDEMPOTENCY_KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
@@ -136,6 +141,22 @@ class SchemaVersionError(JobStoreError):
     """Raised when the database was written by a newer Olympus release."""
 
 
+class QueueFullError(JobStoreError):
+    """Raised when the queue is at its limit: submit again later, nothing was stored."""
+
+
+class JobCheckpoint(StrEnum):
+    """How far a running attempt got, recorded before the step it names begins.
+
+    It decides what an interruption means. A worker lost while ``checking`` never sent
+    anything to the target, so its attempt is given back; from ``scanning`` on, the target
+    may have been contacted and the attempt counts.
+    """
+
+    CHECKING = "checking"
+    SCANNING = "scanning"
+
+
 class IdempotencyConflict(ValueError):
     """Raised when an idempotency key is reused for a different request."""
 
@@ -156,14 +177,15 @@ EnginePreflight = Callable[[str], PreflightVerdict]
 class ThemisJob(BaseModel):
     """Versioned job document returned consistently by CLI, API and workers.
 
-    ``3.0.0`` adds the digest of the signed engagement manifest. Legacy jobs
-    migrate with ``None`` rather than receiving invented authorization provenance.
+    ``3.0.0`` adds the digest of the signed engagement manifest; ``4.0.0`` the engine
+    profile, the requested timeout and the last checkpoint. Legacy jobs migrate with
+    ``None`` rather than receiving invented provenance.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     schema_name: Literal["olympus.themis-job"] = "olympus.themis-job"
-    schema_version: Literal["3.0.0"] = "3.0.0"
+    schema_version: Literal["4.0.0"] = "4.0.0"
     job_id: str = Field(pattern=r"^THEMIS-[A-F0-9]{32}$")
     idempotency_key: str | None = Field(default=None, max_length=128)
     manifest_sha256: str | None = Field(default=None, pattern=SHA256_PATTERN.pattern)
@@ -175,6 +197,9 @@ class ThemisJob(BaseModel):
     authorized: bool
     attempts: int = Field(ge=0, le=MAX_ATTEMPTS_LIMIT)
     max_attempts: int = Field(ge=1, le=MAX_ATTEMPTS_LIMIT)
+    engine_profile: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,31}$")
+    timeout_seconds: int | None = Field(default=None, ge=1, le=3_600)
+    checkpoint: JobCheckpoint | None = None
     worker_id: str | None = Field(default=None, max_length=64)
     created_at: datetime
     updated_at: datetime
@@ -189,7 +214,7 @@ class ThemisJob(BaseModel):
 
 def load_job_document(raw: object) -> ThemisJob:
     """Load a current job document or migrate a declared legacy shape."""
-    candidate = migrate_document(raw, schema_name="olympus.themis-job", current_version="3.0.0")
+    candidate = migrate_document(raw, schema_name="olympus.themis-job", current_version="4.0.0")
     return ThemisJob.model_validate(candidate)
 
 
@@ -206,6 +231,8 @@ class JobExecution:
     authorized: bool
     attempts: int
     max_attempts: int
+    engine_profile: str | None = None
+    timeout_seconds: int | None = None
 
 
 @dataclass(frozen=True)
@@ -246,6 +273,12 @@ class EngineHealth:
     by_state: dict[str, int]
     active: int
     expired_leases: int
+    queue_limit: int = DEFAULT_MAX_QUEUED_JOBS
+
+    @property
+    def queue_full(self) -> bool:
+        """New jobs are being refused; running work is not affected."""
+        return self.by_state.get(JobState.QUEUED.value, 0) >= self.queue_limit
 
     @property
     def degraded(self) -> bool:
@@ -257,6 +290,8 @@ class EngineHealth:
             "active": self.active,
             "expired_leases": self.expired_leases,
             "degraded": self.degraded,
+            "queue_limit": self.queue_limit,
+            "queue_full": self.queue_full,
         }
 
 
@@ -317,6 +352,18 @@ def _validated_concurrency_limit(limit: int | None) -> int | None:
     return limit
 
 
+def configured_queue_limit() -> int:
+    """Return the queue limit from ``THEMIS_MAX_QUEUED_JOBS``, refusing an invalid value."""
+    raw = get_env("THEMIS_MAX_QUEUED_JOBS", "").strip()
+    if not raw:
+        return DEFAULT_MAX_QUEUED_JOBS
+    if not raw.isascii() or not raw.isdigit() or not 1 <= int(raw) <= MAX_QUEUED_JOBS_LIMIT:
+        raise ValueError(
+            f"THEMIS_MAX_QUEUED_JOBS must be an integer between 1 and {MAX_QUEUED_JOBS_LIMIT}"
+        )
+    return int(raw)
+
+
 @dataclass(frozen=True)
 class ThemisJobStore:
     """SQLite repository with atomic claims, leases and explicit transitions."""
@@ -325,6 +372,7 @@ class ThemisJobStore:
     lease_seconds: float = DEFAULT_LEASE_SECONDS
     backoff_seconds: float = 5.0
     max_backoff_seconds: float = 300.0
+    max_queued_jobs: int = field(default_factory=configured_queue_limit)
 
     #: Bounded budget (seconds) for switching a cold database to WAL under
     #: concurrent opens; not a dataclass field.
@@ -335,6 +383,8 @@ class ThemisJobStore:
             raise ValueError("lease_seconds must be between 1 and 86400")
         if not 0.0 <= self.backoff_seconds <= self.max_backoff_seconds <= 3_600.0:
             raise ValueError("backoff must be between 0 and max_backoff (<= 3600)")
+        if not 1 <= self.max_queued_jobs <= MAX_QUEUED_JOBS_LIMIT:
+            raise ValueError(f"max_queued_jobs must be between 1 and {MAX_QUEUED_JOBS_LIMIT}")
 
     # -- schema ------------------------------------------------------------- #
     def initialize(self) -> None:
@@ -484,13 +534,13 @@ class ThemisJobStore:
             source.close()
 
     def _migrate(self, db: sqlite3.Connection, version: int) -> None:
-        if version not in {0, 2, SCHEMA_VERSION}:
+        if version not in {0, 2, 3, SCHEMA_VERSION}:
             raise SchemaVersionError(f"unsupported Themis job schema {version}; migration refused")
         legacy = db.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'themis_jobs'"
         ).fetchone()
         if version == 0 and legacy is None:
-            _execute_schema_statements(db, _SCHEMA_V3_STATEMENTS)
+            _execute_schema_statements(db, _SCHEMA_V4_STATEMENTS)
             return
         if version == 0:
             # A pre-versioning database: add what v2/v3 introduced, keeping rows.
@@ -503,6 +553,7 @@ class ThemisJobStore:
                 ("lease_expires_at", "TEXT"),
                 ("heartbeat_at", "TEXT"),
                 ("manifest_sha256", _MANIFEST_COLUMN),
+                *_V4_COLUMNS,
             ):
                 db.execute(f"ALTER TABLE themis_jobs ADD COLUMN {column} {definition}")
             db.execute("UPDATE themis_jobs SET available_at = created_at")
@@ -510,6 +561,9 @@ class ThemisJobStore:
             return
         if version == 2:
             db.execute(f"ALTER TABLE themis_jobs ADD COLUMN manifest_sha256 {_MANIFEST_COLUMN}")
+        if version in {2, 3}:
+            for column, definition in _V4_COLUMNS:
+                db.execute(f"ALTER TABLE themis_jobs ADD COLUMN {column} {definition}")
 
     # -- submission --------------------------------------------------------- #
     def submit(
@@ -523,8 +577,14 @@ class ThemisJobStore:
         manifest_sha256: str | None = None,
         idempotency_key: str | None = None,
         max_attempts: int = 1,
+        engine_profile: str | None = None,
+        timeout_seconds: int | None = None,
     ) -> ThemisJob:
-        """Persist one authorized job; an idempotency key makes retries safe."""
+        """Persist one authorized job; an idempotency key makes retries safe.
+
+        A full queue refuses the job with :class:`QueueFullError` and stores nothing. An
+        idempotent resubmission still returns its existing job.
+        """
         self.initialize()
         if not 1 <= max_attempts <= MAX_ATTEMPTS_LIMIT:
             raise ValueError(f"max_attempts must be between 1 and {MAX_ATTEMPTS_LIMIT}")
@@ -543,6 +603,18 @@ class ThemisJobStore:
             authorized=authorized,
             live_enabled=False,
         )
+        # The same resolver the worker uses, so a wrong profile or timeout is refused now.
+        resolve_engine_runtime_budget(
+            scanner,
+            timeout_seconds=timeout_seconds,
+            deadline_seconds=None,
+            enforce_memory=False,
+            engine_profile=engine_profile,
+        )
+        if timeout_seconds is not None and not 1 <= timeout_seconds <= MAX_ENGINE_TIMEOUT_SECONDS:
+            raise ValueError(
+                f"timeout_seconds must be between 1 and {MAX_ENGINE_TIMEOUT_SECONDS:.0f}"
+            )
         resolved_scope = str(scope_path.resolve())
         if idempotency_key is not None:
             existing = self._by_idempotency_key(idempotency_key)
@@ -555,18 +627,30 @@ class ThemisJobStore:
                     resolved_scope,
                     authorized,
                     manifest_sha256,
+                    engine_profile,
+                    timeout_seconds,
                 )
                 return self.get(existing["job_id"])
         timestamp = _now()
         job_id = f"THEMIS-{uuid4().hex.upper()}"
         try:
-            with self._transaction() as db:
+            # Counting and inserting under one write lock keeps the limit exact when several
+            # interfaces submit at the same time.
+            with self._transaction(immediate=True) as db:
+                waiting = db.execute(
+                    "SELECT COUNT(*) FROM themis_jobs WHERE state = ?", (JobState.QUEUED.value,)
+                ).fetchone()[0]
+                if int(waiting) >= self.max_queued_jobs:
+                    raise QueueFullError(
+                        f"the job queue is full ({self.max_queued_jobs} jobs waiting): wait for "
+                        "workers to finish some, or cancel jobs that are no longer needed"
+                    )
                 db.execute(
                     """INSERT INTO themis_jobs
                     (job_id, idempotency_key, manifest_sha256, scanner, target, target_kind,
                      scope_path, authorized, state, attempts, max_attempts, available_at,
-                     created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)""",
+                     created_at, updated_at, engine_profile, timeout_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)""",
                     (
                         job_id,
                         idempotency_key,
@@ -581,6 +665,8 @@ class ThemisJobStore:
                         timestamp,
                         timestamp,
                         timestamp,
+                        engine_profile,
+                        timeout_seconds,
                     ),
                 )
         except sqlite3.IntegrityError:  # concurrent submit with the same key
@@ -597,6 +683,8 @@ class ThemisJobStore:
                 resolved_scope,
                 authorized,
                 manifest_sha256,
+                engine_profile,
+                timeout_seconds,
             )
             return self.get(existing["job_id"])
         return self.get(job_id)
@@ -710,6 +798,8 @@ class ThemisJobStore:
         scope_path: str,
         authorized: bool,
         manifest_sha256: str | None,
+        engine_profile: str | None,
+        timeout_seconds: int | None,
     ) -> None:
         recorded = (
             row["scanner"],
@@ -718,6 +808,8 @@ class ThemisJobStore:
             row["scope_path"],
             bool(row["authorized"]),
             row["manifest_sha256"],
+            row["engine_profile"],
+            row["timeout_seconds"],
         )
         if recorded != (
             scanner,
@@ -726,6 +818,8 @@ class ThemisJobStore:
             scope_path,
             authorized,
             manifest_sha256,
+            engine_profile,
+            timeout_seconds,
         ):
             raise IdempotencyConflict(
                 f"idempotency key {row['idempotency_key']!r} was already used for a "
@@ -765,6 +859,8 @@ class ThemisJobStore:
             authorized=bool(row["authorized"]),
             attempts=int(row["attempts"]),
             max_attempts=int(row["max_attempts"]),
+            engine_profile=row["engine_profile"],
+            timeout_seconds=row["timeout_seconds"],
         )
 
     def list(self, *, limit: int = 100, state: JobState | None = None) -> JobRecords:
@@ -815,7 +911,10 @@ class ThemisJobStore:
         counts = self.counts_by_state()
         active = counts.get(JobState.QUEUED.value, 0) + counts.get(JobState.RUNNING.value, 0)
         return EngineHealth(
-            by_state=counts, active=active, expired_leases=self.expired_lease_count()
+            by_state=counts,
+            active=active,
+            expired_leases=self.expired_lease_count(),
+            queue_limit=self.max_queued_jobs,
         )
 
     # -- leases ------------------------------------------------------------- #
@@ -848,7 +947,7 @@ class ThemisJobStore:
             changed = db.execute(
                 """UPDATE themis_jobs
                 SET state = ?, worker_id = ?, attempts = attempts + 1,
-                    lease_expires_at = ?, heartbeat_at = ?,
+                    lease_expires_at = ?, heartbeat_at = ?, checkpoint = ?,
                     started_at = COALESCE(started_at, ?), updated_at = ?
                 WHERE job_id = ? AND state = ?""",
                 (
@@ -856,6 +955,7 @@ class ThemisJobStore:
                     owner,
                     _at(self.lease_seconds),
                     timestamp,
+                    JobCheckpoint.CHECKING.value,
                     timestamp,
                     timestamp,
                     row["job_id"],
@@ -884,13 +984,41 @@ class ThemisJobStore:
             raise LeaseLostError(f"job {job_id} is no longer leased by worker {worker_id}")
         return self.get(job_id)
 
+    def record_scanning(self, job_id: str, worker_id: str) -> None:
+        """Record that the scan is about to start, or refuse if the lease is gone.
+
+        A worker that stalled during the checks and lost its job stops here, before the
+        target hears from it, instead of scanning alongside the new owner.
+        """
+        timestamp = _now()
+        with self._transaction(immediate=True) as db:
+            changed = db.execute(
+                """UPDATE themis_jobs SET checkpoint = ?, lease_expires_at = ?, heartbeat_at = ?,
+                updated_at = ? WHERE job_id = ? AND state = ? AND worker_id = ?""",
+                (
+                    JobCheckpoint.SCANNING.value,
+                    _at(self.lease_seconds),
+                    timestamp,
+                    timestamp,
+                    job_id,
+                    JobState.RUNNING.value,
+                    worker_id,
+                ),
+            ).rowcount
+        if changed != 1:
+            raise LeaseLostError(f"job {job_id} is no longer leased by worker {worker_id}")
+
     def recover_expired_leases(self) -> JobRecords:
-        """Requeue (or fail) running jobs whose worker stopped renewing its lease."""
+        """Requeue (or fail) running jobs whose worker stopped renewing its lease.
+
+        An attempt interrupted before the scan started is given back, up to the absolute
+        attempt limit, because the target never heard from it.
+        """
         self.initialize()
         timestamp = _now()
         with self._transaction(immediate=True) as db:
             rows = db.execute(
-                """SELECT job_id, worker_id, attempts, max_attempts FROM themis_jobs
+                """SELECT job_id, worker_id, attempts, max_attempts, checkpoint FROM themis_jobs
                 WHERE state = ? AND lease_expires_at IS NOT NULL AND lease_expires_at < ?""",
                 (JobState.RUNNING.value, timestamp),
             ).fetchall()
@@ -900,7 +1028,16 @@ class ThemisJobStore:
                     f"lease expired: worker {row['worker_id']} stopped reporting after "
                     f"attempt {row['attempts']}"
                 )
-                if int(row["attempts"]) < int(row["max_attempts"]):
+                allowed = int(row["max_attempts"])
+                if row["checkpoint"] == JobCheckpoint.CHECKING.value:
+                    reason += ", before the scan started"
+                    if allowed < MAX_ATTEMPTS_LIMIT:
+                        allowed += 1
+                        db.execute(
+                            "UPDATE themis_jobs SET max_attempts = ? WHERE job_id = ?",
+                            (allowed, row["job_id"]),
+                        )
+                if int(row["attempts"]) < allowed:
                     self._requeue_row(db, row["job_id"], int(row["attempts"]), reason)
                 else:
                     db.execute(
@@ -1155,7 +1292,14 @@ _MANIFEST_COLUMN = (
     "(length(manifest_sha256) = 64 AND manifest_sha256 NOT GLOB '*[^0-9a-f]*'))"
 )
 
-_CREATE_JOBS_V3 = f"""
+#: Version 4 (API-3, TOOLS-4.3): how the engine runs, and how far the attempt got.
+_V4_COLUMNS = (
+    ("engine_profile", "TEXT"),
+    ("timeout_seconds", "INTEGER"),
+    ("checkpoint", "TEXT CHECK (checkpoint IS NULL OR checkpoint IN ('checking', 'scanning'))"),
+)
+
+_CREATE_JOBS_V4 = f"""
 CREATE TABLE themis_jobs (
     job_id TEXT PRIMARY KEY,
     idempotency_key TEXT,
@@ -1179,7 +1323,8 @@ CREATE TABLE themis_jobs (
     result_json TEXT,
     error TEXT,
     cancel_requested INTEGER NOT NULL DEFAULT 0
-        CHECK (cancel_requested IN (0, 1))
+        CHECK (cancel_requested IN (0, 1)),
+    {", ".join(" ".join(column) for column in _V4_COLUMNS)}
 )
 """
 
@@ -1190,7 +1335,7 @@ _INDEXES_V2_STATEMENTS = (
        ON themis_jobs(idempotency_key) WHERE idempotency_key IS NOT NULL""",
 )
 
-_SCHEMA_V3_STATEMENTS = (_CREATE_JOBS_V3, *_INDEXES_V2_STATEMENTS)
+_SCHEMA_V4_STATEMENTS = (_CREATE_JOBS_V4, *_INDEXES_V2_STATEMENTS)
 
 _JOB_COLUMNS = frozenset(
     {
@@ -1216,6 +1361,7 @@ _JOB_COLUMNS = frozenset(
         "result_json",
         "error",
         "cancel_requested",
+        *(name for name, _ in _V4_COLUMNS),
     }
 )
 
@@ -1499,6 +1645,7 @@ class ThemisWorker:
                 with _Heartbeat(
                     self.store, job.job_id, self.worker_id, job_cancellation, self.heartbeat_seconds
                 ):
+                    self.store.record_scanning(job.job_id, self.worker_id)
                     result = self.application.run(
                         ThemisRunRequest(
                             scanner=record.scanner,
@@ -1511,6 +1658,8 @@ class ThemisWorker:
                             manifest_sha256=record.manifest_sha256,
                             audit_path=audit_path,
                             cancellation=job_cancellation,
+                            timeout_seconds=record.timeout_seconds,
+                            engine_profile=record.engine_profile,
                             evidence_path=evidence_path,
                             evidence_signer=self.evidence_signer if evidence_path else None,
                         )
@@ -1727,6 +1876,9 @@ def _job(row: sqlite3.Row) -> ThemisJob:
         authorized=bool(row["authorized"]),
         attempts=int(row["attempts"]),
         max_attempts=int(row["max_attempts"]),
+        engine_profile=row["engine_profile"],
+        timeout_seconds=row["timeout_seconds"],
+        checkpoint=row["checkpoint"],
         worker_id=row["worker_id"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],

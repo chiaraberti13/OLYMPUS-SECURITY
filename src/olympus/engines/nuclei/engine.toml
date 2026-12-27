@@ -28,6 +28,8 @@ resource_profile = "network-heavy"
 # The sandbox limits ADDRESS SPACE (RLIMIT_AS), and Go reserves far more than it uses:
 # 2 GiB (the default) -> out of memory in 5 s; 4 GiB and 8 GiB -> complete.
 min_memory_bytes = 4294967296
+# Peak resident memory of the same run, ~0.9 GB, rounded up to 1 GiB.
+min_resident_bytes = 1073741824
 # The only flags the adapter may pass. -target and -templates take one runtime value each;
 # everything else is fixed. -omit-raw keeps session material out of evidence, -no-interactsh
 # forbids third-party callbacks, -disable-update-check forbids reaching out mid-scan.
@@ -35,6 +37,13 @@ value_flags = ["-target", "-templates"]
 optional_flags = ["-templates"]
 static_flags = ["-jsonl", "-silent", "-no-color", "-disable-update-check", "-no-interactsh", "-omit-raw", "-omit-template"]
 reviewed = true
+
+# Same engine, same pinned templates, fewer of them. Memory and timeout stay those of the
+# full set: this profile has not been measured on its own.
+[[adapter.profiles]]
+name = "quick"
+summary = "Only the templates rated high or critical."
+args = ["-severity", "high,critical"]
 
 [adapter.measurement]
 measured_at = "2026-11-03"

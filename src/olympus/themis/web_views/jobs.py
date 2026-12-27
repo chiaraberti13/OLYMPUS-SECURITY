@@ -92,6 +92,13 @@ def _assessment_outcome(job: ThemisJob) -> dict[str, object] | None:
         reason = safe(str(result["partial_reason"]))
     elif job.error:
         reason = safe(job.error)
+    # The worker records the class of the error first; this one has a remedy worth naming.
+    if (job.error or "").startswith("EngineResourceError:"):
+        explanation = msg(
+            "This server did not have enough memory or disk space for the tool, so the target was "
+            "not scanned. Free some, or ask the administrator to raise the limit named below, then "
+            "start the assessment again."
+        )
     finding_count = result.get("finding_count") if result else None
     return {
         "headline": headline,

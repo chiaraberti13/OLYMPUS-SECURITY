@@ -51,6 +51,7 @@ _ENV_NAME = r"^[A-Z][A-Z0-9_]{2,63}$"
 _BUILD_ARG = r"^--[a-z0-9][a-z0-9-]{0,40}(=[A-Za-z0-9/._-]{1,80})?$"
 _RUNTIME_PACKAGE = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}==[0-9][A-Za-z0-9._+-]{0,40}$"
 _FLAG = r"^-{1,2}[A-Za-z0-9][A-Za-z0-9-]{0,40}$"
+_PROFILE_ARG = r"^[A-Za-z0-9,._-]{1,64}$"
 _ENTRYPOINT = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$")
 
 DottedId = Annotated[str, StringConstraints(pattern=_DOTTED, max_length=64)]
@@ -129,6 +130,27 @@ class ResourceMeasurement(_Frozen):
     method: str = Field(min_length=1, max_length=500)
 
 
+class EngineProfile(_Frozen):
+    """A reviewed alternative way to run one engine, chosen by name and never by flags.
+
+    ``args`` is fixed data from the manifest, appended after the allow-listed flags: a
+    caller picks a profile, it cannot write a command line.
+    """
+
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,31}$")
+    summary: str = Field(min_length=1, max_length=200)
+    args: list[Annotated[str, StringConstraints(pattern=_PROFILE_ARG)]] = Field(
+        min_length=1, max_length=8
+    )
+    timeout_seconds: int | None = Field(default=None, ge=1, le=3600)
+
+    @model_validator(mode="after")
+    def _starts_with_a_flag(self) -> Self:
+        if not self.args[0].startswith("-"):
+            raise ValueError("profile args must start with a flag")
+        return self
+
+
 class Adapter(_Frozen):
     """Link to the existing :class:`~olympus.themis.base.ScannerAdapter` subclass."""
 
@@ -151,6 +173,10 @@ class Adapter(_Frozen):
     #: guessed. The sandbox default (2 GiB) is the operator's call and is never raised
     #: automatically; ``engines doctor`` reports the gap and the failure message names it.
     min_memory_bytes: int | None = Field(default=None, ge=64 * 1024 * 1024, le=64 * 1024**3)
+    #: Physical memory (bytes) the reviewed run kept resident. Compared with what the host
+    #: or container still has free, so a scan is refused instead of being killed halfway.
+    min_resident_bytes: int | None = Field(default=None, ge=16 * 1024 * 1024, le=64 * 1024**3)
+    profiles: list[EngineProfile] = Field(default_factory=list, max_length=8)
     #: False while ``timeout_seconds``/``resource_profile`` are estimates rather than
     #: values derived from evidence. A pilot review flips it; nobody should have to
     #: guess later which numbers were ever measured.
@@ -166,6 +192,9 @@ class Adapter(_Frozen):
             raise ValueError("a flag may appear once, as static or as value flag, never both")
         if not set(self.optional_flags) <= set(self.value_flags):
             raise ValueError("optional_flags must be a subset of value_flags")
+        names = [profile.name for profile in self.profiles]
+        if len(set(names)) != len(names) or "default" in names:
+            raise ValueError("profile names must be unique, and 'default' is reserved")
         if self.reviewed and self.measurement is None:
             raise ValueError("reviewed resource values require measurement metadata")
         if not self.reviewed and self.measurement is not None:
@@ -295,6 +324,17 @@ class EngineManifest(_Frozen):
 
     engine: Engine
     adapter: Adapter | None = None
+
+    def profile(self, name: str | None) -> EngineProfile | None:
+        """Return the named profile, ``None`` for the default run, or refuse the name."""
+        if name is None:
+            return None
+        known = self.adapter.profiles if self.adapter is not None else []
+        for item in known:
+            if item.name == name:
+                return item
+        offered = ", ".join(item.name for item in known) or "none"
+        raise ValueError(f"{self.engine.name} has no profile {name!r} (available: {offered})")
 
     @model_validator(mode="after")
     def _distribution_rules(self) -> Self:

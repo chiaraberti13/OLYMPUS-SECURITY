@@ -122,6 +122,15 @@ def _job_v2_to_v3(document: dict[str, Any]) -> dict[str, Any]:
     return migrated
 
 
+def _job_v3_to_v4(document: dict[str, Any]) -> dict[str, Any]:
+    """Add the engine options and the checkpoint, which older jobs never recorded."""
+    migrated = dict(document)
+    for name in ("engine_profile", "timeout_seconds", "checkpoint"):
+        migrated.setdefault(name, None)
+    migrated["schema_version"] = "4.0.0"
+    return migrated
+
+
 def _legacy_evidence(document: dict[str, Any]) -> dict[str, Any]:
     return _headers(document, "olympus.evidence", "1.0.0")
 
@@ -137,6 +146,7 @@ MIGRATIONS = (
     ContractMigration("olympus.themis-job", LEGACY, "1.0.0", _legacy_job),
     ContractMigration("olympus.themis-job", "1.0.0", "2.0.0", _job_v1_to_v2),
     ContractMigration("olympus.themis-job", "2.0.0", "3.0.0", _job_v2_to_v3),
+    ContractMigration("olympus.themis-job", "3.0.0", "4.0.0", _job_v3_to_v4),
     ContractMigration("olympus.evidence", LEGACY, "1.0.0", _legacy_evidence),
     ContractMigration("olympus.metis-case", LEGACY, "1.0.0", _legacy_metis_case),
 )

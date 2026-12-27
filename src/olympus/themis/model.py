@@ -45,11 +45,18 @@ class ScanRequest:
     authorized: bool = False
     live_enabled: bool = False
     simulate: bool = False
+    #: A profile declared by the engine manifest; ``None`` is the default run.
+    engine_profile: str | None = None
     cancellation: Cancellation = field(default_factory=NeverCancelled, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", self.scanner) is None:
             raise ValueError("scanner must contain 1-64 lowercase letters, digits, or hyphens")
+        if (
+            self.engine_profile is not None
+            and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", self.engine_profile) is None
+        ):
+            raise ValueError("engine_profile must be 1-32 lowercase letters, digits, or hyphens")
         if self.target_kind not in {"host", "domain", "url"}:
             raise ValueError("target_kind must be host, domain, or url")
         if not 1 <= len(self.target) <= 2_048 or any(

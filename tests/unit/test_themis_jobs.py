@@ -6,6 +6,7 @@ import sqlite3
 import stat
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -27,11 +28,14 @@ from olympus.themis.application import ThemisApplicationService, ThemisRunReques
 from olympus.themis.base import ScannerAdapter
 from olympus.themis.jobs import (
     ACTIVE_STATES,
+    MAX_ATTEMPTS_LIMIT,
     SCHEMA_VERSION,
     TERMINAL_STATES,
     IdempotencyConflict,
+    JobCheckpoint,
     JobState,
     LeaseLostError,
+    QueueFullError,
     SchemaVersionError,
     ThemisJob,
     ThemisJobStore,
@@ -611,6 +615,29 @@ def test_job_cli_submit_list_status_cancel(tmp_path: Path) -> None:
     assert cancelled.exit_code == 0 and json.loads(cancelled.output)["state"] == "cancelled"
 
 
+def test_job_cli_reports_a_full_queue_and_refuses_unknown_profiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("THEMIS_MAX_QUEUED_JOBS", "1")
+    database = tmp_path / "jobs.sqlite3"
+    manifest, public_key, _ = _cli_manifest_files(tmp_path)
+    command = ["themis", "jobs", "submit", "nmap", "--target", "127.0.0.1"]
+    command += ["--scope", str(_scope(tmp_path / "scope.json")), "--database", str(database)]
+    command += ["--signed-manifest", str(manifest), "--manifest-public-key", str(public_key)]
+    command += ["--engagement-storage", str(tmp_path / "engagements"), "--i-am-authorized"]
+
+    unknown = runner.invoke(app, [*command, "--engine-profile", "quick"])
+    assert unknown.exit_code == ExitCode.USAGE
+    assert "available: none" in unknown.output
+
+    accepted = runner.invoke(app, [*command, "--timeout", "120"])
+    assert accepted.exit_code == 0, accepted.output
+    assert json.loads(accepted.output)["timeout_seconds"] == 120
+    full = runner.invoke(app, command)
+    assert full.exit_code == ExitCode.FAILED
+    assert "queue is full" in full.output
+
+
 def test_job_cli_refuses_unconfirmed_authorization(tmp_path: Path) -> None:
     result = runner.invoke(
         app,
@@ -884,6 +911,7 @@ def test_an_abandoned_lease_fails_when_the_attempt_budget_is_spent(tmp_path: Pat
     store = ThemisJobStore(tmp_path / "jobs.sqlite3")
     job = _submit(store, tmp_path)  # max_attempts defaults to 1
     store.claim_next("worker-a")
+    store.record_scanning(job.job_id, "worker-a")  # the target may have been contacted
     _expire_lease(store, job.job_id)
 
     recovered = store.recover_expired_leases()
@@ -1152,7 +1180,8 @@ def test_a_v2_database_adds_manifest_binding_without_inventing_it(tmp_path: Path
     store = ThemisJobStore(database)
     existing = _submit(store, tmp_path)
     with sqlite3.connect(database) as db:
-        db.execute("ALTER TABLE themis_jobs DROP COLUMN manifest_sha256")
+        for column in ("manifest_sha256", "engine_profile", "timeout_seconds", "checkpoint"):
+            db.execute(f"ALTER TABLE themis_jobs DROP COLUMN {column}")
         db.execute("PRAGMA user_version = 2")
     store.initialize()
     with sqlite3.connect(database) as db:
@@ -1164,6 +1193,165 @@ def test_a_v2_database_adds_manifest_binding_without_inventing_it(tmp_path: Path
                 ("z" * 64, existing.job_id),
             )
     assert store.get(existing.job_id).manifest_sha256 is None
+
+
+def test_a_v3_database_adds_engine_options_and_checkpoint_as_unknown(tmp_path: Path) -> None:
+    database = tmp_path / "v3.sqlite3"
+    store = ThemisJobStore(database)
+    existing = _submit(store, tmp_path)
+    with sqlite3.connect(database) as db:
+        for column in ("engine_profile", "timeout_seconds", "checkpoint"):
+            db.execute(f"ALTER TABLE themis_jobs DROP COLUMN {column}")
+        db.execute("PRAGMA user_version = 3")
+    store.initialize()
+    migrated = store.get(existing.job_id)
+    assert (migrated.engine_profile, migrated.timeout_seconds, migrated.checkpoint) == (
+        None,
+        None,
+        None,
+    )
+    claimed = store.claim_next("worker-a")
+    assert claimed is not None and claimed.checkpoint is JobCheckpoint.CHECKING
+
+
+# --------------------------------------------------------------------------- #
+# Backpressure, checkpoints and engine options (API-3, TOOLS-4.3)
+# --------------------------------------------------------------------------- #
+def test_a_full_queue_refuses_new_work_but_not_a_resubmission(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3", max_queued_jobs=2)
+    first = _submit(store, tmp_path, idempotency_key="one")
+    _submit(store, tmp_path)
+    assert store.health().queue_full
+    with pytest.raises(QueueFullError, match="2 jobs waiting"):
+        _submit(store, tmp_path)
+    assert len(store.list()) == 2
+    assert _submit(store, tmp_path, idempotency_key="one").job_id == first.job_id
+
+    # Running work does not occupy the queue: one claim frees one place.
+    assert store.claim_next("worker-a") is not None
+    _submit(store, tmp_path)
+    assert store.health().to_dict()["queue_limit"] == 2
+
+
+def test_the_queue_limit_holds_under_concurrent_submissions(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3", max_queued_jobs=5)
+    store.initialize()
+    _scope(tmp_path / "scope.json")
+
+    def submit(_: int) -> bool:
+        try:
+            store.submit(
+                scanner="test-engine",
+                target="127.0.0.1",
+                target_kind="host",
+                scope_path=tmp_path / "scope.json",
+                authorized=True,
+            )
+        except QueueFullError:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        accepted = list(pool.map(submit, range(24)))
+    assert sum(accepted) == 5
+    assert store.counts_by_state()["queued"] == 5
+
+
+def test_the_queue_limit_comes_from_the_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("THEMIS_MAX_QUEUED_JOBS", "7")
+    assert ThemisJobStore(tmp_path / "jobs.sqlite3").max_queued_jobs == 7
+    for invalid in ("0", "-1", "many", "100001"):
+        monkeypatch.setenv("THEMIS_MAX_QUEUED_JOBS", invalid)
+        with pytest.raises(ValueError, match="THEMIS_MAX_QUEUED_JOBS"):
+            ThemisJobStore(tmp_path / "jobs.sqlite3")
+
+
+def test_work_lost_before_the_scan_gives_the_attempt_back(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3", backoff_seconds=0.0)
+    job = _submit(store, tmp_path)  # one attempt only
+    store.claim_next("worker-a")
+    _expire_lease(store, job.job_id)
+
+    recovered = store.recover_expired_leases()[0]
+    assert recovered.state is JobState.QUEUED
+    assert "before the scan started" in (recovered.error or "")
+
+    # The second worker reaches the target: that attempt counts, and it is the last one.
+    assert store.claim_next("worker-b") is not None
+    store.record_scanning(job.job_id, "worker-b")
+    _expire_lease(store, job.job_id)
+    assert store.recover_expired_leases()[0].state is JobState.FAILED
+
+
+def test_giving_attempts_back_stops_at_the_absolute_limit(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3", backoff_seconds=0.0)
+    job = _submit(store, tmp_path)
+    for _ in range(MAX_ATTEMPTS_LIMIT):
+        assert store.claim_next("worker-a") is not None
+        _expire_lease(store, job.job_id)
+        store.recover_expired_leases()
+    assert store.get(job.job_id).state is JobState.FAILED
+    assert store.get(job.job_id).attempts == MAX_ATTEMPTS_LIMIT
+
+
+def test_a_worker_without_the_lease_cannot_start_the_scan(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3", backoff_seconds=0.0)
+    job = _submit(store, tmp_path, max_attempts=2)
+    store.claim_next("worker-a")
+    _expire_lease(store, job.job_id)
+    assert store.claim_next("worker-b") is not None
+    with pytest.raises(LeaseLostError):
+        store.record_scanning(job.job_id, "worker-a")
+    assert store.get(job.job_id).checkpoint is JobCheckpoint.CHECKING
+
+
+def test_the_worker_records_the_checkpoint_and_passes_the_engine_options(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    job = _submit(store, tmp_path, scanner="nuclei", engine_profile="quick", timeout_seconds=90)
+    seen: list[tuple[object, ...]] = []
+
+    class _Recorder:
+        def run(self, request: ThemisRunRequest) -> ScanResult:
+            seen.append(
+                (
+                    request.engine_profile,
+                    request.timeout_seconds,
+                    store.get(job.job_id).checkpoint,
+                )
+            )
+            return ScanResult(scanner="nuclei", state=ExecutionState.SIMULATION, target="127.0.0.1")
+
+    outcome = ThemisWorker(store, _Recorder()).run_next()  # type: ignore[arg-type]
+    assert outcome is not None and outcome.state is JobState.SUCCEEDED
+    assert seen == [("quick", 90, JobCheckpoint.SCANNING)]
+
+
+@pytest.mark.parametrize(
+    ("scanner", "options", "message"),
+    [
+        ("nuclei", {"engine_profile": "everything"}, "available: quick"),
+        ("nmap", {"engine_profile": "quick"}, "available: none"),
+        ("test-engine", {"engine_profile": "quick"}, "available: none"),
+        ("nuclei", {"timeout_seconds": 3_601}, "between 1 and 3600"),
+        ("nuclei", {"timeout_seconds": 0}, "between 1 and 3600"),
+    ],
+)
+def test_submission_refuses_engine_options_outside_the_manifest(
+    tmp_path: Path, scanner: str, options: dict[str, object], message: str
+) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    with pytest.raises(ValueError, match=message):
+        _submit(store, tmp_path, scanner=scanner, **options)
+    assert store.list() == []
+
+
+def test_an_idempotency_key_covers_the_engine_options(tmp_path: Path) -> None:
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    _submit(store, tmp_path, scanner="nuclei", idempotency_key="k")
+    with pytest.raises(IdempotencyConflict):
+        _submit(store, tmp_path, scanner="nuclei", idempotency_key="k", engine_profile="quick")
 
 
 def test_the_store_uses_write_ahead_logging_and_a_busy_timeout(tmp_path: Path) -> None:
@@ -1281,7 +1469,7 @@ def test_the_job_document_never_publishes_the_scope_path(tmp_path: Path) -> None
     store = ThemisJobStore(tmp_path / "jobs.sqlite3")
     job = _submit(store, tmp_path)
     document = job.model_dump(mode="json")
-    assert document["schema_version"] == "3.0.0"
+    assert document["schema_version"] == "4.0.0"
     assert "scope_path" not in document
     assert document["scope_name"] == "scope.json"
     assert str(tmp_path) not in json.dumps(document)
@@ -1317,6 +1505,7 @@ def test_recover_cli_reports_what_it_requeued(tmp_path: Path) -> None:
     store = ThemisJobStore(database)
     job = _submit(store, tmp_path)
     store.claim_next("worker-a")
+    store.record_scanning(job.job_id, "worker-a")
     _expire_lease(store, job.job_id)
 
     recovered = runner.invoke(app, ["themis", "jobs", "recover", "-d", str(database)])
@@ -1670,3 +1859,31 @@ def test_workers_cli_evidence_dir_without_key_refuses_to_start(
     )
     assert result.exit_code == int(ExitCode.USAGE)
     assert "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE" in result.output
+
+
+def test_a_worker_without_enough_memory_fails_the_job_before_the_target(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from olympus.themis import resources
+
+    monkeypatch.setenv("THEMIS_SANDBOX_MEMORY_BYTES", str(8 * 1024**3))
+    monkeypatch.setattr(
+        resources, "host_capacity", lambda: resources.HostCapacity(64 * 1024**2, 1024**3)
+    )
+
+    def adapter_must_not_be_resolved(_name: str) -> ScannerAdapter:
+        raise AssertionError("the scan started without the memory it needs")
+
+    store = ThemisJobStore(tmp_path / "jobs.sqlite3")
+    _submit(store, tmp_path, scanner="nuclei", manifest_sha256=_TEST_MANIFEST_SHA256)
+    outcome = ThemisWorker(
+        store,
+        ThemisApplicationService(
+            adapter_factory=adapter_must_not_be_resolved, isolation_verifier=lambda: None
+        ),
+        live_scans=True,
+        engine_preflight=_ready_preflight,
+        manifest_authorizer=_AcceptingManifestAuthorizer(),
+    ).run_next()
+    assert outcome is not None and outcome.state is JobState.FAILED
+    assert "1024 MiB of free memory" in (outcome.error or "")

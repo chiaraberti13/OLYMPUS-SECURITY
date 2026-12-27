@@ -11,6 +11,19 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — A queue with a limit, safe interruptions and engine profiles (API-3, TOOLS-4.3, WEB-6)
+
+- At most `THEMIS_MAX_QUEUED_JOBS` jobs may wait (default 1000). Past the limit the API and
+  the Web answer 503 with `Retry-After` and the CLI exits with 6; nothing is stored.
+- A worker lost before it contacted the target no longer uses up the attempt of its job.
+- `--engine-profile` and `--timeout` for jobs, `engine_profile` and `timeout_seconds` in the
+  API, and both in the Web form. First profile: `quick` for nuclei.
+- Before a live run Olympus compares the reviewed memory and the temporary space with what is
+  free, and refuses a run the host could not finish.
+- **Upgrade:** the job database moves to version 4 and `olympus.themis-job` and
+  `olympus.themis-job-list` to 4.0.0, with an automatic migration. An older release refuses
+  the upgraded database: run `olympus themis jobs backup` first.
+
 ### Changed — Smaller modules, same behaviour (ARCH-5)
 
 - The web control plane is split into nine page areas over one shared context, and the

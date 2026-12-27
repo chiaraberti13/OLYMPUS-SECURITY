@@ -535,3 +535,17 @@ def test_requires_data_and_used_by_agree_and_point_at_real_manifests() -> None:
                 f"{user} does not require {dep_name}"
             )
     assert engines["nuclei"].engine.requires_data == ["nuclei-templates"]
+
+
+@pytest.mark.parametrize(
+    "profile",
+    [
+        'name = "default"\nsummary = "x"\nargs = ["-a"]',
+        'name = "quick"\nsummary = "x"\nargs = ["no-flag-first"]',
+        'name = "quick"\nsummary = "x"\nargs = ["-a", "b;c"]',
+        'name = "quick"\nsummary = "x"\nargs = ["-a"]\ntimeout_seconds = 3601',
+    ],
+)
+def test_a_profile_cannot_hide_unsafe_arguments_or_limits(profile: str) -> None:
+    with pytest.raises(ManifestError):
+        parse_manifest(_manifest() + "\n[[adapter.profiles]]\n" + profile + "\n")

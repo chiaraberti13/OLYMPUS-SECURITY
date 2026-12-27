@@ -98,7 +98,20 @@ read-only methods; the `jobs health` command is new. Rollback is removing them.
   `…::test_worker_uses_a_distinct_immutable_evidence_path_for_each_retry`,
   `…::test_worker_evidence_configuration_is_all_or_nothing`). This closed the last
   `ARCH-3`-specific item; `ARCH-3` is now `[x]` at the "verified in CI" level.
-- **Remaining** (`API-3` / `TOOLS-4.3`, **not** `ARCH-3`): explicit
-  backpressure/checkpoint and resource caps (`TOOLS-4.3`) enforced in the engine —
-  engine enhancements tracked under those items, not the "explicit, documented,
-  separable service" deliverable of `ARCH-3`.
+
+## Addendum — 27 December 2026 (`API-3`, `TOOLS-4.3`)
+
+The engine now also owns three decisions that interfaces used to leave open:
+
+- **Backpressure.** `submit` counts the waiting jobs and inserts under the same write lock;
+  past the limit it raises `QueueFullError` and stores nothing.
+- **Checkpoint.** An attempt is `checking` until the worker, still holding the lease, records
+  `scanning`. Only the second consumes the attempt budget when a worker is lost. Olympus does
+  not claim to resume a scanner halfway.
+- **Resources.** Engine profile and timeout are stored with the job, validated on submission
+  and by the worker, and can never exceed the manifest or the deployment limits.
+
+They required SQLite schema version 4 and `olympus.themis-job` / `olympus.themis-job-list`
+4.0.0. The upgrade adds three nullable columns in one transaction. An older release refuses
+the upgraded database, so take a snapshot with `themis jobs backup` before upgrading: that
+snapshot is the way back.

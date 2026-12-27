@@ -63,6 +63,14 @@
       <br><span class="muted">{{ _("Signature and policy verified; the document is rechecked at launch.") }}</span>
     </dd>
     {% endif %}
+    {% if engine_profile %}
+    <dt>{{ _("Engine profile") }}</dt>
+    <dd><code>{{ engine_profile }}</code>
+      <br><span class="muted">{{ _("A profile runs the same tool with fewer checks, so it finds less.") }}</span>
+    </dd>
+    {% endif %}
+    <dt>{{ _("Longest run") }}</dt>
+    <dd>{% trans trimmed seconds=longest_run %}{{ seconds }} seconds{% endtrans %}</dd>
     <dt>{{ _("Max attempts") }}</dt>
     <dd>{{ max_attempts }}</dd>
   </dl>
@@ -76,6 +84,8 @@
     {% if engagement_id %}<input type="hidden" name="engagement_id" value="{{ engagement_id }}">{% endif %}
     {% if idempotency_key %}<input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">{% endif %}
     <input type="hidden" name="max_attempts" value="{{ max_attempts }}">
+    {% if engine_profile %}<input type="hidden" name="engine_profile" value="{{ engine_profile }}">{% endif %}
+    {% if timeout_seconds %}<input type="hidden" name="timeout_seconds" value="{{ timeout_seconds }}">{% endif %}
     {% if signed_manifest %}<textarea hidden name="signed_manifest">{{ signed_manifest }}</textarea>{% endif %}
 
     {% if needs_confirmation %}

@@ -7597,6 +7597,15 @@
   },
   "olympus.themis-job-list": {
     "$defs": {
+      "JobCheckpoint": {
+        "description": "How far a running attempt got, recorded before the step it names begins.\n\nIt decides what an interruption means. A worker lost while ``checking`` never sent\nanything to the target, so its attempt is given back; from ``scanning`` on, the target\nmay have been contacted and the attempt counts.",
+        "enum": [
+          "checking",
+          "scanning"
+        ],
+        "title": "JobCheckpoint",
+        "type": "string"
+      },
       "JobState": {
         "description": "Lifecycle state of one durable job.\n\nThe terminal states are deliberately distinct: collapsing them into\n``failed`` hides whether a scan broke, was refused, ran out of time, or\nnever ran at all.",
         "enum": [
@@ -7614,7 +7623,7 @@
       },
       "ThemisJob": {
         "additionalProperties": false,
-        "description": "Versioned job document returned consistently by CLI, API and workers.\n\n``3.0.0`` adds the digest of the signed engagement manifest. Legacy jobs\nmigrate with ``None`` rather than receiving invented authorization provenance.",
+        "description": "Versioned job document returned consistently by CLI, API and workers.\n\n``3.0.0`` adds the digest of the signed engagement manifest; ``4.0.0`` the engine\nprofile, the requested timeout and the last checkpoint. Legacy jobs migrate with\n``None`` rather than receiving invented provenance.",
         "properties": {
           "attempts": {
             "maximum": 10,
@@ -7631,10 +7640,34 @@
             "title": "Available At",
             "type": "string"
           },
+          "checkpoint": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/JobCheckpoint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "engine_profile": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Engine Profile"
           },
           "error": {
             "anyOf": [
@@ -7750,8 +7783,8 @@
             "type": "string"
           },
           "schema_version": {
-            "const": "3.0.0",
-            "default": "3.0.0",
+            "const": "4.0.0",
+            "default": "4.0.0",
             "title": "Schema Version",
             "type": "string"
           },
@@ -7791,6 +7824,20 @@
             ],
             "title": "Target Kind",
             "type": "string"
+          },
+          "timeout_seconds": {
+            "anyOf": [
+              {
+                "maximum": 3600,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Timeout Seconds"
           },
           "updated_at": {
             "format": "date-time",
@@ -7849,8 +7896,8 @@
         "type": "string"
       },
       "schema_version": {
-        "const": "3.0.0",
-        "default": "3.0.0",
+        "const": "4.0.0",
+        "default": "4.0.0",
         "title": "Schema Version",
         "type": "string"
       }

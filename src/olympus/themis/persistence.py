@@ -72,6 +72,8 @@ class JobStore(Protocol):
         manifest_sha256: str | None = ...,
         idempotency_key: str | None = ...,
         max_attempts: int = ...,
+        engine_profile: str | None = ...,
+        timeout_seconds: int | None = ...,
     ) -> ThemisJob:
         """Queue a new job and return it."""
 
@@ -92,6 +94,9 @@ class JobStore(Protocol):
 
     def heartbeat(self, job_id: str, worker_id: str) -> ThemisJob:
         """Renew the lease on a running job owned by this worker."""
+
+    def record_scanning(self, job_id: str, worker_id: str) -> None:
+        """Record that the scan is about to start, refusing a worker without the lease."""
 
     def cancel(self, job_id: str) -> ThemisJob:
         """Request cancellation of a job."""

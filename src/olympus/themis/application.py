@@ -105,6 +105,8 @@ class ThemisRunRequest:
     # budgets without overriding a deliberate CLI timeout.
     timeout_seconds: float | None = None
     deadline_seconds: float | None = None
+    #: One of the profiles the engine manifest declares; ``None`` is the default run.
+    engine_profile: str | None = None
     max_scope_bytes: int = DEFAULT_MAX_SCOPE_BYTES
     max_output_bytes: int = DEFAULT_MAX_PROCESS_OUTPUT_BYTES
     max_findings: int = DEFAULT_MAX_FINDINGS
@@ -183,6 +185,7 @@ class ThemisApplicationService:
                 timeout_seconds=request.timeout_seconds,
                 deadline_seconds=request.deadline_seconds,
                 enforce_memory=request.live_enabled and not request.simulate,
+                engine_profile=request.engine_profile,
             )
             adapter = self.adapter_factory(request.scanner)
             scan_request = ScanRequest(
@@ -200,6 +203,7 @@ class ThemisApplicationService:
                 authorized=request.authorized,
                 live_enabled=request.live_enabled,
                 simulate=request.simulate,
+                engine_profile=request.engine_profile,
                 cancellation=request.cancellation,
             )
             result = adapter.run(scan_request)
@@ -223,6 +227,8 @@ class ThemisApplicationService:
             "asset_count": len(result.assets),
             "resolved_addresses": list(result.resolved_addresses),
         }
+        if request.engine_profile is not None:
+            audit_metadata["engine_profile"] = request.engine_profile
         if result.partial:
             audit_metadata["partial_reason"] = result.partial_reason
         if request.evidence_path is not None and request.evidence_signer is not None:

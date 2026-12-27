@@ -33,8 +33,10 @@ def _checked(flag: str, value: str) -> str:
     return value
 
 
-def build_argv(manifest: EngineManifest, values: Mapping[str, str]) -> list[str]:
-    """Return ``[binary, <value flags>, <static flags>]`` for ``manifest``.
+def build_argv(
+    manifest: EngineManifest, values: Mapping[str, str], *, profile: str | None = None
+) -> list[str]:
+    """Return ``[binary, <value flags>, <static flags>, <profile args>]`` for ``manifest``.
 
     ``values`` maps each allowed value flag to its runtime value. Unknown flags, missing
     required flags and unsafe values raise :class:`ArgvError` before anything runs.
@@ -54,4 +56,10 @@ def build_argv(manifest: EngineManifest, values: Mapping[str, str]) -> list[str]
         elif flag not in adapter.optional_flags:
             raise ArgvError(f"{manifest.engine.name}: required flag {flag} has no value")
     argv += adapter.static_flags
+    try:
+        chosen = manifest.profile(profile)
+    except ValueError as exc:
+        raise ArgvError(str(exc)) from exc
+    if chosen is not None:
+        argv += chosen.args
     return argv

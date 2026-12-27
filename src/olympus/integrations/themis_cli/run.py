@@ -165,6 +165,11 @@ def themis_run(
     target: str = typer.Option("", "--target", help="Authorized target (host/url/domain)."),
     kind: str = typer.Option("host", "--kind", help="Target kind: host, url, or domain."),
     scope: str = typer.Option("", "--scope", help="Versioned Themis scope JSON file."),
+    engine_profile: str | None = typer.Option(
+        None,
+        "--engine-profile",
+        help="Named engine profile from its manifest, e.g. nuclei 'quick'. Default: the full run.",
+    ),
     timeout: float | None = typer.Option(
         None,
         "--timeout",
@@ -357,6 +362,7 @@ def themis_run(
                 audit_path=Path(audit) if audit else None,
                 timeout_seconds=timeout,
                 deadline_seconds=deadline,
+                engine_profile=engine_profile,
                 max_scope_bytes=max_scope_bytes,
                 max_output_bytes=max_output_bytes,
                 max_findings=max_findings,

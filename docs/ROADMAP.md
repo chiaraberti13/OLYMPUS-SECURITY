@@ -74,9 +74,9 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
-**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Ciò che resta di `WEB-6` e `WEB-7` dipende da `TOOLS-4.3`, `API-3` e `VAL-1`, quindi passa all'ondata 3.
+**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 sono chiuse `ARCH-5`, `API-3`, `TOOLS-4.3` e `WEB-6`.
 
-**Prima attività da riprendere:** `API-3` e `TOOLS-4.3`, che sbloccano `WEB-6` e `WEB-7`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** `TOOLS-4.2` e `TOOLS-4.6`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -241,7 +241,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [ ] **TOOLS-4** — Governance supply-chain degli engine esterni — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.1** — (P0) Preflight fail-closed condiviso (CLI, API, Web, worker, step Athena) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [ ] **TOOLS-4.2** — (P1) Diagnostica rigorosa: `olympus engines doctor --strict` — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-  - [ ] **TOOLS-4.3** — (P1) Risorse, timeout e profili per engine — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+  - [x] **TOOLS-4.3** — (P1) Risorse, timeout e profili per engine — **FEATURE_DONE** il 27 dicembre 2026: profili fissi nel manifest (`nuclei quick`), durata massima per job, controllo di memoria libera (host e contenitore) e spazio temporaneo prima della scansione; stesso esito su CLI, API, Web e worker. Verifica differita: misure reali degli altri motori, con `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.4** — (P0) Gestione rigorosa degli output e stati canonici · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.5** — (P0) Evidenze firmate e coerenza tra percorsi di esecuzione · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [ ] **TOOLS-4.6** — (P1) Supply chain e distribuzione — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
@@ -290,7 +290,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 
 - [x] **API-1** — API FastAPI tipizzata (auth per-scope, accountability, `/jobs`, `/capabilities`, health/ready/metrics) · [Dettagli](ROADMAP-REFERENCE.md#9-backend-api-e-orchestrazione)
 - [x] **API-2** — Estendere l'API a tutti i tool con contratti versionati (non solo Themis) · [Dettagli](ROADMAP-REFERENCE.md#9-backend-api-e-orchestrazione)
-- [ ] **API-3** — Execution Engine: worker, retry, backpressure, checkpoint e cancellazione — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#9-backend-api-e-orchestrazione)
+- [x] **API-3** — Execution Engine: worker, retry, backpressure, checkpoint e cancellazione — **FEATURE_DONE** il 27 dicembre 2026: limite ai job in attesa (`THEMIS_MAX_QUEUED_JOBS`, risposta 503 o codice 6) e punto di controllo salvato prima del contatto col bersaglio: un worker perso prima della scansione non consuma il tentativo. Contratto `olympus.themis-job` 4.0.0 · [Dettagli](ROADMAP-REFERENCE.md#9-backend-api-e-orchestrazione)
 - [ ] **API-4** — CORS/origin policy verso il dominio Web di deploy; autenticazione multiutente — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#9-backend-api-e-orchestrazione)
 
 ### Database, persistenza ed evidenze
@@ -372,8 +372,8 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [x] **WEB-3** — Copertura Web di tutti i tool dell'ecosistema (Argus, Apollo, Metis, Minerva, Athena, Artemis…) con pagine dedicate operative · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-4** — Dashboard principale (`/`): stato sistema (versione piattaforma, versione mappa ATT&CK, stato per-sottosistema configurato/non configurato), job attivi e istogramma stati, avanzamento assessment, findings · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-5** — Wizard New Assessment end-to-end (modalità guidata) — **FEATURE_DONE**: quattro fasi visibili, esito con finding per rischio e report scaricabile dalla pagina del job; stesso record in coda di quello creato da CLI, confrontato campo per campo; percorso in browser nelle due lingue. La prova con motore reale resta in `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-6** — Configurazione guidata, feedback e gestione uniforme degli errori — **In corso**: una richiesta non valida indica i campi da correggere, dallo stesso rapporto di convalida di CLI e API, e conserva i valori. Residuo, ondata 3: messaggi per risorse insufficienti (`TOOLS-4.3`) e configurazione guidata · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
-- [ ] **WEB-7** — Modalità avanzata sullo stesso backend e controlli — **In corso**. Residuo, ondata 3: parametri dei motori entro i limiti (`TOOLS-4.3`), flussi e automazioni (`API-3`, `VAL-1`) · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [x] **WEB-6** — Configurazione guidata, feedback e gestione uniforme degli errori — **FEATURE_DONE** il 27 dicembre 2026: durata e profilo del motore nelle opzioni avanzate, limiti effettivi nell'anteprima, spiegazione e rimedio per coda piena, risorse insufficienti e campi non validi · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
+- [ ] **WEB-7** — Modalità avanzata sullo stesso backend e controlli — **In corso**: parametri dei motori entro i limiti disponibili. Residuo: flussi e automazioni, con la ricorrenza di `VAL-1` · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 - [x] **WEB-8** — Esperienza coerente, correlazioni e spiegabilità — **FEATURE_DONE**: panoramica che parte dal lavoro recente e segue i permessi, componenti visivi unici (`WEB-12`), [revisione documentata](accessibility.it.md) dei percorsi reali con le correzioni fatte · [Dettagli](ROADMAP-REFERENCE.md#8-web-ui-completa-obiettivo-portante)
 
 **Completato quando:** Le superfici Web soddisfano i criteri di parità, sicurezza e operatività delle voci WEB.
@@ -602,16 +602,16 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicem
 | Ciclo | Completati | In corso | Da fare | Totale |
 |---|---:|---:|---:|---:|
 | Ciclo A — Integrità, sicurezza e governance degli engine | 10 | 5 | 2 | 17 |
-| Ciclo B — Architettura, Execution Engine e persistenza | 9 | 6 | 0 | 15 |
+| Ciclo B — Architettura, Execution Engine e persistenza | 10 | 5 | 0 | 15 |
 | Ciclo C — Capacità Red, Blue e Purple Team | 2 | 6 | 0 | 8 |
 | Ciclo D — Correlazione, spiegabilità e validazione continua | 3 | 4 | 0 | 7 |
-| Ciclo E — Web UI ed esperienza operativa | 4 | 4 | 0 | 8 |
-| Ciclo F — Deployment, demo e documentazione | 6 | 2 | 2 | 10 |
-| Ciclo G — Quality Assurance e validazione in laboratorio | 2 | 2 | 0 | 4 |
+| Ciclo E — Web UI ed esperienza operativa | 7 | 1 | 0 | 8 |
+| Ciclo F — Deployment, demo e documentazione | 7 | 1 | 2 | 10 |
+| Ciclo G — Quality Assurance e validazione in laboratorio | 3 | 1 | 0 | 4 |
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
-| Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 2 | 18 | 20 |
-| **Totale** | **37** | **33** | **29** | **99** |
+| Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 0 | 20 | 20 |
+| **Totale** | **43** | **25** | **31** | **99** |
 
 Rispetto al 29 novembre: `SEC-4` e `DOCS-3` riaperte, `DET-1` e `OSINT-4` passate da «da fare» a «in corso».
 
@@ -658,6 +658,13 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **CI su `d18eff4`, `fce5f22` e `cbbf6b0`:** in rosso. GitHub ha annullato job macOS rimasti 15 minuti senza una macchina, e il job Windows che dipende da loro è fallito di conseguenza; il controllo delle protezioni di `main` fallisce come previsto finché `SEC-4.1` è aperta.
 - **Limiti:** le traduzioni sono state riviste dal team simulato, non da un traduttore esterno. Il percorso guidato in browser usa un risultato sintetico del motore, dichiarato nel test; la prova con un motore reale appartiene a `QA-3`. Lettori di schermo, zoom e altri browser sono elencati come non verificati in [accessibility.it.md](accessibility.it.md) e passano a `QA-6`.
 - **Ripresa:** `ARCH-5`.
+
+### 27 dicembre 2026 — ondata 3, in corso
+
+- **Fatto:** `ARCH-5`, `API-3`, `TOOLS-4.3`, `WEB-6`.
+- **Decisione:** il punto di controllo non riprende uno scanner a metà, perché gli strumenti non offrono un modo comune per farlo. Distingue invece un'interruzione innocua da una che può aver raggiunto il bersaglio.
+- **Compatibilità:** i database dei job passano alla versione 4 al primo avvio. Per tornare indietro serve la copia fatta con `themis jobs backup`.
+- **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale completa (restano i sei test della sandbox impossibili in questo ambiente), migrazione da database versione 2 e 3.
 
 ---
 

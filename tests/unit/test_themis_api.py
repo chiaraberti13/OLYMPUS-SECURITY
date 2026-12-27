@@ -1282,7 +1282,7 @@ def test_the_api_never_publishes_server_filesystem_paths(tmp_path: Path) -> None
     assert str(tmp_path) not in submitted.text
     listed = client.get("/api/v1/jobs", headers=AUTH)
     assert str(tmp_path) not in listed.text
-    assert listed.json()["schema_version"] == "3.0.0"
+    assert listed.json()["schema_version"] == "4.0.0"
 
 
 def test_engagements_are_readable_over_the_api(tmp_path: Path) -> None:
@@ -1712,3 +1712,41 @@ def test_api_preserves_each_blocking_reason(tmp_path, blocking_preflight):
     body = response.json()
     assert body["exit_code"] == 8 and not body["ready"] and not body["degraded"]
     assert body["blocking"][0]["state"] == blocking_preflight.blocking[0].state.value
+
+
+def test_api_stores_engine_options_and_refuses_those_outside_the_limits(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    payload = {
+        "scanner": "nuclei",
+        "target": "127.0.0.1",
+        "scope_id": "engagement",
+        "authorized": True,
+        "engine_profile": "quick",
+        "timeout_seconds": 600,
+    }
+    created = client.post("/api/v1/jobs", headers=AUTH, json=payload)
+    assert created.status_code == 201, created.text
+    assert (created.json()["engine_profile"], created.json()["timeout_seconds"]) == ("quick", 600)
+    for wrong in ({"engine_profile": "all"}, {"timeout_seconds": 3601}, {"args": ["-x"]}):
+        refused = client.post("/api/v1/jobs", headers=AUTH, json={**payload, **wrong})
+        assert refused.status_code == 422, refused.text
+
+
+def test_api_answers_503_when_the_queue_is_full(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("THEMIS_MAX_QUEUED_JOBS", "1")
+    client = _client(tmp_path)
+    payload = {
+        "scanner": "nmap",
+        "target": "127.0.0.1",
+        "scope_id": "engagement",
+        "authorized": True,
+        "idempotency_key": "ticket-1",
+    }
+    assert client.post("/api/v1/jobs", headers=AUTH, json=payload).status_code == 201
+    full = client.post("/api/v1/jobs", headers=AUTH, json={**payload, "idempotency_key": "t-2"})
+    assert full.status_code == 503
+    assert full.headers["retry-after"] == "60"
+    assert "queue is full" in full.json()["detail"]
+    assert client.post("/api/v1/jobs", headers=AUTH, json=payload).status_code == 201

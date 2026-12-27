@@ -325,9 +325,9 @@
     {
       "direction": "output",
       "name": "olympus.themis-job-list",
-      "path": "contracts/olympus.themis-job-list/3.0.0.schema.json",
-      "schema_version": "3.0.0",
-      "sha256": "1f42cde61956eafc2223cef2a1ce54891a6544bf3e11e13afabf78f4ff4ce353"
+      "path": "contracts/olympus.themis-job-list/4.0.0.schema.json",
+      "schema_version": "4.0.0",
+      "sha256": "cd4c32aab343d915138413101fde674d0c4f5bc469ffedabdb591881bb39f0aa"
     }
   ],
   "schema_name": "olympus.schema-catalog",

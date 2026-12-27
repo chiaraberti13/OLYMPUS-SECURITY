@@ -20,6 +20,7 @@ from olympus.engagements.resolve import (
     load_engagements,
     require_engagement,
 )
+from olympus.engines.loader import load_all
 from olympus.integrations.activity import (
     ACTIVITY_CATALOGUE,
     RISK_EXPLANATION,
@@ -39,7 +40,8 @@ from olympus.integrations.smartscan import (
     propose_pipeline,
 )
 from olympus.themis.api import JobSubmission, _registered_scope, authorize_submission_manifest
-from olympus.themis.jobs import IdempotencyConflict
+from olympus.themis.jobs import IdempotencyConflict, QueueFullError
+from olympus.themis.resources import resolve_engine_runtime_budget
 from olympus.themis.web_context import WebContext, WebSession, safe
 from olympus.themis.web_views.presentation import RISK_LABELS, engine_preflight_summary
 
@@ -91,6 +93,27 @@ def _scanner_choices(ready: set[str]) -> list[dict[str, object]]:
     return choices
 
 
+def _engine_profiles() -> list[dict[str, str]]:
+    """List every profile a manifest offers, with the tool it belongs to."""
+    return [
+        {
+            "value": f"{name}:{profile.name}",
+            "scanner": name,
+            "name": profile.name,
+            "summary": profile.summary,
+        }
+        for name, manifest in load_all().items()
+        if manifest.adapter is not None
+        for profile in manifest.adapter.profiles
+    ]
+
+
+def _seconds(raw: str | None) -> int | str | None:
+    """Read an optional number; other text reaches the contract, which names the field."""
+    text = (raw or "").strip()
+    return int(text) if text.isascii() and text.isdigit() and len(text) < 10 else text or None
+
+
 def _ready_scanner_names() -> set[str]:
     """Return the set of scanners that are runnable (adapted and available) here."""
     return {item.name for item in inventory() if item.ready}
@@ -105,6 +128,8 @@ _SUBMISSION_LABELS: dict[str, Message] = {
     "engagement_id": msg("Engagement"),
     "idempotency_key": msg("Idempotency key (optional)"),
     "max_attempts": msg("Max attempts"),
+    "engine_profile": msg("Engine profile"),
+    "timeout_seconds": msg("Longest run, in seconds"),
 }
 
 
@@ -207,6 +232,7 @@ def register(router: APIRouter, web: WebContext) -> None:
             "activities": _native_activities(),
             "other_activities": _other_activities(),
             "scanners": _scanner_choices(ready),
+            "profiles": _engine_profiles(),
             "ready_count": len(ready),
             "manifest_required": settings.trusted_manifest_public_key_pem is not None,
             "csrf_token": web.csrf_token(session.nonce),
@@ -229,6 +255,8 @@ def register(router: APIRouter, web: WebContext) -> None:
         idempotency_key: Annotated[str | None, Form()] = None,
         signed_manifest: Annotated[str | None, Form()] = None,
         max_attempts: Annotated[int, Form()] = 1,
+        engine_profile: Annotated[str | None, Form()] = None,
+        timeout_seconds: Annotated[str | None, Form()] = None,
         session: WebSession = writes_jobs,
     ) -> Response:
         """Render the "Olympus is about to run" preview before any launch.
@@ -248,6 +276,8 @@ def register(router: APIRouter, web: WebContext) -> None:
             "idempotency_key": idempotency_key or "",
             "activity": activity,
             "engagement_id": engagement_id or "",
+            "engine_profile": engine_profile or "",
+            "timeout_seconds": timeout_seconds or "",
             "signed_manifest": signed_manifest or "",
         }
 
@@ -291,6 +321,20 @@ def register(router: APIRouter, web: WebContext) -> None:
                 code=422,
             )
 
+        # The form names a profile together with its tool, because automatic mode has not
+        # chosen the tool yet; the job itself carries the plain name.
+        owner, _, chosen_profile = (engine_profile or "").partition(":")
+        if owner and owner != resolved:
+            return _back(
+                msg(
+                    "The engine profile belongs to %(owner)s, but this run uses %(resolved)s. "
+                    "Choose that tool or the full run.",
+                    owner=owner,
+                    resolved=resolved,
+                ),
+                code=422,
+            )
+
         chosen_engagement = (engagement_id or "").strip() or None
         parsed_manifest = None
         if signed_manifest:
@@ -309,9 +353,21 @@ def register(router: APIRouter, web: WebContext) -> None:
                 signed_manifest=parsed_manifest,
                 idempotency_key=(idempotency_key or None),
                 max_attempts=max_attempts,
+                engine_profile=chosen_profile or None,
+                timeout_seconds=_seconds(timeout_seconds),  # type: ignore[arg-type]
             )
         except ValidationError as exc:
             return _back(_submission_problems(exc), code=422)
+        try:
+            budget = resolve_engine_runtime_budget(
+                resolved,
+                timeout_seconds=submission.timeout_seconds,
+                deadline_seconds=None,
+                enforce_memory=False,  # the worker checks its own host before it scans
+                engine_profile=submission.engine_profile,
+            )
+        except ValueError as exc:
+            return _back(msg("Rejected: %(reason)s", reason=exc.args[0]), code=422)
 
         engagement_name: str | None = None
         if submission.engagement_id is not None:
@@ -348,7 +404,11 @@ def register(router: APIRouter, web: WebContext) -> None:
             from olympus.themis.preview import planned_command
 
             tokens = planned_command(
-                resolved, submission.target, submission.target_kind, load_scope(scope_path)
+                resolved,
+                submission.target,
+                submission.target_kind,
+                load_scope(scope_path),
+                engine_profile=submission.engine_profile,
             )
             planned_command_tokens = list(tokens) if tokens is not None else None
         except (OSError, ValueError):
@@ -379,6 +439,9 @@ def register(router: APIRouter, web: WebContext) -> None:
                 "engagement_name": engagement_name,
                 "idempotency_key": submission.idempotency_key or "",
                 "max_attempts": submission.max_attempts,
+                "engine_profile": submission.engine_profile or "",
+                "timeout_seconds": submission.timeout_seconds or "",
+                "longest_run": f"{budget.timeout_seconds:.0f}",
                 "signed_manifest": signed_manifest or "",
                 "manifest_sha256": manifest_sha256,
                 "csrf_token": web.csrf_token(session.nonce),
@@ -499,6 +562,8 @@ def register(router: APIRouter, web: WebContext) -> None:
         idempotency_key: Annotated[str | None, Form()] = None,
         signed_manifest: Annotated[str | None, Form()] = None,
         max_attempts: Annotated[int, Form()] = 1,
+        engine_profile: Annotated[str | None, Form()] = None,
+        timeout_seconds: Annotated[str | None, Form()] = None,
         session: WebSession = writes_jobs,
     ) -> Response:
         web.check_csrf(session, csrf_token)
@@ -512,6 +577,8 @@ def register(router: APIRouter, web: WebContext) -> None:
             "idempotency_key": idempotency_key or "",
             "engagement_id": engagement_id or "",
             "signed_manifest": signed_manifest or "",
+            "engine_profile": f"{scanner}:{engine_profile}" if engine_profile else "",
+            "timeout_seconds": timeout_seconds or "",
         }
 
         def _error(message: str, code: int = 400) -> Response:
@@ -543,6 +610,8 @@ def register(router: APIRouter, web: WebContext) -> None:
                 signed_manifest=parsed_manifest,
                 idempotency_key=(idempotency_key or None),
                 max_attempts=max_attempts,
+                engine_profile=(engine_profile or None),
+                timeout_seconds=_seconds(timeout_seconds),  # type: ignore[arg-type]
             )
         except ValidationError as exc:
             return _error(_submission_problems(exc), code=422)
@@ -579,7 +648,20 @@ def register(router: APIRouter, web: WebContext) -> None:
                 manifest_sha256=manifest_sha256,
                 idempotency_key=submission.idempotency_key,
                 max_attempts=submission.max_attempts,
+                engine_profile=submission.engine_profile,
+                timeout_seconds=submission.timeout_seconds,
             )
+        except QueueFullError:
+            response = _error(
+                msg(
+                    "The queue is full (jobs waiting: %(limit)s). Nothing was queued. "
+                    "Try again when some have finished, or cancel the ones you no longer need.",
+                    limit=store.max_queued_jobs,
+                ),
+                code=503,
+            )
+            response.headers["Retry-After"] = "60"
+            return response
         except IdempotencyConflict as exc:
             return _error(
                 msg(

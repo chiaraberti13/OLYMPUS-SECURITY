@@ -20,6 +20,7 @@ no message broker.
 | --- | --- | --- | --- |
 | `THEMIS_ENABLE_LIVE_SCANS` | `VAP_ENABLE_LIVE_SCANS` | Enable real scans (else `disabled`) | `false` |
 | `THEMIS_SIMULATION_MODE` | `VAP_SIMULATION_MODE` | Global explicit simulation (else off) | `false` |
+| `THEMIS_MAX_QUEUED_JOBS` | — | Jobs that may wait before new ones are refused (1–100000) | `1000` |
 | `THEMIS_SANDBOX_*` | — | Scanner process isolation (user, rlimits, kill grace) | see [`themis-sandbox.md`](themis-sandbox.md) |
 
 The `THEMIS_SANDBOX_*` family is read by `olympus.themis.sandbox`:
