@@ -13,7 +13,8 @@ from olympus.athena.cli import _exit_code_for
 from olympus.athena.domain.assessment import AssessmentState
 from olympus.core.coverage import RunStatus, exit_code_for
 from olympus.core.exit_codes import EXIT_ENGINE_MISSING, ExitCode, normalize_exit_code
-from olympus.integrations.cli import _job_exit_code, _scan_exit_code
+from olympus.integrations.themis_cli.common import job_exit_code as _job_exit_code
+from olympus.integrations.themis_cli.run import _scan_exit_code
 from olympus.themis.states import ExecutionState
 
 

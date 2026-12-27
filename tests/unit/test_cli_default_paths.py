@@ -27,7 +27,8 @@ _CLI_MODULES = (
     "olympus.artemis.cli",
     "olympus.helios.cli",
     "olympus.hermes.cli",
-    "olympus.integrations.cli",
+    "olympus.integrations.themis_cli.common",
+    "olympus.integrations.themis_cli.identities",
     "olympus.minerva.cli",
     "olympus.proteus.cli",
     "olympus.vulcan.cli",
@@ -56,7 +57,7 @@ _READ_ONLY_INPUTS = frozenset(
 #: default cannot be moved out of the working directory unnoticed.
 _STATE_FILES = frozenset(
     {
-        ("olympus.integrations.cli", "DEFAULT_IDENTITY_REGISTER"),
+        ("olympus.integrations.themis_cli.identities", "DEFAULT_IDENTITY_REGISTER"),
     }
 )
 

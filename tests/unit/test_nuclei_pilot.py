@@ -14,7 +14,7 @@ import pytest
 
 from olympus.core.enums import Severity
 from olympus.core.exit_codes import ExitCode
-from olympus.integrations.cli import _scan_exit_code
+from olympus.integrations.themis_cli.run import _scan_exit_code
 from olympus.themis import base as base_module
 from olympus.themis.adapters.nuclei import NucleiAdapter
 from olympus.themis.application import ThemisRunRequest

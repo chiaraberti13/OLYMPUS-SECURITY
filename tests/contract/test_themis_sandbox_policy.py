@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from olympus.cli import app
-from olympus.integrations.cli import sandbox_check
+from olympus.integrations.themis_cli.environment import sandbox_check
 from olympus.themis.model import ScanResult
 from olympus.themis.runner import TerminationCause, TerminationReport
 from olympus.themis.sandbox import (

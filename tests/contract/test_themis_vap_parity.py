@@ -40,7 +40,7 @@ def _routes(path: Path) -> list[dict[str, str]]:
                 and isinstance(decorator.func, ast.Attribute)
                 and decorator.func.attr in {"get", "post", "put", "patch", "delete", "websocket"}
                 and isinstance(decorator.func.value, ast.Name)
-                and decorator.func.value.id == "app"
+                and decorator.func.value.id in {"app", "router"}
                 and decorator.args
                 and isinstance(decorator.args[0], ast.Constant)
                 and isinstance(decorator.args[0].value, str)
@@ -85,9 +85,9 @@ def test_native_route_inventory_matches_api_and_web_routers() -> None:
     expected: set[tuple[str, str, str, str]] = set()
     for surface, relative_path in (
         ("api", "src/olympus/themis/api.py"),
-        ("web", "src/olympus/themis/web.py"),
+        ("web", "src/olympus/themis/web_views/*.py"),
     ):
-        for route in _routes(ROOT / relative_path):
+        for route in (item for path in ROOT.glob(relative_path) for item in _routes(path)):
             expected.add((surface, *_route_key(route)))
     recorded = {
         (route["surface"], route["method"], route["path"], route["handler"])

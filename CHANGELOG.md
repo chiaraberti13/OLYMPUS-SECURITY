@@ -11,6 +11,13 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Changed — Smaller modules, same behaviour (ARCH-5)
+
+- The web control plane is split into nine page areas over one shared context, and the
+  `olympus themis` commands into ten modules. Addresses, permissions, commands, options and
+  help text do not change. Code that imported private names from `olympus.themis.web` or
+  `olympus.integrations.cli` must use the new modules.
+
 ### Added — Guided assessment to the end (WEB-5, WEB-6, WEB-8)
 
 - The page of a finished job lists its findings by risk and downloads its report in HTML,

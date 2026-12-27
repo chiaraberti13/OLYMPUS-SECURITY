@@ -36,7 +36,8 @@ from olympus.integrations.activity import ActivityType, RiskClass
 from olympus.integrations.maturity import Maturity
 from olympus.integrations.scanners import KIND
 from olympus.minerva.custody import CustodyAction
-from olympus.themis.web import TEMPLATES_DIR, JobState
+from olympus.themis.jobs import JobState
+from olympus.themis.web import TEMPLATES_DIR
 from olympus.themis.web_language import install_language_support, local_path
 from olympus.themis.web_text import human_label
 from olympus.vulcan.attack import AttackSource

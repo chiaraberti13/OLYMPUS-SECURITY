@@ -533,7 +533,9 @@ def test_guided_assessment_from_form_to_report(
     width: int,
 ) -> None:
     """Every step of the wizard. The engine result is synthetic; the job record is real."""
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     root = Path(__file__).resolve().parents[2]
     axe = root / "tests/browser/node_modules/axe-core/axe.min.js"
     settings = _settings(tmp_path)

@@ -8,7 +8,7 @@ import pytest
 
 from olympus.core.exit_codes import ExitCode
 from olympus.core.models import Finding
-from olympus.integrations.cli import _scan_exit_code
+from olympus.integrations.themis_cli.run import _scan_exit_code
 from olympus.themis import base as base_module
 from olympus.themis.base import PresenceResult, ScannerAdapter
 from olympus.themis.model import ScanRequest, ScanResult

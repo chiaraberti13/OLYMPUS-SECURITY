@@ -19,7 +19,7 @@ Base analizzata: `b408c85`. Metodo: lettura del codice, suite locale su Python 3
 
 | Area (ruoli applicati) | Giudizio | Punti di forza verificati | Cosa manca o va migliorato |
 |---|---|---|---|
-| Progettazione (Software Architect, Technical Lead) | Buono | Contratti versionati, porte e adattatori, ADR, macchine a stati esplicite | `create_web_app` è una sola funzione di circa 2.700 righe; `integrations/cli.py` supera 3.000 righe |
+| Progettazione (Software Architect, Technical Lead) | Buono | Contratti versionati, porte e adattatori, ADR, macchine a stati esplicite | `create_web_app` è una sola funzione di circa 2.700 righe; `integrations/cli.py` supera 3.000 righe (entrambi divisi con `ARCH-5`) |
 | Sviluppo (Backend, Quality Engineer) | Buono | mypy strict pulito, nessun `shell=True`, nessun finding Bandit di gravità alta | Codici di uscita diversi da quelli documentati; formati di scope diversi per ogni modulo |
 | Sicurezza (AppSec, Red/Blue Team, Supply Chain) | Buono con lacune | Scope e manifest firmati, CSP senza inline, CSRF, sandbox, redazione | Sessione valida dopo il logout, login bloccabile da terzi, audit delle dipendenze limitato al nucleo |
 | Contenuti e accuratezza (SME, Content QA) | Discreto | Maturità dei motori derivata dal codice e non dichiarata a mano | Voci già implementate segnate come da iniziare, note di stato ferme a ottobre |
@@ -69,14 +69,14 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 | **0 · Verità** | Ciò che il repository dichiara corrisponde ai fatti | `CI-1`, `SEC-6`, `CLI-1`, `WEB-10`, `DOCS-6` | CI verde sul commit pubblicato |
 | **1 · Sicurezza e primo utilizzo** | Accesso affidabile e primo comando riuscito | `SEC-7`, `SEC-8`, `CLI-2`, `SEC-9`, `SEC-10` | Nessun riscontro A o M di sicurezza aperto, salvo `SEC-4.1` (ondata 5); percorso del README eseguito in CI |
 | **2 · Esperienza** | Una sola interfaccia, chiara, in italiano e inglese | `WEB-11`, `WEB-12`, `I18N-1`, `DEMO-4`, `DOCS-3`, `WEB-5`, `WEB-8`, `QA-2`; prima parte di `WEB-6` e `WEB-7` | Percorso da login a report completato in due lingue, a 375 e 1280 px |
-| **3 · Nucleo** | Esecuzioni lunghe affidabili e codice mantenibile | `ARCH-5`, `API-3`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `TOOLS-4.3`, `TOOLS-4.6`, `TOOLS-5`, `WEB-6`, `WEB-7`, `I18N-2`, `EXPL-1`, `VAL-1`, `PERF-1`, `PERF-2`, `QA-5`, `QA-6`, `DOCS-5` | Criteri delle voci soddisfatti in CI |
+| **3 · Nucleo** | Esecuzioni lunghe affidabili e codice mantenibile | `ARCH-5`, `API-3`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `TOOLS-4.3`, `TOOLS-4.6`, `TOOLS-5`, `WEB-6`, `WEB-7`, `I18N-2`, `EXPL-1`, `VAL-1`, `PERF-1`, `PERF-2`, `QA-5`, `QA-6`, `DOCS-5`, `QA-7` | Criteri delle voci soddisfatti in CI |
 | **4 · Prove reali** | Capacità dimostrate, non solo implementate | `QA-3`, `TOOLS-2`, `TOOLS-3`, `SEC-3`, `RED-1`, `RED-2`, `RED-3`, `BLUE-2`, `BLUE-3`, `PURPLE-1`, `VAL-2`, `VAL-3` | Evidenze firmate da laboratorio autorizzato |
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
 **Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Ciò che resta di `WEB-6` e `WEB-7` dipende da `TOOLS-4.3`, `API-3` e `VAL-1`, quindi passa all'ondata 3.
 
-**Prima attività da riprendere:** `ARCH-5`, poi `API-3` e `TOOLS-4.3`, che sbloccano `WEB-6` e `WEB-7`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** `API-3` e `TOOLS-4.3`, che sbloccano `WEB-6` e `WEB-7`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -103,7 +103,8 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 | **QA-6** | TODO · P2 | M | Completare la revisione di accessibilità: lettore di schermo reale, zoom al 200% e 400%, spaziatura del testo, contrasto elevato, Firefox e Safari. La prova con un lettore di schermo richiede una persona. | Esiti riportati in `accessibility.md`; test automatici per zoom, spaziatura e contrasto |
 | **DEMO-4** | FEATURE_DONE · P1 | M | Demo in inglese su `/` e in italiano su `/it`; ogni README apre la propria lingua; punto di riferimento principale, descrizione, anteprima social e un solo avviso per pagina; tabelle scorrevoli a 375 px; pagina iniziale su a chi serve Olympus e come funziona. | `test_build_preview.py`: struttura uguale nelle due lingue, collegamenti risolti come li serve il sito; `test_static_site_browser.py`: axe e larghezza a 375 e 1280 px |
 | **DOCS-5** | TODO · P2 | M | README sotto le 200 righe, con i dettagli spostati nelle guide; archiviazione di `upgrade.md` e dei registri storici; date e stati superati rimossi; guide d'uso principali in due lingue. | Controllo dei link; elenco delle guide bilingui verificato da test |
-| **ARCH-5** | TODO · P2 | L, dopo `WEB-11` | Dividere `create_web_app` in router per area e separare i comandi di `integrations/cli.py`, senza cambiare URL, contratti o permessi. | Suite Web invariata; inventario delle rotte identico |
+| **ARCH-5** | FEATURE_DONE · P2 | L, dopo `WEB-11` | `create_web_app` divisa in nove aree (`themis/web_views/`) sopra un contesto comune (`web_context.py`): `web.py` passa da 3.680 a 289 righe. Comandi `olympus themis` divisi in dieci moduli (`integrations/themis_cli/`): `cli.py` passa da 3.076 a 144 righe. Stesse 50 rotte, stessi permessi, stesso testo di aiuto. | Inventario di rotte, permessi e campi uguale prima e dopo; `docs/cli-reference.md` invariato; suite Web invariata salvo i percorsi dei nomi interni sostituiti nei test |
+| **QA-7** | TODO · P1 | M, a fine ondata 3 | Ambiente locale completo per le prove: un comando prepara dati sintetici e servizi, un altro esegue tutti i test; una guida elenca i test manuali del proprietario con esito atteso. Richiesto il 27 dicembre 2026. | Avvio da copia pulita; ogni passo della guida provato |
 | **PERF-2** | TODO · P3 | S | Caricare i moduli solo quando servono: `olympus --help` sotto 0,7 secondi sulla stessa macchina. | Misura prima e dopo; budget in CI |
 | **QA-5** | PARTIAL · P2 | S | Eliminare gli avvisi di connessioni SQLite non chiuse nella suite e trasformarli in errori. Corretta la connessione aperta all'avvio del limitatore. | Suite con `ResourceWarning` bloccante |
 | **REL-1** | TODO · P1 | M, dopo le ondate 1–3 | Release successiva alla 0.2.0 con changelog leggibile, installazione da copia pulita, prova di aggiornamento e di ritorno alla versione precedente. | Validazione finale descritta sotto |

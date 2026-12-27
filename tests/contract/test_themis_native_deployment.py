@@ -14,13 +14,14 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_native_entry_points_cannot_import_the_vendored_runtime() -> None:
     for path in [
         ROOT / "src/olympus/integrations/cli.py",
+        *(ROOT / "src/olympus/integrations/themis_cli").glob("*.py"),
         *(ROOT / "src/olympus/themis").rglob("*.py"),
     ]:
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 assert not (node.module or "").startswith("olympus.integrations.vendored"), path
-        if path.name == "cli.py":
+        if path.name == "cli.py" or path.parent.name == "themis_cli":
             assert "ensure_on_path" not in path.read_text()
             assert "subprocess" not in path.read_text()
 

@@ -1,0 +1,378 @@
+"""Offline surface pages: Argus, Artemis, Helios, Hermes and Proteus."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse
+from starlette.responses import Response
+
+from olympus.argus.ct import CertificateTransparencyError, parse_crtsh_response
+from olympus.artemis.fingerprint import Fingerprint, fingerprint_response
+from olympus.artemis.http import HttpResponse
+from olympus.core.i18n import msg
+from olympus.helios.scanner import identify_banner, is_risky, sanitize_banner, service_for
+from olympus.hermes.scanner import scan_text
+from olympus.proteus.campaign import validate_campaign_metadata
+from olympus.themis.web_context import WebContext, WebSession
+
+
+def _parse_header_lines(raw: str) -> dict[str, str]:
+    """Parse ``Name: value`` lines into a header map (offline, shape only)."""
+    headers: dict[str, str] = {}
+    for line in raw.splitlines():
+        item = line.strip()
+        if not item:
+            continue
+        name, separator, value = item.partition(":")
+        if not separator:
+            raise ValueError(msg("each header line must be 'Name: value'"))
+        headers[name.strip()] = value.strip()
+    return headers
+
+
+def register(router: APIRouter, web: WebContext) -> None:
+    """Add the routes of this area over the shared web context."""
+    reads_argus = web.requires("argus:read")
+    reads_artemis = web.requires("artemis:read")
+    reads_helios = web.requires("helios:read")
+    reads_hermes = web.requires("hermes:read")
+    reads_proteus = web.requires("proteus:read")
+
+    def _argus_context(
+        session: WebSession,
+        *,
+        domain: str = "",
+        payload_text: str = "",
+        result: dict[str, object] | None = None,
+        error: str | None = None,
+    ) -> dict[str, object]:
+        return {
+            "domain": domain,
+            "payload_text": payload_text,
+            "result": result,
+            "error": error,
+            "csrf_token": web.csrf_token(session.nonce),
+        }
+
+    @router.get("/argus", response_class=HTMLResponse, include_in_schema=False)
+    def argus_page(request: Request, session: WebSession = reads_argus) -> Response:
+        return web.page(request, "argus.html", _argus_context(session))
+
+    @router.post("/argus/ct-subdomains", response_class=HTMLResponse, include_in_schema=False)
+    def argus_ct_subdomains(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        domain: Annotated[str, Form()],
+        payload: Annotated[str, Form()],
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        try:
+            subdomains = parse_crtsh_response(domain, payload)
+        except CertificateTransparencyError:
+            # Static, structural message: the pasted payload is not a crt.sh JSON
+            # array. It never echoes the submitted content.
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(
+                    session,
+                    domain=domain,
+                    payload_text=payload,
+                    error=msg(
+                        "The payload is not a valid Certificate Transparency JSON array "
+                        "(crt.sh ?output=json). Paste the exact response and try again."
+                    ),
+                ),
+                code=422,
+            )
+        result = {
+            "domain": domain.lower().rstrip("."),
+            "subdomain_count": len(subdomains),
+            "subdomains": subdomains,
+        }
+        return web.page(
+            request,
+            "argus.html",
+            _argus_context(session, domain=domain, payload_text=payload, result=result),
+        )
+
+    def _artemis_context(
+        session: WebSession,
+        *,
+        url: str = "",
+        status: str = "200",
+        headers_text: str = "",
+        body_text: str = "",
+        fingerprints: list[Fingerprint] | None = None,
+        analyzed: bool = False,
+        error: str | None = None,
+    ) -> dict[str, object]:
+        return {
+            "url": url,
+            "status": status,
+            "headers_text": headers_text,
+            "body_text": body_text,
+            "fingerprints": fingerprints,
+            "analyzed": analyzed,
+            "error": error,
+            "csrf_token": web.csrf_token(session.nonce),
+        }
+
+    @router.get("/artemis", response_class=HTMLResponse, include_in_schema=False)
+    def artemis_page(request: Request, session: WebSession = reads_artemis) -> Response:
+        return web.page(request, "artemis.html", _artemis_context(session))
+
+    @router.post("/artemis/fingerprint", response_class=HTMLResponse, include_in_schema=False)
+    def artemis_fingerprint(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        url: Annotated[str, Form()],
+        headers: Annotated[str, Form()],
+        status: Annotated[str, Form()] = "200",
+        body: Annotated[str, Form()] = "",
+        session: WebSession = reads_artemis,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+
+        def _error(message: str) -> Response:
+            return web.page(
+                request,
+                "artemis.html",
+                _artemis_context(
+                    session,
+                    url=url,
+                    status=status,
+                    headers_text=headers,
+                    body_text=body,
+                    error=message,
+                ),
+                code=422,
+            )
+
+        try:
+            status_code = int(status)
+        except ValueError:
+            return _error(msg("The status code must be an integer between 100 and 599."))
+        if not 100 <= status_code <= 599:
+            return _error(msg("The status code must be an integer between 100 and 599."))
+        try:
+            header_map = _parse_header_lines(headers)
+        except ValueError as exc:
+            return _error(str(exc))
+        response = HttpResponse(
+            url=url,
+            status=status_code,
+            headers=header_map,
+            body=body.encode("utf-8"),
+        )
+        fingerprints = fingerprint_response(response)
+        return web.page(
+            request,
+            "artemis.html",
+            _artemis_context(
+                session,
+                url=url,
+                status=status,
+                headers_text=headers,
+                body_text=body,
+                fingerprints=fingerprints,
+                analyzed=True,
+            ),
+        )
+
+    def _helios_context(
+        session: WebSession,
+        *,
+        banner: str = "",
+        port: str = "",
+        result: dict[str, object] | None = None,
+        error: str | None = None,
+    ) -> dict[str, object]:
+        return {
+            "banner": banner,
+            "port": port,
+            "result": result,
+            "error": error,
+            "csrf_token": web.csrf_token(session.nonce),
+        }
+
+    @router.get("/helios", response_class=HTMLResponse, include_in_schema=False)
+    def helios_page(request: Request, session: WebSession = reads_helios) -> Response:
+        return web.page(request, "helios.html", _helios_context(session))
+
+    @router.post("/helios/identify", response_class=HTMLResponse, include_in_schema=False)
+    def helios_identify(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        banner: Annotated[str, Form()] = "",
+        port: Annotated[str, Form()] = "",
+        session: WebSession = reads_helios,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+
+        def _error(message: str) -> Response:
+            return web.page(
+                request,
+                "helios.html",
+                _helios_context(session, banner=banner, port=port, error=message),
+                code=422,
+            )
+
+        port_number: int | None = None
+        if port.strip():
+            try:
+                port_number = int(port)
+            except ValueError:
+                return _error(msg("The port must be an integer between 1 and 65535."))
+            if not 1 <= port_number <= 65535:
+                return _error(msg("The port must be an integer between 1 and 65535."))
+        if not banner.strip() and port_number is None:
+            return _error(msg("Provide a banner, a port, or both."))
+
+        sanitized = sanitize_banner(banner.encode("utf-8", errors="replace"))
+        banner_service, product = identify_banner(sanitized)
+        if banner_service is not None:
+            service, identified_from = banner_service, "banner"
+        elif port_number is not None and service_for(port_number) != "unknown":
+            service, identified_from = service_for(port_number), "port"
+        else:
+            service, identified_from = "unknown", "none"
+        result: dict[str, object] = {
+            "port": port_number,
+            "service": service,
+            "product": product,
+            "risky": is_risky(service),
+            "identified_from": identified_from,
+        }
+        return web.page(
+            request,
+            "helios.html",
+            _helios_context(session, banner=banner, port=port, result=result),
+        )
+
+    def _hermes_context(
+        session: WebSession,
+        *,
+        text: str = "",
+        path: str = "submitted",
+        result: dict[str, object] | None = None,
+        error: str | None = None,
+    ) -> dict[str, object]:
+        return {
+            "text": text,
+            "path": path,
+            "result": result,
+            "error": error,
+            "csrf_token": web.csrf_token(session.nonce),
+        }
+
+    @router.get("/hermes", response_class=HTMLResponse, include_in_schema=False)
+    def hermes_page(request: Request, session: WebSession = reads_hermes) -> Response:
+        return web.page(request, "hermes.html", _hermes_context(session))
+
+    @router.post("/hermes/scan", response_class=HTMLResponse, include_in_schema=False)
+    def hermes_scan(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        text: Annotated[str, Form()] = "",
+        path: Annotated[str, Form()] = "submitted",
+        session: WebSession = reads_hermes,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        label = path.strip() or "submitted"
+        if not text:
+            return web.page(
+                request,
+                "hermes.html",
+                _hermes_context(session, text=text, path=label, error=msg("Provide text to scan.")),
+                code=422,
+            )
+        # The core masks every value before it is returned: a raw secret is never
+        # rendered back into the page, only a masked rendering and a fingerprint.
+        findings = scan_text(text, label)
+        result = {
+            "finding_count": len(findings),
+            "findings": [
+                {
+                    "rule": item.rule,
+                    "path": item.path,
+                    "line": item.line,
+                    "masked": item.masked,
+                    "fingerprint": item.fingerprint,
+                }
+                for item in findings
+            ],
+        }
+        return web.page(
+            request,
+            "hermes.html",
+            _hermes_context(session, text=text, path=label, result=result),
+        )
+
+    def _proteus_context(
+        session: WebSession,
+        *,
+        form: dict[str, str] | None = None,
+        result: dict[str, object] | None = None,
+        error: str | None = None,
+    ) -> dict[str, object]:
+        return {
+            "form": form or {"engagement": "", "subject": "", "sender": "", "landing_url": ""},
+            "result": result,
+            "error": error,
+            "csrf_token": web.csrf_token(session.nonce),
+        }
+
+    @router.get("/proteus", response_class=HTMLResponse, include_in_schema=False)
+    def proteus_page(request: Request, session: WebSession = reads_proteus) -> Response:
+        return web.page(request, "proteus.html", _proteus_context(session))
+
+    @router.post("/proteus/validate", response_class=HTMLResponse, include_in_schema=False)
+    def proteus_validate(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        engagement: Annotated[str, Form()],
+        subject: Annotated[str, Form()],
+        sender: Annotated[str, Form()],
+        landing_url: Annotated[str, Form()],
+        session: WebSession = reads_proteus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        form = {
+            "engagement": engagement,
+            "subject": subject,
+            "sender": sender,
+            "landing_url": landing_url,
+        }
+        try:
+            valid_engagement, valid_subject, valid_sender, valid_landing = (
+                validate_campaign_metadata(engagement, subject, sender, landing_url)
+            )
+        except ValueError as exc:
+            # ProteusScopeError is a ValueError; the message is a static validation
+            # reason from the shared core, not an echo of the submitted content.
+            return web.page(
+                request,
+                "proteus.html",
+                _proteus_context(session, form=form, error=exc.args[0]),
+                code=422,
+            )
+        result: dict[str, object] = {
+            "engagement": valid_engagement,
+            "subject": valid_subject,
+            "sender": valid_sender,
+            "landing_url": valid_landing,
+        }
+        return web.page(
+            request,
+            "proteus.html",
+            _proteus_context(session, form=form, result=result),
+        )

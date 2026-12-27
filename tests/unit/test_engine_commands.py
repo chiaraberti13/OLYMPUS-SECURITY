@@ -44,7 +44,8 @@ def _cli_command_ids() -> set[str]:
             name = command.name or (command.callback.__name__ if command.callback else "")
             ids.add(prefix + name)
         for group in typer_app.registered_groups:  # type: ignore[attr-defined]
-            walk(group.typer_instance, prefix + (group.name or "") + ".")
+            # An unnamed group adds its commands to the parent: it has no prefix of its own.
+            walk(group.typer_instance, prefix + (f"{group.name}." if group.name else ""))
 
     walk(app, "")
     return ids

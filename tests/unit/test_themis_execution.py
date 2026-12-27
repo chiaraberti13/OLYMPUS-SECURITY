@@ -1143,7 +1143,9 @@ def test_direct_live_run_verifies_manifest_and_binds_provenance(
     )
     # This test exercises manifest provenance, not the engine preflight; the shared
     # preflight (TOOLS-4.1) is covered by its own tests, so neutralize it here.
-    monkeypatch.setattr("olympus.integrations.cli._enforce_engine_preflight", lambda *a, **k: None)
+    monkeypatch.setattr(
+        "olympus.integrations.themis_cli.run._enforce_engine_preflight", lambda *a, **k: None
+    )
 
     result = runner.invoke(
         app,
@@ -1193,7 +1195,9 @@ def test_direct_live_run_refuses_without_signed_evidence_before_scan(
     monkeypatch.delenv("AEGIS_ENABLE_LIVE_SCANS", raising=False)
     monkeypatch.delenv("VAP_ENABLE_LIVE_SCANS", raising=False)
     monkeypatch.delenv("OLYMPUS_EVIDENCE_SIGNING_KEY_FILE", raising=False)
-    monkeypatch.setattr("olympus.integrations.cli._enforce_engine_preflight", lambda *a, **k: None)
+    monkeypatch.setattr(
+        "olympus.integrations.themis_cli.run._enforce_engine_preflight", lambda *a, **k: None
+    )
 
     class _NeverRun:
         def run(self, request: ThemisRunRequest) -> ScanResult:
@@ -1279,7 +1283,9 @@ def test_direct_live_lab_profile_is_explicit_signed_bounded_and_manifest_free(
 
     monkeypatch.setattr("olympus.themis.application.ThemisApplicationService", _CaptureApplication)
     # Lab-profile provenance is under test, not the engine preflight (TOOLS-4.1); neutralize it.
-    monkeypatch.setattr("olympus.integrations.cli._enforce_engine_preflight", lambda *a, **k: None)
+    monkeypatch.setattr(
+        "olympus.integrations.themis_cli.run._enforce_engine_preflight", lambda *a, **k: None
+    )
     result = runner.invoke(
         app,
         [
@@ -1408,7 +1414,7 @@ def test_enforce_engine_preflight_returns_when_every_required_engine_is_ready(
     # from its source module, so the double is installed there.
     from olympus.core.exit_codes import ExitCode
     from olympus.engines.preflight import PreflightVerdict
-    from olympus.integrations import cli as themis_cli
+    from olympus.integrations.themis_cli import run as themis_cli
 
     monkeypatch.setattr(
         "olympus.engines.preflight.preflight_for_scanner",
@@ -1430,7 +1436,7 @@ def test_enforce_engine_preflight_blocks_without_an_audit_path(
 
     from olympus.core.exit_codes import ExitCode
     from olympus.engines.preflight import PreflightVerdict
-    from olympus.integrations import cli as themis_cli
+    from olympus.integrations.themis_cli import run as themis_cli
 
     status = SimpleNamespace(
         name="nmap",

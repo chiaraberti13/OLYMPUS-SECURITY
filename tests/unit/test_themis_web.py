@@ -797,9 +797,9 @@ def _signed_web_client(
 def test_web_requires_verifies_and_binds_signed_manifest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nmap"})
     client, signed, engagement_id, public_key = _signed_web_client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1111,7 +1111,7 @@ def test_tools_preflight_rejects_unknown_engine_without_inspection(
     def _must_not_run(*args, **kwargs):  # type: ignore[no-untyped-def]
         raise AssertionError("unknown engine must be rejected before host inspection")
 
-    monkeypatch.setattr("olympus.themis.web._engine_preflight_summary", _must_not_run)
+    monkeypatch.setattr("olympus.themis.web_views.overview.engine_preflight_summary", _must_not_run)
     client = _client(tmp_path)
     _login(client)
     page = client.get("/tools?preflight=1&engine=not-governed")
@@ -1176,9 +1176,9 @@ def test_new_assessment_is_a_guided_flow_with_activities_and_tools(tmp_path: Pat
 def test_preview_shows_risk_and_does_not_queue_until_launch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nmap"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1204,7 +1204,9 @@ def test_preview_warns_when_a_governed_engine_is_not_ready(
     # The adapter is catalogued-ready, but the governed engine binary (nmap) is absent in the
     # test sandbox: the launch preview surfaces that with the pinned install command (TOOLS-4.1),
     # and still lets the operator proceed — the worker is the fail-closed authority.
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1223,7 +1225,9 @@ def test_preview_reports_engines_ready_when_the_preflight_passes(
     from olympus.core.exit_codes import ExitCode
     from olympus.engines.preflight import PreflightVerdict
 
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     # The seam imports the verdict function from its source module, so patch it there.
     monkeypatch.setattr(
         "olympus.engines.preflight.preflight_for_scanner",
@@ -1242,9 +1246,9 @@ def test_preview_reports_engines_ready_when_the_preflight_passes(
 def test_passive_activity_completes_end_to_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"subfinder"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"subfinder"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1259,9 +1263,9 @@ def test_passive_activity_completes_end_to_end(
 def test_intrusive_tool_preview_demands_authorization(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"sqlmap"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"sqlmap"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1274,9 +1278,9 @@ def test_intrusive_tool_preview_demands_authorization(
 def test_preview_refuses_when_no_tool_is_ready(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: set())
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: set())
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1288,9 +1292,9 @@ def test_preview_refuses_when_no_tool_is_ready(
 def test_preview_rejects_a_tool_outside_the_chosen_activity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"nmap", "nuclei"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nmap", "nuclei"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1302,9 +1306,9 @@ def test_preview_rejects_a_tool_outside_the_chosen_activity(
 def test_preview_rejects_a_not_ready_specific_tool(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: set())
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: set())
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1330,9 +1334,9 @@ def test_preview_requires_a_valid_csrf_token(tmp_path: Path) -> None:
 
 
 def test_preview_enforces_engagement_scope(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nmap"})
     client, engagement_id = _engagements_client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1358,9 +1362,9 @@ def test_preview_keeps_the_raw_target_but_displays_a_redacted_one(
     redacted display value were put into the hidden field (SEC-H must not change
     the operation).
     """
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"nuclei"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nuclei"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1421,9 +1425,11 @@ def test_smart_scan_form_offers_objectives_and_a_risk_ceiling(tmp_path: Path) ->
 def test_smart_scan_proposes_a_deterministic_pipeline_without_queueing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"subfinder", "nmap", "nuclei"})
+    monkeypatch.setattr(
+        assessments, "_ready_scanner_names", lambda: {"subfinder", "nmap", "nuclei"}
+    )
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1446,9 +1452,9 @@ def test_smart_scan_proposes_a_deterministic_pipeline_without_queueing(
 def test_smart_scan_default_ceiling_drops_intrusive_tools(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"subfinder", "sqlmap"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"subfinder", "sqlmap"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1464,9 +1470,9 @@ def test_smart_scan_default_ceiling_drops_intrusive_tools(
 def test_smart_scan_intrusive_ceiling_allows_intrusive_tools(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"subfinder", "sqlmap"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"subfinder", "sqlmap"})
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -1478,9 +1484,11 @@ def test_smart_scan_intrusive_ceiling_allows_intrusive_tools(
 def test_smart_scan_out_of_scope_engagement_proposes_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"subfinder", "nmap", "nuclei"})
+    monkeypatch.setattr(
+        assessments, "_ready_scanner_names", lambda: {"subfinder", "nmap", "nuclei"}
+    )
     engagement_id = _seed_engagement(tmp_path)
     client = _client(tmp_path, engagements_database=tmp_path / ENGAGEMENTS_DB_NAME)
     _login(client)
@@ -1502,9 +1510,9 @@ def test_smart_scan_out_of_scope_engagement_proposes_nothing(
 def test_smart_scan_in_scope_engagement_proposes_a_pipeline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import olympus.themis.web as web
+    from olympus.themis.web_views import assessments
 
-    monkeypatch.setattr(web, "_ready_scanner_names", lambda: {"subfinder"})
+    monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"subfinder"})
     engagement_id = _seed_engagement(tmp_path)
     client = _client(tmp_path, engagements_database=tmp_path / ENGAGEMENTS_DB_NAME)
     _login(client)
@@ -2936,7 +2944,9 @@ def test_job_detail_shows_a_guided_partial_outcome_that_is_not_read_as_clean(
 ) -> None:
     from olympus.themis.jobs import JobState
 
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -2966,7 +2976,9 @@ def test_job_detail_shows_a_failed_outcome_with_the_error(
 ) -> None:
     from olympus.themis.jobs import JobState
 
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -2982,7 +2994,9 @@ def test_job_detail_shows_a_failed_outcome_with_the_error(
 def test_job_detail_has_no_outcome_block_while_the_job_is_active(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     client = _client(tmp_path)
     _login(client)
     csrf = _csrf(client)
@@ -3018,7 +3032,7 @@ def test_unhandled_errors_fail_closed_without_leaking_details(
     def _boom() -> set[str]:
         raise RuntimeError("secret internal detail that must not be shown")
 
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", _boom)
+    monkeypatch.setattr("olympus.themis.web_views.assessments._ready_scanner_names", _boom)
     client = TestClient(
         create_web_app(_settings(tmp_path)), base_url=BASE, raise_server_exceptions=False
     )
@@ -3235,7 +3249,9 @@ def test_job_report_refuses_what_it_cannot_report(tmp_path: Path) -> None:
 def test_an_invalid_request_names_its_fields_and_keeps_the_form(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("olympus.themis.web._ready_scanner_names", lambda: {"nmap"})
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
     client = _client(tmp_path)
     _login(client)
     wrong = {"scope_id": "../etc", "max_attempts": "99", "target": "kept.example"}
