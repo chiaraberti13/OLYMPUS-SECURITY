@@ -33,6 +33,11 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ### Changed
 
+- **Web UI (WEB-11, WEB-12):** the 22-link bar is a menu of five groups that lists only
+  the pages the identity may open and folds on phones. Light and dark themes, full-width
+  forms, readable status names and one shared palette for the web UI, the
+  documentation and the demo.
+- Job state "Partial — nothing ran" reads "Partial coverage": some checks did run.
 - An invalid or missing Themis scope file exits `2` (usage) with a plain message; it
   exited `6` and printed Python validation records.
 - `docs/reference.md` states the actual licence, GPL-3.0-only; it described MIT.

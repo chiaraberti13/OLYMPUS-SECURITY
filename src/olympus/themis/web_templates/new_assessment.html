@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}New assessment · Olympus Themis{% endblock %}
+{% block title %}New assessment · Olympus{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="card">
   <h1>New assessment</h1>
   <p class="muted">
     A guided flow: choose an engagement and target, pick the kind of work, and
@@ -43,55 +43,63 @@
     </p>
     {% endif %}
 
-    <label for="target">Target</label>
-    <input id="target" name="target" value="{{ form.target or '' }}" maxlength="2048" required>
-
-    <label for="target_kind">Target kind</label>
-    <select id="target_kind" name="target_kind">
-      {% for kind in ("host", "domain", "url") %}
-      <option value="{{ kind }}" {% if form.target_kind == kind %}selected{% endif %}>{{ kind }}</option>
-      {% endfor %}
-    </select>
-
-    <label for="scope_id">Registered scope</label>
-    <input id="scope_id" name="scope_id" value="{{ form.scope_id or '' }}"
-           pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,127}" required>
-
-    <label for="activity">Activity</label>
-    <select id="activity" name="activity" required>
-      {% for activity in activities %}
-      <option value="{{ activity.value }}" data-summary="{{ activity.summary }}"
-              {% if form.activity == activity.value %}selected{% endif %}>
-        {{ activity.title }}
-      </option>
-      {% endfor %}
-    </select>
-    <p class="muted" id="activity-hint"></p>
-
-    <label for="scanner">Tool</label>
-    <select id="scanner" name="scanner">
-      <option value="">Automatic — recommended tool for the activity</option>
-      {% for activity in activities %}
-      <optgroup label="{{ activity.title }}" data-activity="{{ activity.value }}">
-        {% for scanner in scanners if scanner.activity == activity.value %}
-        <option value="{{ scanner.name }}"
-                data-activity="{{ scanner.activity }}"
-                data-risk="{{ scanner.risk }}"
-                data-risk-label="{{ scanner.risk_label }}"
-                data-summary="{{ scanner.summary }}"
-                {% if not scanner.ready %}disabled{% endif %}
-                {% if form.scanner == scanner.name %}selected{% endif %}>
-          {{ scanner.name }} — {{ scanner.risk_label }}{% if not scanner.ready %} (not ready){% endif %}
-        </option>
-        {% endfor %}
-      </optgroup>
-      {% endfor %}
-    </select>
-    <p class="muted" id="scanner-hint">
-      Automatic mode picks a ready tool for the chosen activity. Tools marked
-      <em>not ready</em> are catalogued but not runnable on this host — see the
-      <a href="/tools">Tools</a> page.
-    </p>
+    <div class="form-grid">
+      <div class="wide">
+        <label for="target">Target</label>
+        <input id="target" name="target" value="{{ form.target or '' }}" maxlength="2048" required>
+      </div>
+      <div>
+        <label for="target_kind">Target kind</label>
+        <select id="target_kind" name="target_kind">
+          {% for kind in ("host", "domain", "url") %}
+          <option value="{{ kind }}" {% if form.target_kind == kind %}selected{% endif %}>{{ kind | label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="scope_id">Registered scope</label>
+        <input id="scope_id" name="scope_id" value="{{ form.scope_id or '' }}"
+               pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,127}" required>
+      </div>
+      <div>
+        <label for="activity">Activity</label>
+        <select id="activity" name="activity" required>
+          {% for activity in activities %}
+          <option value="{{ activity.value }}" data-summary="{{ activity.summary }}"
+                  {% if form.activity == activity.value %}selected{% endif %}>
+            {{ activity.title }}
+          </option>
+          {% endfor %}
+        </select>
+        <p class="muted" id="activity-hint"></p>
+      </div>
+      <div>
+        <label for="scanner">Tool</label>
+        <select id="scanner" name="scanner">
+          <option value="">Automatic — recommended tool for the activity</option>
+          {% for activity in activities %}
+          <optgroup label="{{ activity.title }}" data-activity="{{ activity.value }}">
+            {% for scanner in scanners if scanner.activity == activity.value %}
+            <option value="{{ scanner.name }}"
+                    data-activity="{{ scanner.activity }}"
+                    data-risk="{{ scanner.risk }}"
+                    data-risk-label="{{ scanner.risk_label }}"
+                    data-summary="{{ scanner.summary }}"
+                    {% if not scanner.ready %}disabled{% endif %}
+                    {% if form.scanner == scanner.name %}selected{% endif %}>
+              {{ scanner.name }} — {{ scanner.risk_label }}{% if not scanner.ready %} (not ready){% endif %}
+            </option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        <p class="muted" id="scanner-hint">
+          Automatic mode picks a ready tool for the chosen activity. Tools marked
+          <em>not ready</em> are catalogued but not runnable on this host — see the
+          <a href="/tools">Tools</a> page.
+        </p>
+      </div>
+    </div>
 
     <details class="advanced">
       <summary>Advanced options</summary>
@@ -108,7 +116,7 @@
 </section>
 
 {% if other_activities %}
-<section class="card narrow">
+<section class="card">
   <h2>Also available from the command line</h2>
   <p class="muted">
     These activities are run by other Olympus modules and are not submitted as

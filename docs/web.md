@@ -146,6 +146,16 @@ invalidates every session. Revocation and expiry of the underlying identity take
 effect immediately: each request re-resolves the identity from the register, so
 a revoked credential cannot ride an already-issued cookie.
 
+### Menu and theme
+
+The menu groups pages by task: Overview, Assessments, Results, Analysis and
+Administration. It lists only the pages the signed-in identity may open; each page
+still checks its own permission. On narrow screens it folds behind a **Menu** button.
+
+The theme follows the operating system. The round button in the header switches it and
+remembers the choice in that browser. Without JavaScript the menu stays open and the
+theme follows the system.
+
 ### Sign-in limits
 
 Ten failed sign-ins a minute from one origin (an IPv4 address or an IPv6 `/64`)
@@ -199,7 +209,7 @@ as on the API.
 | Route | Purpose |
 | --- | --- |
 | `GET /login`, `POST /login`, `POST /logout` | Session lifecycle. Signing in opens the dashboard, or `/tools` for a key without `jobs:read`; signing out revokes the session on the server, so a copied cookie stops working. |
-| `GET /` | Dashboard (`WEB-4`): a system-status card (platform version, the versioned ATT&CK map, and an honest per-subsystem configured/not-configured status for the job store, findings catalogue/lifecycle/baseline, engagements, incidents and the Apollo rule pack); job totals, a state histogram, the ten most recent jobs, an assessment-progress widget (percent complete, in-flight / finished / clean-completion counts, from the authoritative terminal-state partition) shown whenever there are jobs, and — for a `findings:read` identity with `--findings-directory` — a findings-by-severity widget (with a by-source/scanner breakdown, a top-assets-by-exposure list worst severity first, and an ATT&CK tactic-coverage table of distinct techniques per tactic from the offline map) linking into the filtered findings view; a `capabilities:read` identity also sees a scanner-readiness widget (ready / installed / adapted / catalogued) drawn from the capability inventory, linking to the tools page; and — for an `incidents:read` identity with `--incidents-directory` — an incidents-by-status widget summarising the `core.Incident` documents produced by `olympus minerva triage`. |
+| `GET /` | Overview (`WEB-4`): a system-status card (platform version, the versioned ATT&CK map, and an honest per-subsystem configured/not-configured status for the job store, findings catalogue/lifecycle/baseline, engagements, incidents and the Apollo rule pack); job totals, a state histogram, the ten most recent jobs, an assessment-progress widget (percent complete, in-flight / finished / clean-completion counts, from the authoritative terminal-state partition) shown whenever there are jobs, and — for a `findings:read` identity with `--findings-directory` — a findings-by-severity widget (with a by-source/scanner breakdown, a top-assets-by-exposure list worst severity first, and an ATT&CK tactic-coverage table of distinct techniques per tactic from the offline map) linking into the filtered findings view; a `capabilities:read` identity also sees a scanner-readiness widget (ready / installed / adapted / catalogued) drawn from the capability inventory, linking to the tools page; and — for an `incidents:read` identity with `--incidents-directory` — an incidents-by-status widget summarising the `core.Incident` documents produced by `olympus minerva triage`. |
 | `GET /incidents` | Read-only Minerva incident catalogue, gated by `incidents:read`; explicitly distinguishes an unconfigured directory, an empty directory and an unreadable/invalid store. |
 | `GET /jobs` | Every job, newest first. |
 | `GET /findings` | Findings, filtered and ranked by risk exactly as the CLI does (requires `findings:read`); available only with `--findings-directory`. |

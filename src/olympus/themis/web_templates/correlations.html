@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Correlazioni · Olympus{% endblock %}
+{% block title %}Correlations · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Correlation workbench</h1>
@@ -20,7 +20,7 @@
 
 <section class="card">
   <h2>Correlate findings</h2>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/correlations">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="findings">Findings (JSON array of olympus.finding)</label>

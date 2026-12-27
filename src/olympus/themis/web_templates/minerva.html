@@ -26,7 +26,7 @@
 
 <section class="card">
   <h2>Verify a ledger</h2>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/minerva/verify">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="ledger">Custody ledger JSON</label>
@@ -60,7 +60,7 @@
     <tbody>{% for entry in inspection.entries %}<tr>
       <td>{{ entry.sequence }}</td>
       <td><code>{{ entry.evidence_id }}</code></td>
-      <td>{{ entry.action.value }}</td>
+      <td>{{ entry.action.value | label }}</td>
       <td>{{ entry.actor }}</td>
       <td>{{ entry.occurred_at.isoformat() }}</td>
       <td><code>{{ entry.entry_hash[:16] }}…</code></td>

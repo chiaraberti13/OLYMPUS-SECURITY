@@ -30,7 +30,9 @@ from olympus.themis.api import ApiSettings, create_app
 from olympus.themis.application import ThemisApplicationService, ThemisRunRequest
 from olympus.themis.identity import SCOPES, IdentityRegister, add_identity, save_register
 from olympus.themis.jobs import JobState, ThemisJobStore
-from olympus.themis.web import _NAV_ITEMS, SESSION_COOKIE, _active_nav, create_web_app
+from olympus.themis.web import SESSION_COOKIE, create_web_app
+from olympus.themis.web_nav import NAV_ENTRIES, active_href
+from olympus.themis.web_text import human_label
 
 API_KEY = "a" * 32
 # A browser speaks to the web app over HTTPS, so the Secure session cookie is
@@ -2141,7 +2143,7 @@ def test_scan_diff_classifies_new_resolved_and_persistent(tmp_path: Path) -> Non
     # XSS persists (worsened low -> high); Legacy TLS resolved; nothing new.
     assert "Reflected XSS in search" in page.text
     assert "Legacy TLS" in page.text
-    assert "low → high" in page.text
+    assert "Low → High" in page.text
     trend = page.text.split('id="diff-trend"', 1)[1].split("</table>", 1)[0]
     cells = " ".join(trend.split())
     assert "<td>2</td> <td>1</td> <td>-1</td>" in cells
@@ -2343,8 +2345,8 @@ def test_dashboard_shows_incidents_by_status_for_an_incidents_reader(tmp_path: P
     assert page.status_code == 200
     assert "Incidents by status" in page.text
     # The lifecycle statuses are all rendered as labels (not colour-only).
-    assert ">open<" in page.text
-    assert ">closed<" in page.text
+    assert ">Open<" in page.text
+    assert ">Closed<" in page.text
 
 
 def test_dashboard_incident_widget_hidden_without_incidents_read_scope(tmp_path: Path) -> None:
@@ -2559,8 +2561,8 @@ def test_incidents_catalog_renders_valid_minerva_documents(tmp_path: Path) -> No
     assert "Incidents" in page.text
     assert "INC-2026-00001" in page.text
     assert "Synthetic incident 1" in page.text
-    assert ">open<" in page.text
-    assert ">triaged<" in page.text
+    assert ">Open<" in page.text
+    assert ">Triaged<" in page.text
 
 
 @pytest.mark.parametrize(
@@ -3064,7 +3066,7 @@ def test_web_displays_each_blocking_reason(tmp_path, blocking_preflight):
     page = client.get("/tools?preflight=1&engine=nmap&allow_missing=true")
     assert page.status_code == 200
     assert "Blocked · exit 8" in page.text
-    assert blocking_preflight.blocking[0].state.value in page.text
+    assert human_label(blocking_preflight.blocking[0].state.value) in page.text
 
 
 # -- Primary navigation: current-page semantics (WEB-9, accessibility) --------- #
@@ -3075,26 +3077,26 @@ def test_web_displays_each_blocking_reason(tmp_path, blocking_preflight):
 
 
 def test_active_nav_resolves_sections_and_longest_prefix() -> None:
-    assert _active_nav("/") == "/"
-    assert _active_nav("/jobs") == "/jobs"
+    assert active_href("/") == "/"
+    assert active_href("/jobs") == "/jobs"
     # A detail page keeps its section link current.
-    assert _active_nav("/jobs/abc-123") == "/jobs"
-    assert _active_nav("/engagements/e-1") == "/engagements"
+    assert active_href("/jobs/abc-123") == "/jobs"
+    assert active_href("/engagements/e-1") == "/engagements"
     # The longest matching entry wins: a nested route is not captured by its parent.
-    assert _active_nav("/findings") == "/findings"
-    assert _active_nav("/findings/diff") == "/findings/diff"
-    assert _active_nav("/findings/attack") == "/findings/attack"
+    assert active_href("/findings") == "/findings"
+    assert active_href("/findings/diff") == "/findings/diff"
+    assert active_href("/findings/attack") == "/findings/attack"
     # The dashboard never matches as a prefix of everything else.
-    assert _active_nav("/metis") == "/metis"
+    assert active_href("/metis") == "/metis"
     # An unknown path marks nothing as current rather than guessing.
-    assert _active_nav("/does-not-exist") == ""
+    assert active_href("/does-not-exist") == ""
 
 
 def test_active_nav_covers_every_declared_entry() -> None:
     # Every visible navigation target resolves to itself; the bar and the resolver
     # share one source of truth, so a new page cannot ship without a current marker.
-    for href, _label in _NAV_ITEMS:
-        assert _active_nav(href) == href
+    for entry in NAV_ENTRIES:
+        assert active_href(entry.href) == entry.href
 
 
 def test_pages_mark_exactly_one_current_link(tmp_path: Path) -> None:
@@ -3113,6 +3115,16 @@ def test_pages_mark_exactly_one_current_link(tmp_path: Path) -> None:
         assert page.status_code == 200, page.text
         current = re.findall(r'<a href="([^"]+)"\s+aria-current="page">', page.text)
         assert current == [expected], (path, current)
+
+
+def test_menu_entries_match_the_pages_a_limited_identity_can_open(tmp_path: Path) -> None:
+    # The filter is only honest if a shown entry opens and a hidden one is refused.
+    client = _client(tmp_path, api_key_scopes=("jobs:read", "findings:read", "metis:read"))
+    _login(client)
+    shown = set(re.findall(r'<a href="(/[^"]*)"', client.get("/jobs").text.split("<main")[0]))
+    for entry in NAV_ENTRIES:
+        answer = client.get(entry.href, follow_redirects=False)
+        assert (answer.status_code == 200) == (entry.href in shown), entry.href
 
 
 def test_login_page_has_no_navigation_or_current_marker(tmp_path: Path) -> None:

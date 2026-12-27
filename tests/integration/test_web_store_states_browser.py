@@ -178,7 +178,7 @@ def test_keyboard_sign_in_and_skip_navigation(
 
         browser_page.wait_for_url(f"{server.url}/")
         main = browser_page.get_by_role("main")
-        sync_api.expect(main.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
+        sync_api.expect(main.get_by_role("heading", level=1, name="Overview")).to_be_visible()
         browser_page.keyboard.press("Tab")
         skip_link = browser_page.get_by_role("link", name="Skip to content")
         sync_api.expect(skip_link).to_be_focused()
@@ -187,6 +187,71 @@ def test_keyboard_sign_in_and_skip_navigation(
         browser_page.wait_for_url(f"{server.url}/#main")
         browser_page.keyboard.press("Tab")
         sync_api.expect(main.locator(":focus")).to_have_count(1)
+
+
+@pytest.mark.parametrize("width", [320, 375])
+def test_phone_menu_stays_closed_until_asked(
+    tmp_path: Path, browser_page: sync_api.Page, width: int
+) -> None:
+    browser_page.set_viewport_size({"width": width, "height": 700})
+    with _Server(_settings(tmp_path)) as server:
+        _login(browser_page, server.url)
+        header = browser_page.locator(".topbar")
+        assert header.bounding_box()["height"] <= 64
+        menu = browser_page.get_by_role("button", name="Menu")
+        findings = browser_page.get_by_role("link", name="Findings Review and triage")
+        sync_api.expect(browser_page.get_by_role("navigation", name="Primary")).to_be_hidden()
+
+        menu.focus()
+        browser_page.keyboard.press("Enter")
+        sync_api.expect(menu).to_have_attribute("aria-expanded", "true")
+        browser_page.locator("summary", has_text="Results").press("Enter")
+        sync_api.expect(findings).to_be_visible()
+        assert header.bounding_box()["height"] <= 64
+        assert browser_page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        findings.focus()
+        browser_page.keyboard.press("Escape")
+        sync_api.expect(browser_page.locator("summary", has_text="Results")).to_be_focused()
+        browser_page.keyboard.press("Escape")
+        sync_api.expect(menu).to_be_focused()
+        sync_api.expect(menu).to_have_attribute("aria-expanded", "false")
+
+
+@pytest.mark.parametrize("width", [1040, 1280])
+def test_desktop_menu_opens_one_group_inside_the_window(
+    tmp_path: Path, browser_page: sync_api.Page, width: int
+) -> None:
+    browser_page.set_viewport_size({"width": width, "height": 800})
+    with _Server(_settings(tmp_path)) as server:
+        _login(browser_page, server.url)
+        assert browser_page.locator(".topbar").bounding_box()["height"] <= 64
+        sync_api.expect(browser_page.get_by_role("button", name="Menu")).to_be_hidden()
+        for group in ("Assessments", "Results", "Analysis", "Administration"):
+            browser_page.locator("summary", has_text=group).press("Enter")
+            sync_api.expect(browser_page.locator(".nav-group[open]")).to_have_count(1)
+            panel = browser_page.locator(".nav-group[open] .nav-panel").bounding_box()
+            assert panel["x"] >= 0 and panel["x"] + panel["width"] <= width
+        browser_page.get_by_role("main").click(position={"x": 2, "y": 2})
+        sync_api.expect(browser_page.locator(".nav-group[open]")).to_have_count(0)
+
+
+def test_theme_follows_the_system_until_the_reader_chooses(
+    tmp_path: Path, browser_page: sync_api.Page
+) -> None:
+    background = "getComputedStyle(document.body).backgroundColor"
+    with _Server(_settings(tmp_path)) as server:
+        browser_page.emulate_media(color_scheme="dark")
+        browser_page.goto(f"{server.url}/login")
+        dark = browser_page.evaluate(background)
+        browser_page.emulate_media(color_scheme="light")
+        light = browser_page.evaluate(background)
+        assert dark != light
+        browser_page.get_by_role("button", name="Dark theme").click()
+        assert browser_page.evaluate(background) == dark
+        browser_page.reload()
+        assert browser_page.evaluate(background) == dark
+        sync_api.expect(browser_page.get_by_role("button", name="Light theme")).to_be_visible()
 
 
 def _seed_terminal_job(settings: ApiSettings) -> str:
@@ -215,7 +280,7 @@ def _seed_terminal_job(settings: ApiSettings) -> str:
 
 AUDITED_VIEWS = [
     ("/login", "Sign in"),
-    ("/", "Dashboard"),
+    ("/", "Overview"),
     ("/jobs", "Jobs"),
     ("/findings", "Findings"),
     ("/engagements", "Engagements"),
@@ -277,6 +342,8 @@ def test_wcag_a_aa_and_page_reflow(
         pytest.skip("Install the locked audit engine with npm ci --prefix tests/browser")
 
     browser_page.add_init_script(path=script)
+    # Every view is audited in both themes: dark on the phone, light on the desktop.
+    browser_page.emulate_media(color_scheme="dark" if width == 320 else "light")
     browser_page.set_viewport_size({"width": width, "height": 800})
     findings = tmp_path / "findings"
     findings.mkdir()
@@ -385,7 +452,7 @@ def test_browser_login_recovers_after_an_invalid_credential(
         submit.click()
         browser_page.wait_for_url(f"{server.url}/")
         sync_api.expect(
-            browser_page.get_by_role("heading", name="Dashboard", level=1)
+            browser_page.get_by_role("heading", name="Overview", level=1)
         ).to_be_visible()
 
 
@@ -394,7 +461,8 @@ def test_browser_extracts_indicators_from_a_synthetic_report(
 ) -> None:
     with _Server(_settings(tmp_path)) as server:
         _login(browser_page, server.url)
-        browser_page.get_by_role("link", name="Metis", exact=True).click()
+        browser_page.locator("summary", has_text="Analysis").click()
+        browser_page.get_by_role("link", name="Metis Indicators from reports").click()
         browser_page.get_by_label("Input format").select_option("text")
         browser_page.get_by_label("Threat-intel input").fill(
             "The exercise associated 192.0.2.44 with inventory.example.test"

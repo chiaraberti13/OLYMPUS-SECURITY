@@ -32,6 +32,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+# The tests load this file by path, so its own folder is not importable by default.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from site_brand import BASE_STYLE, BRAND, ICON_LINK
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 OUT = ROOT / "public" / "docs"
@@ -44,28 +48,14 @@ _CSP = (
     "form-action 'none'; frame-ancestors 'none'"
 )
 
-_STYLE = (
-    "body{font-family:system-ui,sans-serif;max-width:60rem;margin:0 auto;"
-    "padding:0 1rem 3rem;color:#111;line-height:1.6}"
+_STYLE = BASE_STYLE + (
     ".skip-link:not(:focus){position:absolute;clip-path:inset(50%)}"
-    "header{padding:1.5rem 0 .5rem}h1{margin:.2rem 0}h2{margin-top:2rem}"
-    "h3{margin-top:1.5rem}a{color:#1d4ed8}"
-    "nav{display:flex;gap:1rem;flex-wrap:wrap;margin:.5rem 0 1rem;font-size:.9rem}"
-    "code{background:#f3f4f6;padding:.1rem .3rem;border-radius:.25rem;font-size:.9em}"
-    "pre{background:#f3f4f6;padding:.8rem 1rem;border-radius:.5rem;overflow:auto}"
-    "pre code{background:none;padding:0}"
-    "blockquote{border-left:.25rem solid #d1d5db;margin:.8rem 0;padding:.2rem 1rem;color:#374151}"
-    "table{border-collapse:collapse;width:100%;margin:.8rem 0;display:block;overflow:auto}"
-    "td,th{border:1px solid #ddd;padding:.35rem .6rem;text-align:left;vertical-align:top;"
-    "font-size:.9rem}th{background:#f3f4f6}"
-    "hr{border:none;border-top:1px solid #e5e7eb;margin:2rem 0}"
-    ".lead{color:#374151}.section{margin-top:1.5rem}.section h2{margin-bottom:.3rem}"
+    "table{display:block;overflow:auto}"
+    "blockquote{border-left:.25rem solid var(--stroke);margin:.8rem 0;padding:.2rem 1rem;"
+    "color:var(--muted)}"
+    "hr{border:none;border-top:1px solid var(--stroke);margin:2rem 0}"
+    ".lead{color:var(--muted)}.section{margin-top:1.5rem}.section h2{margin-bottom:.3rem}"
     "ul.docs{list-style:none;padding-left:0}ul.docs li{margin:.2rem 0}"
-    "footer{margin-top:3rem;color:#666;font-size:.85rem;border-top:1px solid #eee;padding-top:1rem}"
-    "@media (prefers-color-scheme:dark){body{background:#0b0f19;color:#e5e7eb}"
-    "a{color:#93c5fd}code,pre{background:#1f2937}th{background:#1f2937}"
-    "td,th{border-color:#374151}blockquote{border-color:#374151;color:#9ca3af}"
-    "hr{border-color:#374151}.lead,footer{color:#9ca3af}}"
 )
 
 
@@ -338,9 +328,9 @@ def _page(title: str, body: str, *, up: str, lang: str = "en") -> str:
         f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
         f'<meta http-equiv="Content-Security-Policy" content="{_CSP}">'
-        f"<title>{html.escape(title)}</title><style>{_STYLE}</style></head><body>"
+        f"<title>{html.escape(title)}</title>{ICON_LINK}<style>{_STYLE}</style></head><body>"
         f"<a class='skip-link' href='#main-content'>{skip_label}</a>"
-        "<header lang='en'><h1>🏛️ OLYMPUS-SECURITY — Docs</h1>"
+        f"<header lang='en'><p class='brand'>{BRAND}</p>"
         f"<nav><a href='{up}index.html'>Index</a>"
         f"<a href='{up}../index.html'>Site home</a>"
         "<a href='https://github.com/chiaraberti13/OLYMPUS-SECURITY'>Code</a></nav>"

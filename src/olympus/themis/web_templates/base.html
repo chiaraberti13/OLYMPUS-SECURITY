@@ -3,31 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Olympus Themis{% endblock %}</title>
+  <title>{% block title %}Olympus{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/mark.svg">
+  <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <span class="brand">🏛️ Olympus <strong>Themis</strong></span>
+    <a class="brand" href="/"><img src="/static/mark.svg" width="28" height="28" alt=""> <span>Olympus <span class="brand-rest">Security</span></span></a>
     {% block nav %}
-    <nav aria-label="Primary">
-      {% for href, label in nav_items|default([]) %}
-      <a href="{{ href }}"{% if href == active_nav %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% if nav_groups %}
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+      {% for group in nav_groups %}
+      {% if group.entries | length == 1 and group.entries[0].href == "/" %}
+      <a href="/"{% if active_nav == "/" %} aria-current="page"{% endif %}>{{ group.label }}</a>
+      {% else %}
+      {% set current = active_nav in group.entries | map(attribute="href") %}
+      <details class="nav-group" name="primary-nav">
+        <summary{% if current %} class="current"{% endif %}>{{ group.label }}</summary>
+        <div class="nav-panel">
+          {% for entry in group.entries %}
+          <a href="{{ entry.href }}"{% if entry.href == active_nav %} aria-current="page"{% endif %}>{{ entry.label }}<small>{{ entry.hint }}</small></a>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
       {% endfor %}
       <form class="inline" method="post" action="/logout">
-        <button type="submit" class="link-button">Sign out</button>
+        <button type="submit" class="quiet">Sign out</button>
       </form>
     </nav>
+    {% endif %}
     {% endblock %}
+    <button type="button" class="quiet theme-toggle" data-light="Light theme" data-dark="Dark theme" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+    </button>
   </header>
-  <main id="main">
+  <main id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">
-    Olympus Themis web control plane · v{{ version }} ·
-    every action is scope-gated and audited exactly as on the command line.
+    Olympus v{{ version }} · Every action follows the same authorization, scope and audit
+    rules as the command line.
   </footer>
+  <script src="/static/shell.js"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

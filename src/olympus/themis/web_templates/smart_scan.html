@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Smart Scan · Olympus Themis{% endblock %}
+{% block title %}Smart Scan · Olympus{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="card">
   <h1>Smart Scan</h1>
   <p class="muted">
     Describe the goal and Olympus <strong>proposes</strong> an ordered pipeline
@@ -44,29 +44,37 @@
     </p>
     {% endif %}
 
-    <label for="target">Target</label>
-    <input id="target" name="target" value="{{ form.target or '' }}" maxlength="2048" required>
+    <div class="form-grid">
+      <div class="wide">
+        <label for="target">Target</label>
+        <input id="target" name="target" value="{{ form.target or '' }}" maxlength="2048" required>
+      </div>
+      <div>
+        <label for="target_kind">Target kind</label>
+        <select id="target_kind" name="target_kind">
+          {% for kind in ("host", "domain", "url") %}
+          <option value="{{ kind }}" {% if form.target_kind == kind %}selected{% endif %}>{{ kind | label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="scope_id">Registered scope</label>
+        <input id="scope_id" name="scope_id" value="{{ form.scope_id or '' }}"
+               pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,127}" required>
+      </div>
+      <div>
+        <label for="max_risk">Risk ceiling</label>
+        <select id="max_risk" name="max_risk">
+          {% for level in risk_levels %}
+          <option value="{{ level.value }}"
+                  {% if (form.max_risk or 'active') == level.value %}selected{% endif %}>
+            {{ level.label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
 
-    <label for="target_kind">Target kind</label>
-    <select id="target_kind" name="target_kind">
-      {% for kind in ("host", "domain", "url") %}
-      <option value="{{ kind }}" {% if form.target_kind == kind %}selected{% endif %}>{{ kind }}</option>
-      {% endfor %}
-    </select>
-
-    <label for="scope_id">Registered scope</label>
-    <input id="scope_id" name="scope_id" value="{{ form.scope_id or '' }}"
-           pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,127}" required>
-
-    <label for="max_risk">Risk ceiling</label>
-    <select id="max_risk" name="max_risk">
-      {% for level in risk_levels %}
-      <option value="{{ level.value }}"
-              {% if (form.max_risk or 'active') == level.value %}selected{% endif %}>
-        {{ level.label }}
-      </option>
-      {% endfor %}
-    </select>
     <p class="muted">
       A tool louder than the ceiling is dropped from the plan with a reason.
       Intrusive techniques are only ever proposed when you choose
@@ -78,7 +86,7 @@
 </section>
 
 {% if plan %}
-<section class="card narrow">
+<section class="card">
   <h2>Proposed pipeline</h2>
   <p class="muted">{{ plan.objective_summary }}</p>
   <dl class="preview">

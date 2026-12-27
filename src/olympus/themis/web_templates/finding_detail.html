@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ finding_id if finding_id else "Finding" }} · Olympus Themis{% endblock %}
+{% block title %}{{ finding_id if finding_id else "Finding" }} · Olympus{% endblock %}
 {% block content %}
 {% if not configured %}
 <section class="card">
@@ -15,7 +15,7 @@
 <section class="card">
   <h1>{{ title }}</h1>
   <p class="status-line">
-    <span class="severity severity-{{ severity }}">{{ severity }}</span>
+    <span class="severity severity-{{ severity }}">{{ severity | label }}</span>
     <span class="state state-finding">{{ status_label }}</span>
   </p>
   {% if description %}<p>{{ description }}</p>{% endif %}
@@ -85,7 +85,7 @@
     <tbody>
       {% for row in evidence_rows %}
       <tr>
-        <td>{{ row.kind }}</td>
+        <td>{{ row.kind | label }}</td>
         <td class="target">{{ row.reference }}</td>
         <td>{{ row.type }}</td>
         <td class="target">{{ row.digest }}</td>

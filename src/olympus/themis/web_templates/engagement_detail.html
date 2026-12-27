@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ engagement.engagement_id }} · Olympus Themis{% endblock %}
+{% block title %}{{ engagement.engagement_id }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>{{ engagement.name }}</h1>
   <p class="muted">{{ engagement.engagement_id }}</p>
   <dl class="detail">
     <dt>Status</dt>
-    <dd><span class="state state-{{ engagement.status }}">{{ engagement.status }}</span></dd>
+    <dd><span class="state state-{{ engagement.status }}">{{ engagement.status | label }}</span></dd>
     <dt>Client</dt><dd>{{ engagement.client or '—' }}</dd>
     <dt>Authorization reference</dt><dd>{{ engagement.authorization_reference or '—' }}</dd>
     <dt>In scope</dt>

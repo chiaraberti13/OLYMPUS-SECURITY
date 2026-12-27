@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Jobs · Olympus Themis{% endblock %}
+{% block title %}Jobs · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Jobs</h1>
   {% if jobs %}
-  <table>
+  <div class="table-wrap" role="region" aria-label="Jobs" tabindex="0"><table>
     <thead><tr><th>Job</th><th>Scanner</th><th>Target</th><th>Scope</th><th>State</th><th>Attempts</th></tr></thead>
     <tbody>
       {% for job in jobs %}
@@ -18,7 +18,7 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted">No jobs yet. <a href="/assessments/new">Start an assessment</a>.</p>
   {% endif %}

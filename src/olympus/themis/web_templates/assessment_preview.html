@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Preview · Olympus Themis{% endblock %}
+{% block title %}Preview · Olympus{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="card">
   <h1>Olympus is about to run</h1>
   <p class="muted">
     Nothing has run yet. Review exactly what will happen, then authorize and
@@ -43,7 +43,7 @@
       <span class="badge badge-warn">A required engine is not ready on this node.</span>
       <ul class="muted">
         {% for item in engine_preflight.blocking %}
-        <li><code>{{ item.name }}</code> ({{ item.state }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
+        <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
         {% endfor %}
       </ul>
       <span class="muted">The worker runs this check again and refuses the job (fail-closed) if a required engine is still missing, so it will not produce a clean or partial result.</span>

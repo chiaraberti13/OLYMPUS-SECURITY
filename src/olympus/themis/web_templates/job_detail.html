@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ job.job_id }} · Olympus Themis{% endblock %}
+{% block title %}{{ job.job_id }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Job {{ job.job_id }}</h1>
@@ -38,7 +38,7 @@
   <dl class="detail">
     <dt>Run</dt><dd><code>{{ evidence.run_id }}</code></dd>
     <dt>Engine</dt><dd>{{ evidence.engine }}</dd>
-    <dt>Outcome</dt><dd>{{ evidence.state }}</dd>
+    <dt>Outcome</dt><dd>{{ evidence.state | label }}</dd>
     <dt>Created</dt><dd>{{ evidence.created_at }}</dd>
     <dt>Evidence SHA-256</dt><dd class="target"><code>{{ evidence.sha256 }}</code></dd>
   </dl>

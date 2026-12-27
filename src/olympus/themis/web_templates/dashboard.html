@@ -1,16 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · Olympus Themis{% endblock %}
+{% block title %}Overview · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Dashboard</h1>
+  <h1>Overview</h1>
   <p class="muted">
-    Signed in as <strong>{{ identity_id }}</strong> ·
-    scopes: {{ scopes | join(", ") }}
+    Signed in as <strong>{{ identity_id }}</strong>
   </p>
+  <details>
+    <summary>Your permissions</summary>
+    <p class="muted">{{ scopes | join(", ") }}</p>
+  </details>
   <div class="tiles">
     <div class="tile"><span class="tile-value">{{ total }}</span><span class="tile-label">jobs total</span></div>
     {% for state, count in histogram.items() %}
-    <div class="tile"><span class="tile-value">{{ count }}</span><span class="tile-label">{{ state }}</span></div>
+    <div class="tile"><span class="tile-value">{{ count }}</span><span class="tile-label">{{ state | label }}</span></div>
     {% endfor %}
   </div>
 </section>
@@ -66,7 +69,7 @@
     {% for level in findings_summary.levels %}
     <div class="tile">
       <span class="tile-value"><a class="button-link" href="/findings?severity={{ level.severity }}">{{ level.count }}</a></span>
-      <span class="tile-label"><span class="severity severity-{{ level.severity }}">{{ level.severity }}</span></span>
+      <span class="tile-label"><span class="severity severity-{{ level.severity }}">{{ level.severity | label }}</span></span>
     </div>
     {% endfor %}
   </div>
@@ -76,7 +79,7 @@
     {% for item in findings_summary.sources %}
     <div class="tile">
       <span class="tile-value"><a class="button-link" href="/findings?source={{ item.source }}">{{ item.count }}</a></span>
-      <span class="tile-label">{{ item.source }}</span>
+      <span class="tile-label">{{ item.source | label }}</span>
     </div>
     {% endfor %}
   </div>
@@ -87,7 +90,7 @@
     {% for item in findings_summary.assets %}
     <div class="tile">
       <span class="tile-value"><a class="button-link" href="/findings?asset={{ item.asset_id | urlencode }}">{{ item.count }}</a></span>
-      <span class="tile-label">{{ item.asset_id }} · <span class="severity severity-{{ item.severity }}">{{ item.severity }}</span></span>
+      <span class="tile-label">{{ item.asset_id }} · <span class="severity severity-{{ item.severity }}">{{ item.severity | label }}</span></span>
     </div>
     {% endfor %}
   </div>
@@ -97,7 +100,7 @@
 {% if findings_unavailable %}
 <section class="card" role="alert">
   <h2>Findings unavailable</h2>
-  <p>The configured findings store could not be read. Dashboard totals are not available.</p>
+  <p>The configured findings store could not be read. Overview totals are not available.</p>
 </section>
 {% endif %}
 {% if scanner_readiness %}
@@ -119,7 +122,7 @@
     {% for item in incident_summary.statuses %}
     <div class="tile">
       <span class="tile-value">{{ item.count }}</span>
-      <span class="tile-label"><span class="state state-{{ item.status }}">{{ item.status }}</span></span>
+      <span class="tile-label"><span class="state state-{{ item.status }}">{{ item.status | label }}</span></span>
     </div>
     {% endfor %}
   </div>
@@ -128,13 +131,13 @@
 {% if incidents_unavailable %}
 <section class="card" role="alert">
   <h2>Incidents unavailable</h2>
-  <p>The configured incident store could not be read. Dashboard totals are not available. <a href="/incidents">Review incident store status</a>.</p>
+  <p>The configured incident store could not be read. Overview totals are not available. <a href="/incidents">Review incident store status</a>.</p>
 </section>
 {% endif %}
 <section class="card">
   <h2>Recent jobs</h2>
   {% if recent %}
-  <table>
+  <div class="table-wrap" role="region" aria-label="Recent jobs" tabindex="0"><table>
     <thead><tr><th>Job</th><th>Scanner</th><th>Target</th><th>State</th><th>Updated</th></tr></thead>
     <tbody>
       {% for job in recent %}
@@ -147,7 +150,7 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted">No jobs yet. <a href="/assessments/new">Start an assessment</a>.</p>
   {% endif %}

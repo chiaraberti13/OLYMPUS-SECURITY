@@ -18,7 +18,7 @@
 
 <section class="card">
   <h2>Scan text</h2>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/hermes/scan">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="path">Label <span class="muted">(shown as the source path)</span></label>

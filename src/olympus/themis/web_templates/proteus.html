@@ -18,7 +18,7 @@
 
 <section class="card">
   <h2>Validate campaign metadata</h2>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/proteus/validate">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="engagement">Engagement</label>

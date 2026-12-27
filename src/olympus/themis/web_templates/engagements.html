@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Engagements · Olympus Themis{% endblock %}
+{% block title %}Engagements · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Engagements</h1>
@@ -19,7 +19,7 @@
     shown; ask the operator to check the configured database and its backup.
   </p>
   {% elif engagements %}
-  <table>
+  <div class="table-wrap" role="region" aria-label="Engagements" tabindex="0"><table>
     <thead><tr><th>Engagement</th><th>Name</th><th>Client</th><th>Status</th><th>In scope</th></tr></thead>
     <tbody>
       {% for engagement in engagements %}
@@ -27,12 +27,12 @@
         <td><a href="/engagements/{{ engagement.engagement_id }}">{{ engagement.engagement_id }}</a></td>
         <td>{{ engagement.name }}</td>
         <td>{{ engagement.client or '—' }}</td>
-        <td><span class="state state-{{ engagement.status }}">{{ engagement.status }}</span></td>
+        <td><span class="state state-{{ engagement.status }}">{{ engagement.status | label }}</span></td>
         <td>{{ engagement.included | join(', ') }}</td>
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted">No engagements yet. Create one with
     <code>olympus engagement create</code>.</p>

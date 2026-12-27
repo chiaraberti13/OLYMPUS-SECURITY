@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Findings · Olympus Themis{% endblock %}
+{% block title %}Findings · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Findings</h1>
@@ -104,7 +104,7 @@
         <td>{{ finding.status_label }}</td>
         <td><a href="/findings/{{ finding.finding_id }}">{{ finding.title }}</a></td>
         <td class="target">{{ finding.asset }}</td>
-        <td>{{ finding.source }}</td>
+        <td>{{ finding.source | label }}</td>
         <td class="target">{{ finding.cve }}</td>
         <td>{% if finding.kev %}<span class="severity severity-critical">KEV</span>{% else %}—{% endif %}</td>
       </tr>

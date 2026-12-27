@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Scan diff · Olympus Themis{% endblock %}
+{% block title %}Scan diff · Olympus{% endblock %}
 {% block content %}
 {% if not configured %}
 <section class="card">
@@ -96,7 +96,7 @@
         <td class="target">{{ finding.asset }}</td>
         <td>
           {% if finding.severity_changed %}
-          <span class="{{ 'cap-flag-no' if finding.severity_worsened else 'cap-flag-yes' }}">{{ finding.baseline_severity }} → {{ finding.severity }}</span>
+          <span class="{{ 'cap-flag-no' if finding.severity_worsened else 'cap-flag-yes' }}">{{ finding.baseline_severity | label }} → {{ finding.severity | label }}</span>
           {% else %}—{% endif %}
           <span class="muted">(risk {{ finding.risk_delta }})</span>
         </td>

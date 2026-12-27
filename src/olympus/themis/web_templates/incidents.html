@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Incidents · Olympus Themis{% endblock %}
+{% block title %}Incidents · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1 id="page-title">Incidents</h1>
@@ -16,9 +16,9 @@
       <tr>
         <td><code>{{ incident.incident_id }}</code></td>
         <td>{{ incident.title }}</td>
-        <td><span class="severity severity-{{ incident.severity.value }}">{{ incident.severity.value }}</span></td>
-        <td><span class="state state-{{ incident.status.value }}">{{ incident.status.value }}</span></td>
-        <td>{{ incident.source.value }}</td>
+        <td><span class="severity severity-{{ incident.severity.value }}">{{ incident.severity.value | label }}</span></td>
+        <td><span class="state state-{{ incident.status.value }}">{{ incident.status.value | label }}</span></td>
+        <td>{{ incident.source.value | label }}</td>
         <td>{{ incident.updated_at }}</td>
       </tr>
       {% endfor %}

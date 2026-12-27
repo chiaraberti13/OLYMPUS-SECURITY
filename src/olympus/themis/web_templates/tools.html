@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Tools · Olympus Themis{% endblock %}
+{% block title %}Tools · Olympus{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Tools</h1>
@@ -52,7 +52,7 @@
     <p class="muted">No scan may start while a required engine is unavailable.</p>
     <ul>
       {% for item in preflight_report.blocking %}
-      <li><code>{{ item.name }}</code> ({{ item.state }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
+      <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
       {% endfor %}
     </ul>
     {% elif preflight_report.degraded %}
@@ -60,7 +60,7 @@
     <p class="muted">Coverage is incomplete and must never be interpreted as clean.</p>
     <ul>
       {% for item in preflight_report.degraded %}
-      <li><code>{{ item.name }}</code> ({{ item.state }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
+      <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -82,13 +82,13 @@
     <p class="tool-category">{{ tool.category }}</p>
     <p class="tool-purpose">{{ tool.purpose }}</p>
     <dl class="detail tool-detail">
-      <dt>Deployment</dt><dd>{{ tool.kind }}</dd>
+      <dt>Deployment</dt><dd>{{ tool.kind | label }}</dd>
       <dt>Licence</dt><dd>{{ tool.licence }}</dd>
       {% if tool.distribution %}
       <dt>Plugin distribution</dt><dd>{{ tool.distribution }}</dd>
       <dt>Plugin version</dt><dd>{{ tool.version }}</dd>
       {% endif %}
-      <dt>Olympus maturity</dt><dd>{{ tool.maturity }}</dd>
+      <dt>Olympus maturity</dt><dd>{{ tool.maturity | label }}</dd>
       <dt>Adapter</dt><dd>{{ 'yes' if tool.adapted else 'no' }}</dd>
       <dt>Installed / configured</dt><dd>{{ 'yes' if tool.available else 'no' }}</dd>
       <dt>Runnable here</dt>
