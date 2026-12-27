@@ -218,7 +218,8 @@ class PinnedWebhookPoster:
                 return int(response.status)
         except urllib.error.HTTPError as exc:
             # The endpoint answered but rejected the payload: a real, non-2xx result.
-            return int(exc.code)
+            with exc:
+                return int(exc.code)
         except PinnedConnectionError as exc:
             raise WebhookDeliveryError(f"address policy refused destination: {exc}") from exc
         except urllib.error.URLError as exc:

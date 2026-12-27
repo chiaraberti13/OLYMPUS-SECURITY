@@ -218,7 +218,8 @@ class PinnedOpenCtiTransport:
                 status = int(response.status)
                 response_headers = dict(response.headers.items())
         except urllib.error.HTTPError as exc:
-            data = exc.read(MAX_OPENCTI_RESPONSE_BYTES) if exc.fp is not None else b""
+            with exc:
+                data = exc.read(MAX_OPENCTI_RESPONSE_BYTES)
             return OpenCtiResponse(int(exc.code), data, dict(exc.headers.items()))
         except PinnedConnectionError as exc:
             raise OpenCtiError(f"OpenCTI egress refused: {exc}") from exc

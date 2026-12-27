@@ -391,8 +391,10 @@ _LOST_TEXT = """() => [...document.querySelectorAll("body *")].filter(element =>
         || element.scrollWidth > element.clientWidth + 1);
 }).map(element => element.outerHTML.slice(0, 160))"""
 
-#: The values of WCAG 1.4.12, applied by the reader on top of the page.
+#: The values of WCAG 1.4.12, applied by the reader on top of the page. Verdana is the widest
+#: common fallback of Inter; DejaVu Sans is its equal on Linux, so every machine tests the worst.
 _TEXT_SPACING = """* {
+    font-family: Verdana, "DejaVu Sans", sans-serif !important;
     line-height: 1.5 !important; letter-spacing: .12em !important;
     word-spacing: .16em !important;
 } p { margin-bottom: 2em !important; }"""

@@ -115,7 +115,8 @@ def themis_scan(
             typer.echo(payload)
     except urllib.error.HTTPError as exc:
         # The server rejected the request (e.g. auth/scope/schema) — surface it.
-        detail = exc.read().decode("utf-8", "replace")
+        with exc:
+            detail = exc.read().decode("utf-8", "replace")
         typer.echo(
             safe_terminal_text(
                 say(

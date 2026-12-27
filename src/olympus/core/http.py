@@ -456,10 +456,11 @@ class UrllibHttpClient:
                 )
                 status_code = response.status
         except urllib.error.HTTPError as exc:
-            response_headers = self._copy_bounded_headers(exc.headers or {}, url)
-            self._reject_oversized_content_length(exc.headers, url)
-            body_bytes = self._decode_bounded(self._read_bounded(exc, url), exc.headers, url)
-            status_code = exc.code
+            with exc:  # An error answer holds the connection too.
+                response_headers = self._copy_bounded_headers(exc.headers or {}, url)
+                self._reject_oversized_content_length(exc.headers, url)
+                body_bytes = self._decode_bounded(self._read_bounded(exc, url), exc.headers, url)
+                status_code = exc.code
         except urllib.error.URLError as exc:
             if isinstance(exc.reason, PinnedConnectionError):
                 raise HttpAddressPolicyError(

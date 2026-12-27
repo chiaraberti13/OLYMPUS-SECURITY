@@ -42,7 +42,9 @@ def _packages(modules: set[str]) -> set[str]:
 def test_help_and_version_import_no_tool() -> None:
     for arguments in (["--help"], ["version"]):
         modules = _modules_after(*arguments)
-        assert _packages(modules) <= {"cli", "cli_tools", "core"}, _packages(modules)
+        assert _packages(modules) <= {"cli", "cli_language", "cli_tools", "core"}, _packages(
+            modules
+        )
         assert not {"phonenumbers", "dns", "fastapi", "textual", "sqlite3"} & modules
 
 

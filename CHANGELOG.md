@@ -11,6 +11,12 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Fixed — Error answers and narrow pages (QA-5, QA-6)
+
+- An HTTP error answer now releases its connection at once, in every client of Olympus.
+- With large text spacing and a wide font, the page bar wraps on a 320-pixel page instead of
+  making the page scroll sideways.
+
 ### Added — The command line in Italian (I18N-2)
 
 - With `OLYMPUS_LANGUAGE=it`, the help, usage errors, tables' titles and messages of every

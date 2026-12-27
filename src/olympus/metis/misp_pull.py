@@ -208,7 +208,8 @@ class PinnedMispTransport:
                 status = int(response.status)
                 response_headers = dict(response.headers.items())
         except urllib.error.HTTPError as exc:
-            data = exc.read(MAX_MISP_RESPONSE_BYTES) if exc.fp is not None else b""
+            with exc:
+                data = exc.read(MAX_MISP_RESPONSE_BYTES)
             return MispResponse(int(exc.code), data, dict(exc.headers.items()))
         except PinnedConnectionError as exc:
             raise MispPullError(f"MISP egress refused: {exc}") from exc

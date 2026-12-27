@@ -228,7 +228,8 @@ class PinnedTaxiiTransport:
                 response_headers = dict(response.headers.items())
         except urllib.error.HTTPError as exc:
             # An HTTP error still carries a status and a (bounded) body worth reporting.
-            body = exc.read(MAX_TAXII_RESPONSE_BYTES) if exc.fp is not None else b""
+            with exc:
+                body = exc.read(MAX_TAXII_RESPONSE_BYTES)
             return TaxiiResponse(int(exc.code), body, dict(exc.headers.items()))
         except PinnedConnectionError as exc:
             raise TaxiiError(f"TAXII egress refused: {exc}") from exc
