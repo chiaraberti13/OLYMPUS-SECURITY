@@ -75,6 +75,9 @@ jobs:
         run: pytest -m "contract and not posix_only"
       - name: Offline integration suite
         run: pytest -m "integration and not posix_only"
+      - name: Start the local test environment
+        if: matrix.python-version == '3.11'
+        run: python scripts/local_env.py start --check
 
       - name: Install browser test environment
         if: matrix.python-version == '3.11'
@@ -224,6 +227,9 @@ jobs:
         run: >-
           python -m pytest tests/contract/test_core_contracts.py
           tests/contract/test_schema_catalog.py tests/unit/test_vulcan_pdf.py
+      - name: Start the local test environment
+        if: runner.os == 'macOS' && matrix.python-version == '3.13'
+        run: python scripts/local_env.py start --check
 
   portable-smoke:
     needs: portable-contracts

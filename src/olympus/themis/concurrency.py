@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import sqlite3
 import time
 from collections.abc import Callable, Iterator
@@ -19,6 +20,36 @@ RELEASE_TIMEOUT_SECONDS = 1.0
 #: bounded moment lets the transient lock clear; a real overload is still the
 #: lease COUNT reaching the limit, which returns without waiting.
 ACQUIRE_TIMEOUT_SECONDS = 1.0
+
+
+def enter_wal_mode(db: sqlite3.Connection, budget_seconds: float = 10.0) -> None:
+    """Switch to WAL, waiting out the cold-start lock storm instead of failing.
+
+    ``PRAGMA journal_mode = WAL`` takes a brief exclusive lock to change the
+    mode and does **not** honour ``busy_timeout``. When several fresh
+    processes open a brand-new database at once (the ``QA-4`` cold-start case)
+    one can get ``SQLITE_BUSY`` and lose its write. Retry within a bounded
+    budget with jittered backoff: the first opener switches the file — a
+    persistent change — after which the pragma is an immediate no-op for every
+    other connection, so the retries converge quickly. Only genuine, sustained
+    contention past the budget still raises, never a wrong journal mode.
+    """
+    deadline = time.monotonic() + budget_seconds
+    delay = 0.005
+    while True:
+        try:
+            row = db.execute("PRAGMA journal_mode = WAL").fetchone()
+        except sqlite3.OperationalError:
+            row = None
+        if row is not None and str(row[0]).lower() == "wal":
+            return
+        if time.monotonic() >= deadline:
+            raise sqlite3.OperationalError(
+                "could not switch the Themis job database to WAL journal mode "
+                "under concurrent cold-start access"
+            )
+        time.sleep(delay + secrets.randbelow(5) / 1000.0)
+        delay = min(delay * 2, 0.1)
 
 
 @dataclass(frozen=True)
@@ -128,7 +159,7 @@ class RequestConcurrencyGate:
             # The connection is in autocommit mode: ``closing`` releases the handle,
             # which the bare connection context manager would leave open.
             with closing(self._connect(timeout=10.0)) as db:
-                db.execute("PRAGMA journal_mode = WAL")
+                enter_wal_mode(db)
                 db.execute(
                     "CREATE TABLE IF NOT EXISTS request_leases ("
                     "namespace TEXT NOT NULL, token TEXT NOT NULL, expires_at REAL NOT NULL, "
@@ -145,7 +176,8 @@ class RequestConcurrencyGate:
         except sqlite3.Error as exc:
             raise ValueError("Themis concurrency database could not be initialized") from exc
         try:
-            with self._transaction() as db:
+            # The API, the Web UI and their workers may all start at this moment.
+            with self._transaction(timeout=10.0) as db:
                 self._purge_expired(db, self._clock())
                 configured = db.execute(
                     "SELECT concurrency_limit FROM request_gate_config WHERE namespace = ?",

@@ -17,6 +17,7 @@ from olympus.core.execution import (
     redact_text,
     redact_url,
 )
+from olympus.core.i18n import msg
 from olympus.core.models import Asset, Finding
 from olympus.themis.model import (
     MAX_RAW_EVIDENCE,
@@ -335,7 +336,7 @@ class ScannerAdapter(ABC):
                 scanner=self.name,
                 state=ExecutionState.DISABLED,
                 target=request.target,
-                error=(
+                error=msg(
                     "live scanning is disabled; set THEMIS_ENABLE_LIVE_SCANS=true for a real "
                     "scan, or pass --simulate explicitly"
                 ),

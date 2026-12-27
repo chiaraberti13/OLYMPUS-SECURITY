@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
-from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from starlette.responses import Response
@@ -13,6 +12,7 @@ from starlette.responses import Response
 from olympus.core.enums import FindingStatus, Severity
 from olympus.core.i18n import msg
 from olympus.core.models import Asset, Finding
+from olympus.core.output import when
 from olympus.core.risk import RiskClass
 from olympus.themis.jobs import TERMINAL_STATES, JobCheckpoint, JobState, ThemisJob
 from olympus.themis.web_context import safe
@@ -46,11 +46,6 @@ CHECKPOINT_LABELS: dict[JobCheckpoint, str] = {
     JobCheckpoint.CHECKING: msg("Checking authorization and tools; the target was not contacted"),
     JobCheckpoint.SCANNING: msg("Scan started; the target may have been contacted"),
 }
-
-
-def when(moment: datetime) -> str:
-    """Show an instant to a person: to the second, always in UTC."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def present_job(job: ThemisJob) -> dict[str, object]:

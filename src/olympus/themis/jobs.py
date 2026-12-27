@@ -58,6 +58,7 @@ from olympus.engines.evidence import EvidenceError, Signer, attempt_evidence_pat
 from olympus.engines.preflight import PreflightVerdict
 from olympus.integrations.activity import profile as activity_profile
 from olympus.themis.application import ThemisApplicationService, ThemisRunRequest
+from olympus.themis.concurrency import enter_wal_mode
 from olympus.themis.config import get as get_env
 from olympus.themis.config import live_enabled
 from olympus.themis.model import ScanResult
@@ -1237,33 +1238,7 @@ class ThemisJobStore:
         return db
 
     def _enter_wal_mode(self, db: sqlite3.Connection) -> None:
-        """Switch to WAL, waiting out the cold-start lock storm instead of failing.
-
-        ``PRAGMA journal_mode = WAL`` takes a brief exclusive lock to change the
-        mode and does **not** honour ``busy_timeout``. When several fresh
-        processes open a brand-new database at once (the ``QA-4`` cold-start case)
-        one can get ``SQLITE_BUSY`` and lose its write. Retry within a bounded
-        budget with jittered backoff: the first opener switches the file — a
-        persistent change — after which the pragma is an immediate no-op for every
-        other connection, so the retries converge quickly. Only genuine, sustained
-        contention past the budget still raises, never a wrong journal mode.
-        """
-        deadline = time.monotonic() + self._WAL_SWITCH_BUDGET_SECONDS
-        delay = 0.005
-        while True:
-            try:
-                row = db.execute("PRAGMA journal_mode = WAL").fetchone()
-            except sqlite3.OperationalError:
-                row = None
-            if row is not None and str(row[0]).lower() == "wal":
-                return
-            if time.monotonic() >= deadline:
-                raise sqlite3.OperationalError(
-                    "could not switch the Themis job database to WAL journal mode "
-                    "under concurrent cold-start access"
-                )
-            time.sleep(delay + secrets.randbelow(5) / 1000.0)
-            delay = min(delay * 2, 0.1)
+        enter_wal_mode(db, self._WAL_SWITCH_BUDGET_SECONDS)
 
     @contextmanager
     def _reading(self) -> Iterator[sqlite3.Connection]:

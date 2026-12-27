@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from starlette.responses import Response
 
 from olympus.core.i18n import Message, msg
+from olympus.core.output import when
 from olympus.themis.jobs import ThemisJob
 from olympus.themis.schedules import (
     PAUSED_BY_CHANGE,
@@ -21,7 +22,7 @@ from olympus.themis.schedules import (
     compare_runs,
 )
 from olympus.themis.web_context import WebContext, WebSession, safe
-from olympus.themis.web_views.presentation import present_finding_row, present_job, when
+from olympus.themis.web_views.presentation import present_finding_row, present_job
 from olympus.vulcan.view import FindingView
 
 #: The intervals offered on the page; the API and the CLI accept any number of hours.

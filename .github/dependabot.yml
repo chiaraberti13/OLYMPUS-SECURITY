@@ -14,11 +14,21 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Typer 0.29 hides the parameter types that the guided forms and the TUI read;
+      # pyproject.toml caps it until that code is ported.
+      - dependency-name: typer
+        versions: [">=0.29"]
   - package-ecosystem: docker
     directory: /docker
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      # CI tests Python 3.11 to 3.14 and the engine locks are resolved for the current
+      # version: a new Python line is adopted on purpose, not as a routine bump.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /tests/browser
     schedule:

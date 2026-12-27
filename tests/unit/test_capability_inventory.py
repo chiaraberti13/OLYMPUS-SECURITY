@@ -24,6 +24,17 @@ def test_unadapted_binary_never_reports_ready(monkeypatch) -> None:
     assert result.state is capabilities.CapabilityState.ADAPTER_MISSING
 
 
+def test_the_python_httpx_command_is_not_the_scanner(monkeypatch, tmp_path) -> None:
+    spec = by_name("httpx")
+    assert spec is not None
+    program = tmp_path / "httpx"
+    monkeypatch.setattr("olympus.integrations.scanners.shutil.which", lambda _: str(program))
+    program.write_bytes(b"#!/work/venv/bin/python3\nfrom httpx import main\n")
+    assert not spec.available()
+    program.write_bytes(b"\x7fELF python")
+    assert spec.available()
+
+
 def test_api_configuration_does_not_replace_an_adapter() -> None:
     spec = by_name("nessus")
     assert spec is not None

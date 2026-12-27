@@ -52,5 +52,8 @@ hypothesis.
 - The public demo and this documentation outside Chromium.
 - Tests with people who are new to Olympus.
 
+The [manual tests](manual-testing.md#6-accessibility-with-real-tools) explain how to do these
+checks on invented data.
+
 To report a barrier, open an issue with the page address, the language and the assistive
 technology you use. Do not include real targets or credentials.

@@ -18,9 +18,20 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Literal
 
 from olympus.core.i18n import msg
+
+
+def _is_python_script(path: str) -> bool:
+    """Tell the Python HTTP library's ``httpx`` command from the scanner, a compiled program."""
+    try:
+        with Path(path).open("rb") as program:
+            start = program.read(256)
+    except OSError:
+        return False
+    return start.startswith(b"#!") and b"python" in start
 
 
 @dataclass(frozen=True)
@@ -45,7 +56,8 @@ class ScannerSpec:
 
     def available(self) -> bool:
         """Return True if the scanner's binary is on PATH (API engines: unknown → False)."""
-        return bool(self.binary and shutil.which(self.binary))
+        path = shutil.which(self.binary) if self.binary else None
+        return path is not None and not (self.binary == "httpx" and _is_python_script(path))
 
     @property
     def redistribution(self) -> str:

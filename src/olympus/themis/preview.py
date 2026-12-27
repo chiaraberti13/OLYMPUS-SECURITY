@@ -219,14 +219,20 @@ class SafetyPreview:
         ]
 
 
+def refused_scope(target: str, target_kind: str, scope: ThemisScope) -> str | None:
+    """Return why ``scope`` refuses the target, without the network, or ``None`` if it may run."""
+    decision, _ = _scope_decision(target, target_kind, scope)
+    return SCOPE_EXPLANATION[decision] if decision in _BLOCKING_DECISIONS else None
+
+
 def _scope_decision(
-    request: ThemisRunRequest, scope: ThemisScope
+    target: str, target_kind: str, scope: ThemisScope
 ) -> tuple[ScopeDecision, str | None]:
     """Classify the target against scope offline, returning the normalized host too."""
     try:
         host = ensure_allowed(
-            request.target_kind,
-            request.target,
+            target_kind,
+            target,
             scope.allowed_hosts,
             scope.allowed_domains,
             scope.allowed_cidrs,
@@ -376,7 +382,7 @@ def preview_run(
     """
     from olympus.themis.resources import resolve_engine_runtime_budget
 
-    decision, normalized = _scope_decision(request, scope)
+    decision, normalized = _scope_decision(request.target, request.target_kind, scope)
     budget = resolve_engine_runtime_budget(
         request.scanner,
         timeout_seconds=request.timeout_seconds,

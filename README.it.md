@@ -73,6 +73,7 @@ Una scansione reale richiede anche un'autorizzazione firmata: vedi
 | Voglio | Inizio da qui |
 | --- | --- |
 | Usare il browser | [Guida all'interfaccia Web](docs/web-guide.it.md) |
+| Provarlo con dati inventati e verificarlo | [Prove manuali](docs/manual-testing.it.md) |
 | Usare l'interfaccia da tastiera, `olympus ui` (tutto in italiano: `OLYMPUS_LANGUAGE=it`) | [Guida all'interfaccia da terminale](docs/tui.it.md) |
 | Avviare API, interfaccia Web e worker | [Guida al control plane](docs/control-plane.it.md) |
 | Orchestrare un'intera valutazione | [`docs/professional-platform.md`](docs/professional-platform.md) (in inglese) |
@@ -186,9 +187,8 @@ partono a ogni push su `main`. Leggi [CONTRIBUTING.md](CONTRIBUTING.md),
 ## ⚠️ Uso legale ed etico
 
 Olympus è **per uso didattico e test di sicurezza autorizzati**. Usalo esclusivamente dove hai
-un **permesso documentato**: i tuoi sistemi, un ingaggio firmato o un laboratorio che
-controlli. Un'avvertenza non sostituisce il permesso e l'uso improprio è responsabilità
-esclusivamente tua.
+un **permesso documentato**: i tuoi sistemi, un ingaggio firmato o un laboratorio tuo.
+Un'avvertenza non sostituisce il permesso e dell'uso improprio rispondi soltanto tu.
 
 ## 📄 Licenza
 

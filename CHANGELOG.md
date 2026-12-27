@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — A local environment for automatic and manual tests (QA-7)
+
+- `python3 scripts/local_env.py start` serves the Web UI, the API and a worker over synthetic
+  data, on this computer only; `test` runs every suite and names those it could not run; `reset`
+  deletes the data.
+- The [manual tests](docs/manual-testing.md) list what a person must check, with the expected
+  result, in both languages.
+
+### Fixed — Defects found by using the local environment (QA-7)
+
+- The API and the Web UI started together on a new database no longer fail now and then.
+- The preview of a new assessment refuses a target outside the scope and says why, instead of
+  offering to launch it.
+- A job whose tool never started now says "Nothing was scanned", not that the scan ran.
+- The `httpx` command of the Python library is no longer listed as a ready scanner.
+- Incidents, engagements, findings, evidence and reports show times to the second, in UTC.
+- The Hermes results name the fingerprint column correctly in Italian.
+
 ### Fixed — Error answers and narrow pages (QA-5, QA-6)
 
 - An HTTP error answer now releases its connection at once, in every client of Olympus.

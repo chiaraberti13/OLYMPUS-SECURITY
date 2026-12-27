@@ -801,6 +801,16 @@ def test_web_requires_verifies_and_binds_signed_manifest(
 
     monkeypatch.setattr(assessments, "_ready_scanner_names", lambda: {"nmap"})
     client, signed, engagement_id, public_key = _signed_web_client(tmp_path)
+    (tmp_path / "scopes/engagement.json").write_text(
+        json.dumps(
+            {
+                "schema_name": "olympus.themis-scope",
+                "schema_version": "1.0.0",
+                "allowed_domains": ["acme.test"],
+            }
+        ),
+        encoding="utf-8",
+    )
     _login(client)
     csrf = _csrf(client)
     form = client.get("/assessments/new")
@@ -1196,6 +1206,21 @@ def test_preview_shows_risk_and_does_not_queue_until_launch(
     # The launch form on the preview submits to /jobs and actually queues.
     job_id = _submit(client, csrf, scanner="nmap", target="127.0.0.1")
     assert client.get(f"/jobs/{job_id}").status_code == 200
+
+
+def test_preview_refuses_a_target_outside_the_registered_scope(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
+    client = _client(tmp_path)
+    _login(client)
+    refused = _preview(client, _csrf(client), target="www.example.com", target_kind="domain")
+    assert refused.status_code == 422
+    assert "The target is NOT covered by the engagement scope" in refused.text
+    assert 'action="/assessments/preview"' in refused.text  # back to the form, with its values
+    assert 'value="www.example.com"' in refused.text
 
 
 def test_preview_warns_when_a_governed_engine_is_not_ready(
@@ -2978,6 +3003,28 @@ def test_job_detail_shows_a_guided_partial_outcome_that_is_not_read_as_clean(
     assert "host appeared down" in page.text
     assert "Do not read it as a clean result" in page.text  # zero findings must not read as clean
     assert "badge-warn" in page.text
+
+
+def test_a_job_whose_tool_never_started_does_not_claim_a_scan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from olympus.themis.jobs import classify_result
+    from olympus.themis.model import ScanResult
+    from olympus.themis.states import ExecutionState
+
+    monkeypatch.setattr(
+        "olympus.themis.web_views.assessments._ready_scanner_names", lambda: {"nmap"}
+    )
+    client = _client(tmp_path)
+    _login(client)
+    job_id = _submit(client, _csrf(client), scanner="nmap", target="127.0.0.1")
+    result = ScanResult(
+        scanner="nmap", state=ExecutionState.DISABLED, target="127.0.0.1", error="switched off"
+    )
+    _complete_job(tmp_path, job_id, state=classify_result(result)[0], result=result.to_dict())
+    page = client.get(f"/jobs/{job_id}").text
+    assert "Nothing was scanned" in page
+    assert "The scan ran" not in page and "finding(s) reported" not in page
 
 
 def test_job_detail_shows_a_failed_outcome_with_the_error(

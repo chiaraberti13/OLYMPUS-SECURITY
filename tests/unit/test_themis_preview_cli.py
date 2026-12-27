@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from olympus.cli import app
@@ -139,7 +140,10 @@ def test_preview_rejects_missing_scope_file(tmp_path: Path) -> None:
     assert result.exit_code == int(ExitCode.USAGE)
 
 
-def test_preview_reports_engine_readiness_without_changing_the_exit(tmp_path: Path) -> None:
+def test_preview_reports_engine_readiness_without_changing_the_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))  # whatever this computer has installed
     # nmap is governed by a manifest but not installed in the test environment: the preview
     # reports it as not ready, with the pinned install command, yet still exits OK — a plain
     # preview only describes and must not fail just because the engine is absent locally.
@@ -165,7 +169,10 @@ def test_preview_reports_engine_readiness_without_changing_the_exit(tmp_path: Pa
     assert "git" in data["engine_install"]  # the pinned nmap install, not an @latest/apt guess
 
 
-def test_preview_require_engine_exits_engine_missing_when_absent(tmp_path: Path) -> None:
+def test_preview_require_engine_exits_engine_missing_when_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))  # whatever this computer has installed
     scope = _scope_file(tmp_path)
     result = runner.invoke(
         app,

@@ -13,6 +13,7 @@ from starlette.responses import Response
 
 from olympus.core.i18n import current_language, msg, say, tr
 from olympus.core.models import Asset, Finding
+from olympus.core.output import when
 from olympus.themis.api import job_finding_explanation, verified_job_evidence
 from olympus.themis.jobs import TERMINAL_STATES, JobState, ThemisJob
 from olympus.themis.web_context import WebContext, WebSession, safe
@@ -92,6 +93,15 @@ def _assessment_outcome(job: ThemisJob) -> dict[str, object] | None:
         reason = safe(str(result["partial_reason"]))
     elif job.error:
         reason = safe(job.error)
+    # Without a partial result the tool was missing or switched off: the target was not scanned.
+    scanned = job.state is not JobState.PARTIAL or bool(result and partial)
+    if not scanned:
+        partial = False
+        headline = msg("Nothing was scanned")
+        explanation = msg(
+            "The tool could not start on this server, so this job says nothing about the target. "
+            "Solve the cause shown below, then start the assessment again."
+        )
     # The worker records the class of the error first; this one has a remedy worth naming.
     if (job.error or "").startswith("EngineResourceError:"):
         explanation = msg(
@@ -106,7 +116,7 @@ def _assessment_outcome(job: ThemisJob) -> dict[str, object] | None:
         "tone": tone,
         "partial": partial,
         "reason": reason,
-        "finding_count": finding_count if isinstance(finding_count, int) else None,
+        "finding_count": finding_count if scanned and isinstance(finding_count, int) else None,
     }
 
 
@@ -172,7 +182,7 @@ def register(router: APIRouter, web: WebContext) -> None:
                     "pending": False,
                     "sha256": verification.evidence_sha256,
                     "run_id": safe(verification.evidence.run_id),
-                    "created_at": verification.evidence.created_at.isoformat(),
+                    "created_at": when(verification.evidence.created_at),
                     "engine": verification.evidence.engine.name,
                     "state": verification.evidence.outcome.state,
                 }

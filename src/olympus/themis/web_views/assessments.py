@@ -401,13 +401,17 @@ def register(router: APIRouter, web: WebContext) -> None:
         planned_command_tokens: list[str] | None = None
         try:
             from olympus.themis.application import load_scope
-            from olympus.themis.preview import planned_command
+            from olympus.themis.preview import planned_command, refused_scope
 
+            scope = load_scope(scope_path)
+            refusal = refused_scope(submission.target, submission.target_kind, scope)
+            if refusal is not None:
+                return _back(refusal, code=422)
             tokens = planned_command(
                 resolved,
                 submission.target,
                 submission.target_kind,
-                load_scope(scope_path),
+                scope,
                 engine_profile=submission.engine_profile,
             )
             planned_command_tokens = list(tokens) if tokens is not None else None

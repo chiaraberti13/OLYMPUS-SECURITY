@@ -53,5 +53,8 @@ un'ipotesi.
 - La demo pubblica e questa documentazione fuori da Chromium.
 - Prove con persone che non conoscono Olympus.
 
+Le [prove manuali](manual-testing.it.md#6-accessibilità-con-strumenti-reali) dicono come eseguire
+questi controlli su dati inventati.
+
 Per segnalare una barriera, apri una issue con l'indirizzo della pagina, la lingua e la
 tecnologia assistiva che usi. Non inserire bersagli reali o credenziali.

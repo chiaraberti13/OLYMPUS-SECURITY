@@ -19,7 +19,7 @@
         <td><span class="severity severity-{{ incident.severity.value }}">{{ incident.severity.value | label }}</span></td>
         <td><span class="state state-{{ incident.status.value }}">{{ incident.status.value | label }}</span></td>
         <td>{{ incident.source.value | label }}</td>
-        <td>{{ incident.updated_at }}</td>
+        <td>{{ when(incident.updated_at) }}</td>
       </tr>
       {% endfor %}
     </tbody>

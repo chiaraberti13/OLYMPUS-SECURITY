@@ -12,6 +12,7 @@ from starlette.responses import Response
 from olympus import __version__
 from olympus.core.i18n import msg
 from olympus.core.models import Engagement
+from olympus.core.output import when
 from olympus.engagements.resolve import EngagementStoreError, load_engagements, require_engagement
 from olympus.integrations.capabilities import Capability, CapabilityState, inventory
 from olympus.minerva.triage import incident_status_breakdown
@@ -111,8 +112,8 @@ def _present_engagement(engagement: Engagement) -> dict[str, object]:
         "authorization_reference": safe(engagement.authorization_reference),
         "tags": [safe(tag) for tag in engagement.tags],
         "digest": engagement.digest(),
-        "created_at": engagement.created_at.isoformat(),
-        "updated_at": engagement.updated_at.isoformat(),
+        "created_at": when(engagement.created_at),
+        "updated_at": when(engagement.updated_at),
     }
 
 
@@ -358,7 +359,7 @@ def register(router: APIRouter, web: WebContext) -> None:
         return web.page(
             request,
             "incidents.html",
-            {"configured": True, "unavailable": False, "incidents": ordered},
+            {"configured": True, "unavailable": False, "incidents": ordered, "when": when},
         )
 
     @router.get("/engagements", response_class=HTMLResponse, include_in_schema=False)

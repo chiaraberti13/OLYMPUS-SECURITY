@@ -47,6 +47,13 @@ reader validation. See [verification status](verification-status.md) for actual
 commands, outcomes and environment limitations. Never infer a passed suite from
 its presence or from an older run on a different commit.
 
+## Everything on one computer
+
+`python3 scripts/local_env.py test` installs what is needed in `.olympus/local`, runs every suite
+this computer can run and names those it could not. `python3 scripts/local_env.py start` serves
+the Web UI, the API and a worker over synthetic data. The checks left to a person are in
+[manual tests](manual-testing.md).
+
 ## Automated development environments
 
 The Ubuntu Python 3.11 job installs the `browser-test` extra and Chromium and

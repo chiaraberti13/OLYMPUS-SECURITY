@@ -64,7 +64,7 @@ def detect_version(binary: str) -> str | None:
 
 
 def _binary_check(spec: ScannerSpec) -> Check:
-    if not shutil.which(spec.binary or ""):
+    if not spec.available():
         return Check(
             f"scanner:{spec.name}:binary",
             False,

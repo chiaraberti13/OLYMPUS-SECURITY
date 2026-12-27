@@ -116,6 +116,14 @@ def test_gate_fails_closed_instead_of_waiting_for_a_locked_store(tmp_path: Path)
         assert gate.try_acquire() is None
 
 
+def test_servers_started_together_on_a_new_store_all_start(tmp_path: Path) -> None:
+    for attempt in range(8):
+        store = tmp_path / f"jobs-{attempt}.sqlite3"
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            gates = list(pool.map(lambda _, path=store: RequestConcurrencyGate(path, 4), range(8)))
+        assert len(gates) == 8
+
+
 def test_release_waits_for_a_temporary_store_lock(tmp_path: Path) -> None:
     gate = RequestConcurrencyGate(tmp_path / "jobs.sqlite3", 1)
     lease = gate.try_acquire()

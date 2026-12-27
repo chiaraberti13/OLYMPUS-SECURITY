@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from olympus.core.execution import safe_terminal_text
 from olympus.core.i18n import msg
 from olympus.core.models import Finding
+from olympus.core.output import when
 
 #: Rendered in a cell for a datum the finding does not carry, so an operator can
 #: tell "absent" apart from a real empty value or a zero.
@@ -119,8 +120,8 @@ class FindingView:
             (msg("EPSS percentile"), _scalar(finding.epss_percentile)),
             (msg("CISA KEV"), "yes" if finding.kev else ABSENT),
             (msg("Confidence"), _scalar(confidence)),
-            (msg("First seen"), finding.first_seen.isoformat()),
-            (msg("Last seen"), finding.last_seen.isoformat()),
+            (msg("First seen"), when(finding.first_seen)),
+            (msg("Last seen"), when(finding.last_seen)),
             (msg("Tags"), _sequence(finding.tags)),
             (msg("References"), _sequence(finding.references)),
             (msg("Evidence"), _sequence(finding.evidence)),

@@ -520,6 +520,8 @@ def test_wcag_a_aa_and_page_reflow(
             sync_api.expect(
                 browser_page.get_by_role("heading", name=tr(expected_heading, language), level=1)
             ).to_be_visible()
+            shown = browser_page.inner_text("body")
+            assert not re.search(r"\d:\d\d\.\d", shown), f"{route}: a time is not to the second"
             if route == "/incidents":
                 sync_api.expect(
                     browser_page.get_by_text("INC-2026-00004", exact=True)

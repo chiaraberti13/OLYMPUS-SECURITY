@@ -87,7 +87,7 @@
     <dt>{{ _("Updated") }}</dt><dd>{{ job.updated_at }}</dd>
     {% if job.finished_at %}<dt>{{ _("Finished") }}</dt><dd>{{ job.finished_at }}</dd>{% endif %}
     {% if job.finding_count is not none %}<dt>{{ _("Findings") }}</dt><dd>{{ job.finding_count }}</dd>{% endif %}
-    {% if job.error %}<dt>{{ _("Error") }}</dt><dd class="target">{{ job.error }}</dd>{% endif %}
+    {% if job.error %}<dt>{{ _("Error") }}</dt><dd class="target">{{ job.error|t }}</dd>{% endif %}
   </dl>
 </section>
 

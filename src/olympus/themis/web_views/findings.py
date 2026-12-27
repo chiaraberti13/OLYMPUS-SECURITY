@@ -21,6 +21,7 @@ from olympus.core.finding_lifecycle import (
     record_transition,
 )
 from olympus.core.i18n import msg, tr
+from olympus.core.output import when
 from olympus.findings.store import FindingTransitionStoreError
 from olympus.themis.web_context import WebContext, WebSession, safe
 from olympus.themis.web_text import human_label
@@ -487,7 +488,7 @@ def register(router: APIRouter, web: WebContext) -> None:
                 "retest_evidence": (
                     safe(record.retest_evidence) if record.retest_evidence else None
                 ),
-                "occurred_at": record.occurred_at.isoformat(),
+                "occurred_at": when(record.occurred_at),
             }
             for record in history
         ]

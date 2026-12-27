@@ -33,7 +33,7 @@
   <p>{% trans trimmed finding_count=result.finding_count %}{{ finding_count }} potential secret(s) — values shown masked.{% endtrans %}</p>
   {% if result.findings %}
   <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Result table') }}"><table>
-    <thead><tr><th>{{ _("Rule") }}</th><th>{{ _("Line") }}</th><th>{{ _("Masked value") }}</th><th>{{ _("Fingerprint") }}</th></tr></thead>
+    <thead><tr><th>{{ _("Rule") }}</th><th>{{ _("Line") }}</th><th>{{ _("Masked value") }}</th><th>{{ _("Stable fingerprint") }}</th></tr></thead>
     <tbody>{% for f in result.findings %}<tr>
       <td><code>{{ f.rule }}</code></td>
       <td>{{ f.line }}</td>

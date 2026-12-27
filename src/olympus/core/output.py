@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from rich.console import Console
@@ -55,3 +56,8 @@ def render(
         return json.dumps(records, indent=2, sort_keys=True)
     rows = [[str(record.get(column, "")) for column in columns] for record in records]
     return render_table(columns, rows, title=title)
+
+
+def when(moment: datetime) -> str:
+    """Show an instant to a person: to the second, always in UTC."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
