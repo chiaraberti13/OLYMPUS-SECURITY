@@ -13,3 +13,11 @@ repository and Git history.
 
 Projects listed in `docs/reference-implementations.md` were reviewed for
 functional ideas only. Their source code is not vendored or imported.
+
+## Bundled artwork
+
+The shield mark in the favicon and header of the static preview (`public/`) is
+the "shield-halved" icon from Font Awesome Free by Fonticons, Inc.
+(<https://fontawesome.com>), used under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its size and colour
+were adapted; the shape is unchanged.

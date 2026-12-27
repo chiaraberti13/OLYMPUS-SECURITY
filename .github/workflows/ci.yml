@@ -28,10 +28,10 @@ jobs:
     name: ruff · format · mypy (required)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0   # full history for secret scan
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -59,8 +59,8 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
@@ -90,7 +90,7 @@ jobs:
         run: python -m pytest tests/integration/test_web_store_states_browser.py
       - name: Save browser accessibility results
         if: "!cancelled() && matrix.python-version == '3.11'"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-accessibility
           path: ${{ runner.temp }}/olympus-a11y/*.json
@@ -105,7 +105,7 @@ jobs:
           done
       - name: Save benchmark measurements
         if: matrix.python-version == '3.11'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: offline-benchmarks
           path: benchmarks/*.json
@@ -115,8 +115,8 @@ jobs:
     name: first-party branch coverage · Python 3.11 · Ubuntu
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -138,8 +138,8 @@ jobs:
     name: security-boundary mutation tests · Python 3.11 · Ubuntu
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -158,8 +158,8 @@ jobs:
     name: POSIX sandbox · Python 3.11 · Ubuntu
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -182,8 +182,8 @@ jobs:
         os: [macos-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
@@ -212,8 +212,8 @@ jobs:
       - name: Require every portable contract environment to pass
         if: needs.portable-contracts.result != 'success'
         run: exit 1
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -247,8 +247,8 @@ jobs:
     name: wheel · clean-install · CLI smoke
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -301,7 +301,7 @@ jobs:
         run: /tmp/olympus-wheel-smoke/bin/python scripts/smoke_native_runtime.py
 
       - name: Publish SBOM as a build artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: olympus-sbom
           path: ${{ runner.temp }}/olympus-sbom.json
@@ -310,8 +310,8 @@ jobs:
     name: native THEMIS container · no vendor · no live traffic
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -357,9 +357,13 @@ jobs:
   dependency-audit:
     name: pip-audit (blocking · runtime closure)
     runs-on: ubuntu-latest
+    env:
+      # Every extra a user can install. The container ships `api` and `report`, so
+      # auditing the core alone would miss most of what actually runs.
+      AUDITED_EXTRAS: api,observability,report,themis
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: "pip"
@@ -367,7 +371,7 @@ jobs:
       - name: Install Olympus and pip-audit
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install -e ".[$AUDITED_EXTRAS]"
           python -m pip install pip-audit
       # Audit exactly the packages Olympus pulls, at their installed versions —
       # not the interpreter's pip/setuptools/wheel bootstrap, which belong to the
@@ -376,7 +380,7 @@ jobs:
       - name: Resolve the runtime closure
         run: |
           set -euo pipefail
-          python -c "from olympus.core.sbom import requirements_lines; print('\n'.join(requirements_lines()))" > "$RUNNER_TEMP/closure.txt"
+          python -c "import os; from olympus.core.sbom import requirements_lines; print('\n'.join(requirements_lines(extras=frozenset(os.environ['AUDITED_EXTRAS'].split(',')))))" > "$RUNNER_TEMP/closure.txt"
           cat "$RUNNER_TEMP/closure.txt"
       - name: Validate the time-boxed audit-exception registry
         # Fails if any waiver is expired or malformed, so a forgotten exception
@@ -402,7 +406,7 @@ jobs:
     env:
       GITLEAKS_IMAGE: zricethezav/gitleaks:v8.28.0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -471,7 +475,7 @@ jobs:
       # a scan failed: the report is exactly what a responder needs then.
       - name: Upload redacted SARIF to code scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ runner.temp }}/gitleaks-reports/gitleaks-worktree.sarif
           category: gitleaks-worktree
@@ -479,7 +483,7 @@ jobs:
 
       - name: Publish redacted SARIF reports as an artifact
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gitleaks-sarif
           path: ${{ runner.temp }}/gitleaks-reports/*.sarif

@@ -38,10 +38,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
       - name: Install Olympus (manifest loader for smoke + doctor)
@@ -61,7 +61,7 @@ jobs:
             engines doctor --strict
       - name: Save the validated image for the publish stage
         run: docker save olympus-scanners:candidate -o "$RUNNER_TEMP/image.tar"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: validated-scanner-image
           path: ${{ runner.temp }}/image.tar
@@ -80,14 +80,14 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: validated-scanner-image
           path: ${{ runner.temp }}
       - name: Load the validated image (the exact one that passed validation)
         run: docker load -i "$RUNNER_TEMP/image.tar"
       - name: Log in to GHCR (ephemeral GITHUB_TOKEN, no stored secret)
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

@@ -1,7 +1,7 @@
 # Time-boxed pip-audit exception registry (SEC-I).
 #
 # This file is the ONLY place a dependency vulnerability may be temporarily
-# waived. It is deliberately empty by default: with no entries, `pip-audit`
+# waived. It is meant to stay empty: with no entries, `pip-audit`
 # runs unfiltered and any vulnerability in the runtime closure fails CI.
 #
 # A waiver is permitted only when no fixed version exists yet, and only as a
@@ -21,3 +21,11 @@
 # owner = "security-maintainers"
 # added = "2026-10-19"
 # expires = "2026-11-30"
+
+[[exception]]
+id = "CVE-2026-137940"
+package = "pillow"
+reason = "No fixed release (13.0.0 is the latest). The crash needs an ImageMath divide or modulo on a crafted mode-I image; Pillow arrives only through ReportLab, which never imports ImageMath, and Vulcan PDFs draw text and shapes without opening any image."
+owner = "security-maintainers"
+added = "2026-12-27"
+expires = "2027-02-25"

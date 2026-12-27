@@ -36,12 +36,14 @@ def test_post_merge_verifier_is_exact_sha_read_only_and_preserves_evidence() -> 
         "${{ github.event.workflow_run.head_sha || inputs.sha }}"
     )
     steps = verify["steps"]
-    checkout = next(step for step in steps if step.get("uses") == "actions/checkout@v7")
+    checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
     assert checkout["with"]["ref"] == "${{ env.TARGET_SHA }}"
     shell = "\n".join(step.get("run", "") for step in steps)
     assert "audit_required_checks.py" in shell
     assert "commits/$TARGET_SHA/check-runs" in shell
-    artifact = next(step for step in steps if step.get("uses") == "actions/upload-artifact@v7")
+    artifact = next(
+        step for step in steps if step.get("uses", "").startswith("actions/upload-artifact@")
+    )
     assert artifact["if"] == "always()"
     assert artifact["with"]["if-no-files-found"] == "error"
 
