@@ -20,6 +20,7 @@ from olympus.core.diagnostics import (
     check_writable_dir,
 )
 from olympus.core.exit_codes import normalize_exit_code
+from olympus.core.i18n import say
 from olympus.integrations import scanners as scanner_registry
 from olympus.integrations.themis_cli import (
     catalogue,
@@ -70,8 +71,10 @@ def register_vap_shim(parent: typer.Typer) -> None:
         from typer.main import get_command
 
         typer.echo(
-            "olympus: 'olympus vap' is deprecated and will be removed in a future release; "
-            "use 'olympus themis' instead.",
+            say(
+                "olympus: 'olympus vap' is deprecated and will be removed in a future "
+                "release; use 'olympus themis' instead."
+            ),
             err=True,
         )
         command = get_command(themis_app)
@@ -104,8 +107,10 @@ def register_aegis_shim(parent: typer.Typer) -> None:
         from typer.main import get_command
 
         typer.echo(
-            "olympus: 'olympus aegis' is deprecated and will be removed in a future release; "
-            "use 'olympus themis' instead.",
+            say(
+                "olympus: 'olympus aegis' is deprecated and will be removed in a future "
+                "release; use 'olympus themis' instead."
+            ),
             err=True,
         )
         command = get_command(themis_app)

@@ -32,8 +32,9 @@ così script e schermate non cambiano da soli:
 olympus ui --language it
 ```
 
-Per usare sempre l'italiano, imposta `OLYMPUS_LANGUAGE=it`. Nomi dei comandi, opzioni,
-loro descrizioni e output dei comandi restano in inglese.
+Per usare sempre l'italiano, imposta `OLYMPUS_LANGUAGE=it`. Vale anche per l'aiuto e
+i messaggi di ogni comando `olympus`. Nomi dei comandi e delle opzioni, risultati JSON e
+codici di uscita sono uguali nelle due lingue, quindi gli script continuano a funzionare.
 
 ## Confine di sicurezza
 

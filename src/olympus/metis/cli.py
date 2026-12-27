@@ -21,6 +21,7 @@ from olympus.core.crypto import (
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, read_regular_text
+from olympus.core.i18n import msg, say
 from olympus.metis.cases import (
     MAX_INGEST_BYTES,
     BackupError,
@@ -90,7 +91,9 @@ METIS_KEY_ENV = "OLYMPUS_METIS_KEY"
 def _metis_passphrase() -> str:
     passphrase = os.environ.get(METIS_KEY_ENV, "").strip()
     if not passphrase:
-        raise ValueError(f"set {METIS_KEY_ENV} to a strong passphrase")
+        raise ValueError(
+            msg("set %(metis_key_env)s to a strong passphrase", metis_key_env=METIS_KEY_ENV)
+        )
     return passphrase
 
 
@@ -101,7 +104,7 @@ case_app = typer.Typer(help="Local-first cyber threat-intelligence cases.", no_a
 
 
 def _fail(exc: Exception) -> None:
-    typer.echo(safe_terminal_text(f"metis: {exc}"), err=True)
+    typer.echo(safe_terminal_text(say("metis: %(exc)s", exc=exc)), err=True)
     raise typer.Exit(code=ExitCode.USAGE) from exc
 
 
@@ -116,7 +119,7 @@ def _import_into_case(
     the number of rows inserted (duplicates already present are ignored).
     """
     if not case_id:
-        raise ValueError("--into-case requires --case-id")
+        raise ValueError(msg("--into-case requires --case-id"))
     indicators = [
         _indicator(item.indicator_type, item.value, source, confidence)
         for item in result.indicators
@@ -210,7 +213,7 @@ def labs_command(
 ) -> None:
     """List safe guided labs built from native Olympus capabilities."""
     if level is not None and level not in {"foundation", "beginner", "intermediate", "advanced"}:
-        _fail(ValueError("level must be foundation, beginner, intermediate, or advanced"))
+        _fail(ValueError(msg("level must be foundation, beginner, intermediate, or advanced")))
     selected = [item for item in LABS if level is None or item.level == level]
     if as_json:
         typer.echo(json.dumps([item.__dict__ for item in selected], indent=2))
@@ -426,7 +429,16 @@ def case_stix_import(
         )
     )
     for item in parsed.skipped:
-        typer.echo(safe_terminal_text(f"metis: skipped {item.reason}: {item.pattern}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say(
+                    "metis: skipped %(reason)s: %(pattern)s",
+                    reason=item.reason,
+                    pattern=item.pattern,
+                )
+            ),
+            err=True,
+        )
 
 
 @case_app.command("misp-export")
@@ -492,7 +504,14 @@ def case_misp_import(
     )
     for item in parsed.skipped:
         typer.echo(
-            safe_terminal_text(f"metis: skipped {item.misp_type} ({item.reason}): {item.value}"),
+            safe_terminal_text(
+                say(
+                    "metis: skipped %(misp_type)s (%(reason)s): %(item)s",
+                    misp_type=item.misp_type,
+                    reason=item.reason,
+                    item=item.value,
+                )
+            ),
             err=True,
         )
 
@@ -720,7 +739,12 @@ def taxii_poll(
         )
     )
     for item in poll.result.skipped:
-        typer.echo(safe_terminal_text(f"metis: skipped {item.reason}: {item.value}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say("metis: skipped %(reason)s: %(item)s", reason=item.reason, item=item.value)
+            ),
+            err=True,
+        )
 
 
 misp_app = typer.Typer(help="Live MISP threat-intelligence pulling.", no_args_is_help=True)
@@ -813,7 +837,12 @@ def misp_pull(
         )
     )
     for item in pull.result.skipped:
-        typer.echo(safe_terminal_text(f"metis: skipped {item.reason}: {item.value}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say("metis: skipped %(reason)s: %(item)s", reason=item.reason, item=item.value)
+            ),
+            err=True,
+        )
 
 
 opencti_app = typer.Typer(help="Live OpenCTI threat-intelligence pulling.", no_args_is_help=True)
@@ -908,7 +937,12 @@ def opencti_pull(
         )
     )
     for item in pull.result.skipped:
-        typer.echo(safe_terminal_text(f"metis: skipped {item.reason}: {item.value}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say("metis: skipped %(reason)s: %(item)s", reason=item.reason, item=item.value)
+            ),
+            err=True,
+        )
 
 
 app.add_typer(case_app, name="case")

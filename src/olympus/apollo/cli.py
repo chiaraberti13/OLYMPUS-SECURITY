@@ -47,6 +47,7 @@ from olympus.core.fileio import (
     iter_regular_utf8_lines,
     read_regular_text,
 )
+from olympus.core.i18n import say
 from olympus.core.models import Event
 from olympus.core.output import OutputFormat, render
 from olympus.core.paths import output_path
@@ -116,7 +117,7 @@ def test(
         if sentinel is not None:
             export_alerts_sentinel(outcome.alerts, sentinel)
     except CancellationRequested as exc:
-        _echo_terminal(f"apollo: evaluation cancelled: {exc}", err=True)
+        _echo_terminal(say("apollo: evaluation cancelled: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (
         ContractCompatibilityError,
@@ -125,9 +126,15 @@ def test(
         TimeoutError,
         ValueError,
     ) as exc:
-        _echo_terminal(f"apollo: invalid input or execution limit: {exc}", err=True)
+        _echo_terminal(say("apollo: invalid input or execution limit: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    _echo_terminal(f"apollo: {len(outcome.alerts)} alert(s); output: {output}")
+    _echo_terminal(
+        say(
+            "apollo: %(alerts)s alert(s); output: %(output)s",
+            alerts=len(outcome.alerts),
+            output=output,
+        )
+    )
 
 
 @app.command()
@@ -199,7 +206,7 @@ def run(
         if sentinel is not None:
             export_alerts_sentinel(outcome.alerts, sentinel)
     except CancellationRequested as exc:
-        _echo_terminal(f"apollo: run cancelled: {exc}", err=True)
+        _echo_terminal(say("apollo: run cancelled: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (
         ContractCompatibilityError,
@@ -208,20 +215,36 @@ def run(
         TimeoutError,
         ValueError,
     ) as exc:
-        _echo_terminal(f"apollo: input or execution error: {exc}", err=True)
+        _echo_terminal(say("apollo: input or execution error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     for error in outcome.input_errors:
-        _echo_terminal(f"apollo: malformed event on line {error.line}: {error.message}", err=True)
+        _echo_terminal(
+            say(
+                "apollo: malformed event on line %(line)s: %(message)s",
+                line=error.line,
+                message=error.message,
+            ),
+            err=True,
+        )
     if outcome.input_error_count > len(outcome.input_errors):
         _echo_terminal(
-            "apollo: suppressed "
-            f"{outcome.input_error_count - len(outcome.input_errors)} additional input error(s)",
+            say(
+                "apollo: suppressed %(count)s additional input error(s)",
+                count=outcome.input_error_count - len(outcome.input_errors),
+            ),
             err=True,
         )
     _echo_terminal(
-        f"apollo: {len(outcome.rules)} rule(s) x {outcome.events} event(s) -> "
-        f"{len(outcome.alerts)} alert(s); duplicates={outcome.duplicates}; {output}"
+        say(
+            "apollo: %(rules)s rule(s) x %(events)s event(s) -> %(alerts)s alert(s); "
+            "duplicates=%(duplicates)s; %(output)s",
+            rules=len(outcome.rules),
+            events=outcome.events,
+            alerts=len(outcome.alerts),
+            duplicates=outcome.duplicates,
+            output=output,
+        )
     )
     if outcome.input_error_count:
         raise typer.Exit(code=exit_code_for(RunStatus.PARTIAL))
@@ -248,7 +271,7 @@ def rules(
             deadline_seconds=deadline,
         )
     except (ContractCompatibilityError, OSError, TimeoutError, ValueError) as exc:
-        _echo_terminal(f"apollo: rule error: {exc}", err=True)
+        _echo_terminal(say("apollo: rule error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     records: list[dict[str, object]] = [
         {
@@ -261,7 +284,14 @@ def rules(
         for rule in rule_set
     ]
     columns = ["rule_id", "event_type", "severity", "mitre", "title"]
-    typer.echo(render(records, columns, output_format, title=f"Apollo rules ({len(rule_set)})"))
+    typer.echo(
+        render(
+            records,
+            columns,
+            output_format,
+            title=say("Apollo rules (%(rule_set)s)", rule_set=len(rule_set)),
+        )
+    )
 
 
 @app.command()
@@ -299,15 +329,18 @@ def ingest(
     parser = parsers.get(telemetry_format)
     if parser is None:
         _echo_terminal(
-            f"apollo: unsupported ingest format: {telemetry_format} "
-            f"(supported: {', '.join(sorted(parsers))})",
+            say(
+                "apollo: unsupported ingest format: %(telemetry_format)s (supported: %(parsers)s)",
+                telemetry_format=telemetry_format,
+                parsers=", ".join(sorted(parsers)),
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         source_tag = Source(source)
     except ValueError:
-        _echo_terminal(f"apollo: unknown source '{source}'", err=True)
+        _echo_terminal(say("apollo: unknown source '%(source)s'", source=source), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from None
     try:
         records = iter_regular_utf8_lines(
@@ -326,16 +359,33 @@ def ingest(
                     continue
                 skipped += 1
                 if skipped <= max_skip_details:
-                    _echo_terminal(f"apollo: skipped line {item.line}: {item.reason}", err=True)
+                    _echo_terminal(
+                        say(
+                            "apollo: skipped line %(line)s: %(reason)s",
+                            line=item.line,
+                            reason=item.reason,
+                        ),
+                        err=True,
+                    )
     except (IngestError, OSError, ValueError) as exc:
-        _echo_terminal(f"apollo: ingest error: {exc}", err=True)
+        _echo_terminal(say("apollo: ingest error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if skipped > max_skip_details:
         _echo_terminal(
-            f"apollo: suppressed {skipped - max_skip_details} additional skipped-line detail(s)",
+            say(
+                "apollo: suppressed %(skipped)s additional skipped-line detail(s)",
+                skipped=skipped - max_skip_details,
+            ),
             err=True,
         )
-    _echo_terminal(f"apollo: ingested {ingested} event(s), skipped {skipped} -> {dst}")
+    _echo_terminal(
+        say(
+            "apollo: ingested %(ingested)s event(s), skipped %(skipped)s -> %(dst)s",
+            ingested=ingested,
+            skipped=skipped,
+            dst=dst,
+        )
+    )
 
 
 @app.command("sigma-import")
@@ -354,10 +404,15 @@ def sigma_import(
         rule = sigma_to_rule(read_regular_text(sigma, max_bytes=max_bytes, label="Sigma rule"))
         atomic_write_text(output, rule.model_dump_json(indent=2) + "\n", mode=0o600)
     except (SigmaImportError, OSError, ValueError) as exc:
-        _echo_terminal(f"apollo: sigma-import error: {exc}", err=True)
+        _echo_terminal(say("apollo: sigma-import error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     _echo_terminal(
-        f"apollo: imported {rule.rule_id} ({len(rule.conditions)} condition(s)) -> {output}"
+        say(
+            "apollo: imported %(rule_id)s (%(conditions)s condition(s)) -> %(output)s",
+            rule_id=rule.rule_id,
+            conditions=len(rule.conditions),
+            output=output,
+        )
     )
 
 
@@ -386,10 +441,15 @@ def attack_layer(
         layer = build_navigator_layer(counts, name=name)
         atomic_write_text(output, json.dumps(layer, indent=2, sort_keys=True) + "\n", mode=0o600)
     except (ContractCompatibilityError, OSError, TimeoutError, ValueError) as exc:
-        _echo_terminal(f"apollo: attack-layer error: {exc}", err=True)
+        _echo_terminal(say("apollo: attack-layer error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     _echo_terminal(
-        f"apollo: {len(layer['techniques'])} technique(s) from {len(rule_set)} rule(s) -> {output}"
+        say(
+            "apollo: %(techniques)s technique(s) from %(rule_set)s rule(s) -> %(output)s",
+            techniques=len(layer["techniques"]),
+            rule_set=len(rule_set),
+            output=output,
+        )
     )
 
 
@@ -445,7 +505,7 @@ def coverage(
             available |= event_types
         report = assess_coverage(rule_set, available, telemetry_input=telemetry_summary)
     except (ContractCompatibilityError, OSError, TimeoutError, ValueError) as exc:
-        _echo_terminal(f"apollo: coverage error: {exc}", err=True)
+        _echo_terminal(say("apollo: coverage error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     if output_format is OutputFormat.JSON:
@@ -467,20 +527,29 @@ def coverage(
                 records,
                 ["technique", "status", "rules"],
                 output_format,
-                title="ATT&CK detection coverage",
+                title=say("ATT&CK detection coverage"),
             )
         )
     counts = report.counts
     _echo_terminal(
-        f"apollo: {len(report.techniques)} technique(s): {counts['covered']} covered, "
-        f"{counts['partial']} partial, {counts['no-telemetry']} without telemetry"
+        say(
+            "apollo: %(techniques)s technique(s): %(covered)s covered, %(partial)s "
+            "partial, %(missing)s without telemetry",
+            techniques=len(report.techniques),
+            covered=counts["covered"],
+            partial=counts["partial"],
+            missing=counts["no-telemetry"],
+        )
     )
     if not report.telemetry_input.complete:
         _echo_terminal(
-            "apollo: telemetry input is partial "
-            f"(accepted={report.telemetry_input.accepted}, "
-            f"rejected={report.telemetry_input.rejected}, "
-            f"truncated={report.telemetry_input.truncated})",
+            say(
+                "apollo: telemetry input is partial (accepted=%(accepted)s, "
+                "rejected=%(rejected)s, truncated=%(truncated)s)",
+                accepted=report.telemetry_input.accepted,
+                rejected=report.telemetry_input.rejected,
+                truncated=report.telemetry_input.truncated,
+            ),
             err=True,
         )
     if strict and report.blind_spots:
@@ -530,7 +599,7 @@ def coverage_trend(
 
     if len(snapshot) < 2:
         _echo_terminal(
-            "apollo: coverage-trend needs at least two --snapshot telemetry files", err=True
+            say("apollo: coverage-trend needs at least two --snapshot telemetry files"), err=True
         )
         raise typer.Exit(code=ExitCode.USAGE)
     try:
@@ -549,7 +618,7 @@ def coverage_trend(
             snapshots.append((path.stem, report))
         trend = build_coverage_trend(snapshots)
     except (ContractCompatibilityError, OSError, TimeoutError, ValueError) as exc:
-        _echo_terminal(f"apollo: coverage-trend error: {exc}", err=True)
+        _echo_terminal(say("apollo: coverage-trend error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     if output_format is OutputFormat.JSON:
@@ -572,15 +641,21 @@ def coverage_trend(
                 records,
                 ["snapshot", "coverage", "covered", "partial", "blind", "delta", "newly_blind"],
                 output_format,
-                title="ATT&CK detection coverage trend (structural; not proven detection)",
+                title=say("ATT&CK detection coverage trend (structural; not proven detection)"),
             )
         )
     first = trend.points[0].metrics.structural_detection_coverage
     last = trend.points[-1].metrics.structural_detection_coverage
     latest_blind = trend.points[-1].metrics.no_telemetry
     _echo_terminal(
-        f"apollo: coverage {first:.0%} -> {last:.0%} "
-        f"(net {last - first:+.0%}), {latest_blind} blind spot(s) now"
+        say(
+            "apollo: coverage %(first)s -> %(last)s (net %(change)s), "
+            "%(latest_blind)s blind spot(s) now",
+            first=f"{first:.0%}",
+            last=f"{last:.0%}",
+            change=f"{last - first:+.0%}",
+            latest_blind=latest_blind,
+        )
     )
     if strict and trend.regressed:
         raise typer.Exit(code=int(ExitCode.FINDINGS))

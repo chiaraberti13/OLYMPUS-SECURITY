@@ -117,6 +117,7 @@ from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, read_regular_text
 from olympus.core.http import UrllibHttpClient
+from olympus.core.i18n import msg, say
 from olympus.core.paths import audit_log_path, output_path
 from olympus.core.pinning import global_address_policy
 
@@ -144,19 +145,19 @@ DEFAULT_IP_BLOCK_LOG_PATH = audit_log_path("argus-ip-blocked.log")
 DEFAULT_MAC_SCOPE_PATH = Path("examples/input/argus-mac-scope.json")
 DEFAULT_MAC_BLOCK_LOG_PATH = audit_log_path("argus-mac-blocked.log")
 
-_IP_DISCLAIMER = (
+_IP_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — --geo queries a third-party geolocation service about the target "
     "IP. Run it only with documented authorization. Re-run with --i-am-authorized to confirm."
 )
 
-_METADATA_DISCLAIMER = (
+_METADATA_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — extracting public profile metadata (avatar/bio/followers) about a "
     "real person is privacy-sensitive OSINT. Run it only with documented authorization/consent. "
     "Re-run with --i-am-authorized to confirm."
 )
 
 # Shown before any real, third-party lookup against a live number.
-_AUTH_DISCLAIMER = (
+_AUTH_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — phone enrichment, breach and messaging lookups query real "
     "third-party services about a real person's number. Run them only with documented "
     "authorization/consent (pentest engagement, your own number, or study on numbers you "
@@ -189,14 +190,14 @@ def scan(
             DomainScanRequest(domain=domain, scope_path=scope, audit_log_path=log)
         )
     except ScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
 
     except CertificateTransparencyError as exc:
-        typer.echo(f"argus: Certificate Transparency error: {exc}", err=True)
+        typer.echo(say("argus: Certificate Transparency error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     export_assets(recon_to_assets(result), output)
     typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))
@@ -222,23 +223,29 @@ def fronting(
             FrontingAssessmentRequest(domain=domain, scope_path=scope, audit_log_path=log)
         )
     except ScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
 
     except CertificateTransparencyError as exc:
-        typer.echo(f"argus: Certificate Transparency error: {exc}", err=True)
+        typer.echo(say("argus: Certificate Transparency error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 
     asset = report_to_asset(report, asset_id)
     findings = report_to_findings(report, asset_id)
     export_fronting(report, asset, findings, output)
     typer.echo(
-        f"argus: {domain} — fronted={report.fronted} "
-        f"({', '.join(report.providers) or 'no CDN'}); "
-        f"{len(report.origin_leaks)} candidate origin leak(s); {output}"
+        say(
+            "argus: %(domain)s — fronted=%(fronted)s (%(join)s); %(origin_leaks)s "
+            "candidate origin leak(s); %(output)s",
+            domain=domain,
+            fronted=report.fronted,
+            join=", ".join(report.providers) or "no CDN",
+            origin_leaks=len(report.origin_leaks),
+            output=output,
+        )
     )
     if report.origin_leaks:
         raise typer.Exit(code=ExitCode.FINDINGS)
@@ -250,7 +257,7 @@ def diff_command(before: Path, after: Path) -> None:
     try:
         result = SnapshotDiffService().run(before, after)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        typer.echo(f"argus: diff error: {exc}", err=True)
+        typer.echo(say("argus: diff error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps(result.__dict__, indent=2, sort_keys=True))
 
@@ -297,7 +304,7 @@ def phone(
     Provide exactly one of --number (single) or --input (batch, one per line).
     """
     if (number is None) == (input_file is None):
-        typer.echo("argus: provide exactly one of --number or --input", err=True)
+        typer.echo(say("argus: provide exactly one of --number or --input"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
 
     http = UrllibHttpClient.from_config()
@@ -323,38 +330,41 @@ def phone(
         if number is not None:
             outcome = service.run(request_for(number))
             for warning in outcome.warnings:
-                typer.echo(safe_terminal_text(f"argus: warning: {warning}"), err=True)
+                typer.echo(
+                    safe_terminal_text(say("argus: warning: %(warning)s", warning=warning)),
+                    err=True,
+                )
             typer.echo(json.dumps(outcome.intel.to_dict(), indent=2, sort_keys=True))
             if output is not None:
                 export_phone_intel(outcome.intel, output)
-                typer.echo(f"argus: wrote phone intel to {output}", err=True)
+                typer.echo(say("argus: wrote phone intel to %(output)s", output=output), err=True)
             return
 
         assert input_file is not None  # noqa: S101 (guaranteed by exactly-one check)
         batch = service.run_many(tuple(request_for(target) for target in _read_targets(input_file)))
     except AuthorizationRequiredError as exc:
-        typer.echo(f"argus: {_AUTH_DISCLAIMER}", err=True)
+        typer.echo(say("argus: %(auth_disclaimer)s", auth_disclaimer=_AUTH_DISCLAIMER), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except PhoneParseError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except PhoneScopeError as exc:
-        typer.echo(f"argus: phone scope error: {exc}", err=True)
+        typer.echo(say("argus: phone scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except PhoneOutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except OSError as exc:
-        typer.echo(f"argus: could not read phone input: {exc}", err=True)
+        typer.echo(say("argus: could not read phone input: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     for warning in batch.warnings:
-        typer.echo(safe_terminal_text(f"argus: {warning}"), err=True)
+        typer.echo(safe_terminal_text(say("argus: %(warning)s", warning=warning)), err=True)
     payload = [intel.to_dict() for intel in batch.intels]
     typer.echo(json.dumps(payload, indent=2, sort_keys=True))
     if output is not None:
         atomic_write_text(output, json.dumps(payload, indent=2, sort_keys=True), mode=0o600)
-    typer.echo(f"argus: profiled {len(batch.intels)} number(s)", err=True)
+    typer.echo(say("argus: profiled %(intels)s number(s)", intels=len(batch.intels)), err=True)
 
 
 @app.command()
@@ -393,7 +403,7 @@ def accounts(
     Provide exactly one of --username (single) or --input (batch, one per line).
     """
     if (username is None) == (input_file is None):
-        typer.echo("argus: provide exactly one of --username or --input", err=True)
+        typer.echo(say("argus: provide exactly one of --username or --input"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
 
     try:
@@ -426,27 +436,34 @@ def accounts(
             )
             intels = batch.intels
             for warning in batch.warnings:
-                typer.echo(safe_terminal_text(f"argus: {warning}"), err=True)
+                typer.echo(safe_terminal_text(say("argus: %(warning)s", warning=warning)), err=True)
     except AuthorizationRequiredError as exc:
-        typer.echo(f"argus: {_METADATA_DISCLAIMER}", err=True)
+        typer.echo(
+            say("argus: %(metadata_disclaimer)s", metadata_disclaimer=_METADATA_DISCLAIMER),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except (SiteRegistryError, ValueError) as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except AccountScopeError as exc:
-        typer.echo(f"argus: account scope error: {exc}", err=True)
+        typer.echo(say("argus: account scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except AccountOutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except OSError as exc:
-        typer.echo(f"argus: could not read account input: {exc}", err=True)
+        typer.echo(say("argus: could not read account input: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     for intel in intels:
         typer.echo(
-            f"argus: '{intel.result.handle}' found on "
-            f"{len(intel.result.existing())}/{len(specs)} site(s)",
+            say(
+                "argus: '%(handle)s' found on %(existing)s/%(specs)s site(s)",
+                handle=intel.result.handle,
+                existing=len(intel.result.existing()),
+                specs=len(specs),
+            ),
             err=True,
         )
 
@@ -457,7 +474,7 @@ def accounts(
     typer.echo(json.dumps(payload, indent=2, sort_keys=True))
     if output is not None:
         atomic_write_text(output, json.dumps(payload, indent=2, sort_keys=True), mode=0o600)
-        typer.echo(f"argus: wrote account intel to {output}", err=True)
+        typer.echo(say("argus: wrote account intel to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -485,7 +502,7 @@ def ip(
     Provide exactly one of --ip (single) or --input (batch, one per line).
     """
     if (ip_address is None) == (input_file is None):
-        typer.echo("argus: provide exactly one of --ip or --input", err=True)
+        typer.echo(say("argus: provide exactly one of --ip or --input"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     http = UrllibHttpClient.from_config()
     service = IpProfileService(IpWhoisClient(http) if geo else None)
@@ -503,41 +520,44 @@ def ip(
         if ip_address is not None:
             outcome = service.run(request_for(ip_address))
             for warning in outcome.warnings:
-                typer.echo(safe_terminal_text(f"argus: warning: {warning}"), err=True)
+                typer.echo(
+                    safe_terminal_text(say("argus: warning: %(warning)s", warning=warning)),
+                    err=True,
+                )
             typer.echo(json.dumps(outcome.intel.to_dict(), indent=2, sort_keys=True))
             if output is not None:
                 export_ip_intel(outcome.intel, output)
-                typer.echo(f"argus: wrote IP intel to {output}", err=True)
+                typer.echo(say("argus: wrote IP intel to %(output)s", output=output), err=True)
             return
 
         assert input_file is not None  # noqa: S101 (guaranteed by exactly-one check)
         batch = service.run_many(tuple(request_for(target) for target in _read_targets(input_file)))
     except AuthorizationRequiredError as exc:
-        typer.echo(f"argus: {_IP_DISCLAIMER}", err=True)
+        typer.echo(say("argus: %(ip_disclaimer)s", ip_disclaimer=_IP_DISCLAIMER), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except IpParseError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except IpScopeError as exc:
-        typer.echo(f"argus: IP scope error: {exc}", err=True)
+        typer.echo(say("argus: IP scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except IpOutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except OSError as exc:
-        typer.echo(f"argus: could not read IP input: {exc}", err=True)
+        typer.echo(say("argus: could not read IP input: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     for warning in batch.warnings:
-        typer.echo(safe_terminal_text(f"argus: {warning}"), err=True)
+        typer.echo(safe_terminal_text(say("argus: %(warning)s", warning=warning)), err=True)
     payload = [intel.to_dict() for intel in batch.intels]
     typer.echo(json.dumps(payload, indent=2, sort_keys=True))
     if output is not None:
         atomic_write_text(output, json.dumps(payload, indent=2, sort_keys=True), mode=0o600)
-    typer.echo(f"argus: profiled {len(batch.intels)} IP(s)", err=True)
+    typer.echo(say("argus: profiled %(intels)s IP(s)", intels=len(batch.intels)), err=True)
 
 
-_INVESTIGATE_DISCLAIMER = (
+_INVESTIGATE_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — an investigation fans out third-party OSINT lookups about the seed "
     "and everything it links to. Run it only with documented authorization. Re-run with "
     "--i-am-authorized to confirm."
@@ -614,21 +634,26 @@ def investigate(
             )
         )
     except AuthorizationRequiredError as exc:
-        typer.echo(f"argus: {_INVESTIGATE_DISCLAIMER}", err=True)
+        typer.echo(
+            say(
+                "argus: %(investigate_disclaimer)s", investigate_disclaimer=_INVESTIGATE_DISCLAIMER
+            ),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except (SiteRegistryError, ScopeError, IpScopeError, AccountScopeError, ValueError) as exc:
-        typer.echo(f"argus: investigation configuration error: {exc}", err=True)
+        typer.echo(say("argus: investigation configuration error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except (OutOfScopeError, IpOutOfScopeError, AccountOutOfScopeError) as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except OSError as exc:
-        typer.echo(f"argus: investigation I/O failed: {exc}", err=True)
+        typer.echo(say("argus: investigation I/O failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     graph = outcome.graph
     for warning in outcome.warnings:
-        typer.echo(safe_terminal_text(f"argus: {warning}"), err=True)
+        typer.echo(safe_terminal_text(say("argus: %(warning)s", warning=warning)), err=True)
 
     typer.echo(json.dumps(graph.to_dict(), indent=2, sort_keys=True))
     export_investigation(graph, output)
@@ -640,8 +665,14 @@ def investigate(
         if target is not None:
             atomic_write_text(target, renderer(), mode=0o600)
     typer.echo(
-        f"argus: investigation '{name}' — {len(graph.entities)} entit(y/ies), "
-        f"{len(graph.relationships)} edge(s); {output}",
+        say(
+            "argus: investigation '%(name)s' — %(entities)s entit(y/ies), "
+            "%(relationships)s edge(s); %(output)s",
+            name=name,
+            entities=len(graph.entities),
+            relationships=len(graph.relationships),
+            output=output,
+        ),
         err=True,
     )
 
@@ -651,13 +682,13 @@ DEFAULT_WEB_OUTPUT = output_path("argus-web.json")
 DEFAULT_DNS_OUTPUT = output_path("argus-dns.json")
 DEFAULT_WHOIS_OUTPUT = output_path("argus-whois.json")
 
-_EMAIL_DISCLAIMER = (
+_EMAIL_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — --enrich runs passive live lookups (MX resolution and Gravatar "
     "presence) about a real person's address. Run it only with documented authorization or "
     "consent. Re-run with --i-am-authorized to confirm."
 )
 
-_MAC_DISCLAIMER = (
+_MAC_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — --vendor sends the target's OUI to macvendors.com. "
     "Run it only within a documented engagement. Re-run with --i-am-authorized "
     "and an OUI scope file to confirm."
@@ -695,21 +726,21 @@ def email(
             )
         )
     except EmailParseError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except AuthorizationRequiredError as exc:
-        typer.echo(f"argus: {_EMAIL_DISCLAIMER}", err=True)
+        typer.echo(say("argus: %(email_disclaimer)s", email_disclaimer=_EMAIL_DISCLAIMER), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except ScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
     if output is not None:
         export_email_intel(intel, output)
-        typer.echo(f"argus: wrote email intel to {output}", err=True)
+        typer.echo(say("argus: wrote email intel to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -749,21 +780,21 @@ def mac(
             )
         )
     except MacParseError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except MacScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except MacOutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except AuthorizationRequiredError as exc:
-        typer.echo(f"argus: {_MAC_DISCLAIMER}", err=True)
+        typer.echo(say("argus: %(mac_disclaimer)s", mac_disclaimer=_MAC_DISCLAIMER), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
     if output is not None:
         export_mac_intel(intel, output)
-        typer.echo(f"argus: wrote MAC intel to {output}", err=True)
+        typer.echo(say("argus: wrote MAC intel to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -780,12 +811,12 @@ def myip(
         http = UrllibHttpClient.from_config()
         result = MyIpDiscoveryService(http, http).run(MyIpDiscoveryRequest(geolocate=geo))
     except MyIpError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))
     if output is not None:
         export_myip(result, output)
-        typer.echo(f"argus: wrote myip result to {output}", err=True)
+        typer.echo(say("argus: wrote myip result to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -813,23 +844,23 @@ def web(
             WebReconRequest(url=url, scope_path=scope, audit_log_path=log)
         )
     except InvalidWebTargetError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except ScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
 
     except WebReconError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 
     typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
     if output is not None:
         export_web_intel(intel, output)
-        typer.echo(f"argus: wrote web intel to {output}", err=True)
+        typer.echo(say("argus: wrote web intel to %(output)s", output=output), err=True)
     if intel.findings:
         raise typer.Exit(code=ExitCode.FINDINGS)
 
@@ -862,14 +893,14 @@ def dns(
             )
         )
     except ScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
 
     except DnsRecordError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 
     asset = build_dns_asset(report)
@@ -877,7 +908,7 @@ def dns(
     typer.echo(json.dumps(payload, indent=2, sort_keys=True))
     if output is not None:
         export_dns_report(report, asset, output)
-        typer.echo(f"argus: wrote DNS report to {output}", err=True)
+        typer.echo(say("argus: wrote DNS report to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -899,14 +930,14 @@ def whois(
             WhoisLookupRequest(domain=domain, scope_path=scope, audit_log_path=log)
         )
     except ScopeError as exc:
-        typer.echo(f"argus: scope error: {exc}", err=True)
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"argus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
 
     except WhoisError as exc:
-        typer.echo(f"argus: {exc}", err=True)
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 
     asset = build_whois_asset(report)
@@ -914,7 +945,7 @@ def whois(
     typer.echo(json.dumps(payload, indent=2, sort_keys=True))
     if output is not None:
         export_whois_report(report, asset, output)
-        typer.echo(f"argus: wrote WHOIS report to {output}", err=True)
+        typer.echo(say("argus: wrote WHOIS report to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -935,14 +966,14 @@ def pipeline_command(
         configuration = load_preset(preset)
         document = EventPipeline(BUILTIN_MODULES).run(configuration, audit_path=audit)
     except (ValueError, OSError) as exc:
-        typer.echo(f"argus: pipeline error: {exc}", err=True)
+        typer.echo(say("argus: pipeline error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     payload = document.model_dump_json(indent=2)
     if output is None:
         typer.echo(payload)
     else:
         export_pipeline(document, output)
-        typer.echo(f"argus: wrote pipeline result to {output}", err=True)
+        typer.echo(say("argus: wrote pipeline result to %(output)s", output=output), err=True)
 
 
 @app.command()
@@ -960,7 +991,7 @@ def correlate(
         payload = json.loads(read_regular_text(investigation, max_bytes=max_bytes, label="graph"))
         graph = investigation_from_dict(payload)
     except (ValueError, OSError) as exc:
-        typer.echo(f"argus: correlate error: {exc}", err=True)
+        typer.echo(say("argus: correlate error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     report: dict[str, object] = {
         "components": [sorted(component) for component in connected_components(graph)],

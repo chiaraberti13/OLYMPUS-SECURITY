@@ -10,6 +10,7 @@ import typer
 from olympus.core.contracts import ContractCompatibilityError
 from olympus.core.execution import AuthorizationRequiredError, CancellationRequested
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say
 from olympus.core.paths import audit_log_path, output_path
 from olympus.proteus.application import (
     CampaignApplicationService,
@@ -34,7 +35,7 @@ DEFAULT_TRAINING_OUTPUT = output_path("proteus-training.html")
 DEFAULT_SCOPE = Path("examples/input/proteus-scope.json")
 DEFAULT_LOG = audit_log_path("proteus-blocked.log")
 
-_DISCLAIMER = (
+_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — a phishing simulation targets real people's inboxes. Run it only "
     "with documented authorization for the engagement. Proteus never collects credentials: "
     "clickers land on a training page. Re-run with --i-am-authorized to confirm."
@@ -74,16 +75,21 @@ def campaign(
         )
         export_campaign(outcome.campaign, output)
     except AuthorizationRequiredError as exc:
-        typer.echo(f"proteus: {_DISCLAIMER}", err=True)
+        typer.echo(say("proteus: %(disclaimer)s", disclaimer=_DISCLAIMER), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except ProteusOutOfScopeError as exc:
-        typer.echo(f"proteus: blocked by scope: {exc}", err=True)
+        typer.echo(say("proteus: blocked by scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except (ProteusScopeError, CancellationRequested, OSError, UnicodeError, ValueError) as exc:
-        typer.echo(f"proteus: campaign error: {exc}", err=True)
+        typer.echo(say("proteus: campaign error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     for skipped in outcome.skipped_targets:
-        typer.echo(f"proteus: skipping out-of-scope target {skipped!r} (logged)", err=True)
+        typer.echo(
+            say(
+                "proteus: skipping out-of-scope target %(skipped)s (logged)", skipped=repr(skipped)
+            ),
+            err=True,
+        )
     typer.echo(
         json.dumps(
             {
@@ -99,8 +105,12 @@ def campaign(
         )
     )
     typer.echo(
-        f"proteus: campaign '{engagement}' built for "
-        f"{len(outcome.campaign.targets)} target(s); {output}",
+        say(
+            "proteus: campaign '%(engagement)s' built for %(targets)s target(s); %(output)s",
+            engagement=engagement,
+            targets=len(outcome.campaign.targets),
+            output=output,
+        ),
         err=True,
     )
 
@@ -117,9 +127,9 @@ def page(
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(CampaignApplicationService().render_page(engagement), encoding="utf-8")
     except (OSError, ValueError) as exc:
-        typer.echo(f"proteus: page error: {exc}", err=True)
+        typer.echo(say("proteus: page error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    typer.echo(f"proteus: wrote training page to {output}")
+    typer.echo(say("proteus: wrote training page to %(output)s", output=output))
 
 
 @app.command()
@@ -139,7 +149,7 @@ def email(
         json.JSONDecodeError,
         ValueError,
     ) as exc:
-        typer.echo(f"proteus: email error: {exc}", err=True)
+        typer.echo(say("proteus: email error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(rendered)
 
@@ -157,6 +167,6 @@ def report(
     try:
         summary = CampaignApplicationService().report(campaign_file, set(clicked))
     except (ContractCompatibilityError, OSError, json.JSONDecodeError, ValueError) as exc:
-        typer.echo(f"proteus: report error: {exc}", err=True)
+        typer.echo(say("proteus: report error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps(summary, indent=2, sort_keys=True))

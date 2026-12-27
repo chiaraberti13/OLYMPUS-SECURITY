@@ -73,7 +73,7 @@ Una scansione reale richiede anche un'autorizzazione firmata: vedi
 | Voglio | Inizio da qui |
 | --- | --- |
 | Usare il browser | [Guida all'interfaccia Web](docs/web-guide.it.md) |
-| Usare l'interfaccia da tastiera, `olympus ui --language it` | [Guida all'interfaccia da terminale](docs/tui.it.md) |
+| Usare l'interfaccia da tastiera, `olympus ui` (tutto in italiano: `OLYMPUS_LANGUAGE=it`) | [Guida all'interfaccia da terminale](docs/tui.it.md) |
 | Avviare API, interfaccia Web e worker | [Guida al control plane](docs/control-plane.it.md) |
 | Orchestrare un'intera valutazione | [`docs/professional-platform.md`](docs/professional-platform.md) (in inglese) |
 | Cercare un comando | [Riferimento della CLI](docs/cli-reference.md) (in inglese) |

@@ -32,6 +32,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg
 from olympus.core.models import OlympusModel
 from olympus.engines.loader import load_all, load_all_data
 from olympus.engines.schema import EngineManifest
@@ -130,14 +131,24 @@ class HostFacts:
 
         found: list[str] = []
         if self.system not in ("Linux", "Darwin"):
-            found.append(f"{self.system} has no process sandbox: use Linux, WSL2 or the image")
+            found.append(
+                msg(
+                    "%(system)s has no process sandbox: use Linux, WSL2 or the image",
+                    system=self.system,
+                )
+            )
         if not self.scratch_writable:
             found.append(
-                f"the temporary directory {self.scratch_dir} is not writable by this user; "
-                "point TMPDIR to one that is"
+                msg(
+                    "the temporary directory %(scratch_dir)s is not writable by this user; "
+                    "point TMPDIR to one that is",
+                    scratch_dir=self.scratch_dir,
+                )
             )
         elif self.scratch_free_bytes is not None and self.scratch_free_bytes < MIN_SCRATCH_BYTES:
-            found.append(f"the temporary directory {self.scratch_dir} is full")
+            found.append(
+                msg("the temporary directory %(scratch_dir)s is full", scratch_dir=self.scratch_dir)
+            )
         return tuple(found)
 
 
@@ -488,7 +499,7 @@ def _inspect(
         return EngineStatus(
             **base,  # type: ignore[arg-type]
             state=EngineState.MISSING,
-            detail=f"'{binary}' is not on PATH",
+            detail=msg("'%(binary)s' is not on PATH", binary=binary),
             install_command=install,
         )
     code, output = env.probe(list(engine.presence_probe))
@@ -499,14 +510,22 @@ def _inspect(
             **base,  # type: ignore[arg-type]
             state=EngineState.UNUSABLE,
             path=path,
-            detail=f"it cannot start because these prerequisites are missing: {', '.join(missing)}",
+            detail=msg(
+                "it cannot start because these prerequisites are missing: %(missing)s",
+                missing=", ".join(missing),
+            ),
         )
     if code != 0:
         return EngineStatus(
             **base,  # type: ignore[arg-type]
             state=EngineState.UNUSABLE,
             path=path,
-            detail=f"probe {engine.presence_probe} exited {code}: {text[:200]}",
+            detail=msg(
+                "probe %(presence_probe)s exited %(code)s: %(text)s",
+                presence_probe=engine.presence_probe,
+                code=code,
+                text=text[:200],
+            ),
             install_command=install,
         )
     adapter = adapter_for(manifest)
@@ -516,7 +535,7 @@ def _inspect(
             state=EngineState.WRONG_TOOL,
             path=path,
             detected_version=text,
-            detail=f"'{binary}' on PATH is not the {name} engine",
+            detail=msg("'%(binary)s' on PATH is not the %(name)s engine", binary=binary, name=name),
             install_command=install,
         )
     if engine.distribution == "pip" and "--help" in engine.presence_probe:
@@ -529,7 +548,11 @@ def _inspect(
                 path=path,
                 detected_version=installed,
                 version_check="mismatch" if installed else "unknown",
-                detail=f"installed package version {installed!r}, pinned {engine.pinned_version}",
+                detail=msg(
+                    "installed package version %(installed)s, pinned %(pinned_version)s",
+                    installed=repr(installed),
+                    pinned_version=engine.pinned_version,
+                ),
                 install_command=install,
             )
         text, check = installed, "match"
@@ -544,7 +567,12 @@ def _inspect(
                 **common,  # type: ignore[arg-type]
                 state=EngineState.COMMIT_MISMATCH,
                 version_check=check,
-                detail=f"checkout {source.checkout_path} is at {head}, pinned {source.commit}",
+                detail=msg(
+                    "checkout %(checkout_path)s is at %(head)s, pinned %(commit)s",
+                    checkout_path=source.checkout_path,
+                    head=head,
+                    commit=source.commit,
+                ),
                 install_command=install,
             )
     elif check == "mismatch":
@@ -552,7 +580,11 @@ def _inspect(
             **common,  # type: ignore[arg-type]
             state=EngineState.VERSION_MISMATCH,
             version_check=check,
-            detail=f"detected {text!r}, pinned {engine.pinned_version}",
+            detail=msg(
+                "detected %(text)s, pinned %(pinned_version)s",
+                text=repr(text),
+                pinned_version=engine.pinned_version,
+            ),
             install_command=install,
         )
     if any(not item.ok for item in data):
@@ -562,7 +594,12 @@ def _inspect(
             state=EngineState.DATA_PROBLEM,
             version_check=check,
             detail=(
-                f"data dependency {bad.name} is at {bad.found_commit}, pinned {bad.expected_commit}"
+                msg(
+                    "data dependency %(bad)s is at %(found_commit)s, pinned %(expected_commit)s",
+                    bad=bad.name,
+                    found_commit=bad.found_commit,
+                    expected_commit=bad.expected_commit,
+                )
             ),
             install_command=bad.install_command,
         )
@@ -576,8 +613,10 @@ def _inspect(
             state=EngineState.PREREQUISITE_MISSING,
             version_check=check,
             detail=(
-                "engine is present but these runtime prerequisites are missing: "
-                f"{', '.join(missing)}"
+                msg(
+                    "engine is present but these runtime prerequisites are missing: %(missing)s",
+                    missing=", ".join(missing),
+                )
             ),
         )
     notes = _memory_notes(name, manifest, env)

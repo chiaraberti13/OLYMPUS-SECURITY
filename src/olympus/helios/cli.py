@@ -13,6 +13,7 @@ from olympus.core.execution import (
     ExecutionPolicyError,
 )
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 from olympus.core.paths import audit_log_path, output_path
 from olympus.helios.application import SurfaceScanRequest, SurfaceScanService
 from olympus.helios.export import export_scan_result
@@ -73,19 +74,19 @@ def scan(
             )
         )
     except AuthorizationRequiredError as exc:
-        typer.echo("helios: explicit authorization confirmation is required", err=True)
+        typer.echo(say("helios: explicit authorization confirmation is required"), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except ScopeError as exc:
-        typer.echo(f"helios: scope error: {exc}", err=True)
+        typer.echo(say("helios: scope error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(f"helios: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("helios: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except CancellationRequested as exc:
-        typer.echo("helios: scan cancelled", err=True)
+        typer.echo(say("helios: scan cancelled"), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (ValueError, ExecutionPolicyError) as exc:
-        typer.echo(f"helios: invalid scan request: {exc}", err=True)
+        typer.echo(say("helios: invalid scan request: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     export_scan_result(
@@ -96,10 +97,19 @@ def scan(
         coverage=outcome.coverage,
     )
     typer.echo(
-        f"helios: exported {len(outcome.observations)} observation(s) and "
-        f"{len(outcome.findings)} finding(s) to {output}"
+        say(
+            "helios: exported %(observations)s observation(s) and %(findings)s "
+            "finding(s) to %(output)s",
+            observations=len(outcome.observations),
+            findings=len(outcome.findings),
+            output=output,
+        )
     )
     typer.echo(
-        f"helios: {summarize(outcome.status, outcome.coverage, len(outcome.findings))}", err=True
+        say(
+            "helios: %(summarize)s",
+            summarize=summarize(outcome.status, outcome.coverage, len(outcome.findings)),
+        ),
+        err=True,
     )
     raise typer.Exit(code=exit_code_for(outcome.status))

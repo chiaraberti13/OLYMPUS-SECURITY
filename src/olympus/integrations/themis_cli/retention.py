@@ -8,6 +8,7 @@ from pathlib import Path
 import typer
 
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 
 app = typer.Typer(
     add_completion=False,
@@ -51,7 +52,7 @@ def themis_retention_prune(
             dry_run=dry_run,
         )
     except RetentionError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps(report.to_dict(), indent=2, sort_keys=True))
 
@@ -70,6 +71,6 @@ def themis_retention_rotate_log(
     try:
         report = rotate_log(Path(path), max_bytes=max_bytes, keep=keep, secure=not insecure)
     except RetentionError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps(report.to_dict(), indent=2, sort_keys=True))

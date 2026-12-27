@@ -40,6 +40,7 @@ _SURFACE_ROOTS = (
     "api_reference",
     "cli",
     "cli_forms",
+    "cli_language",
     "cli_reference",
     "cli_tools",
     "restore_drill",

@@ -10,6 +10,7 @@ import typer
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import read_regular_text
+from olympus.core.i18n import say, tr
 from olympus.core.output import OutputFormat, render_table
 from olympus.engines.commands import UnknownCommandError, require_known
 from olympus.engines.doctor import (
@@ -40,7 +41,7 @@ def engines_list(
     try:
         report = build_list_report()
     except ManifestError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     if output_format is OutputFormat.JSON:
         typer.echo(json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True))
@@ -58,7 +59,9 @@ def engines_list(
         ]
         for entry in report.engines
     ]
-    typer.echo(render_table(columns, table, title=f"{len(report.engines)} engines"))
+    typer.echo(
+        render_table(columns, table, title=say("%(engines)s engines", engines=len(report.engines)))
+    )
 
 
 @app.command("doctor")
@@ -87,7 +90,7 @@ def engines_doctor(
         environment = system_environment()
         statuses = check_all(environment, tuple(engine), strict=strict)
     except KeyError as exc:
-        typer.echo(f"olympus: unknown engine: {exc.args[0]}", err=True)
+        typer.echo(say("olympus: unknown engine: %(exc)s", exc=exc.args[0]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     result = verdict(statuses, strict=strict, host=environment.host)
     if output_format is OutputFormat.JSON:
@@ -100,22 +103,29 @@ def engines_doctor(
                 status.state.value,
                 "yes" if status.mandatory else "-",
                 status.levels,
-                status.detected_version or status.detail or "-",
+                status.detected_version or tr(status.detail) or "-",
             ]
             for status in statuses
         ]
         columns = ["engine", "state", "mandatory", "levels", "detail"]
-        typer.echo(render_table(columns, rows, title="engines"))
+        typer.echo(render_table(columns, rows, title=say("engines")))
         for problem in result.host_problems:
-            typer.echo(f"HOST: {problem}", err=True)
+            typer.echo(say("HOST: %(problem)s", problem=problem), err=True)
         for status in statuses:
             for note in status.notes:
-                typer.echo(f"note: {status.name}: {note}", err=True)
+                typer.echo(
+                    say("note: %(status)s: %(note)s", status=status.name, note=note), err=True
+                )
             if status.name in result.blocking or (not status.ok and status.install_command):
-                label = "REQUIRED" if status.name in result.blocking else "optional"
-                typer.echo(f"{label}: {status.name}: {status.detail}", err=True)
+                label = say("REQUIRED") if status.name in result.blocking else say("optional")
+                typer.echo(f"{label}: {status.name}: {tr(status.detail)}", err=True)
                 if status.install_command:
-                    typer.echo(f"  install: {status.install_command}", err=True)
+                    typer.echo(
+                        say(
+                            "  install: %(install_command)s", install_command=status.install_command
+                        ),
+                        err=True,
+                    )
     raise typer.Exit(code=result.exit_code)
 
 
@@ -136,7 +146,7 @@ def engines_check_updates(
     try:
         report = check_updates(tuple(engine))
     except KeyError as exc:
-        typer.echo(f"olympus: unknown engine: {exc.args[0]}", err=True)
+        typer.echo(say("olympus: unknown engine: %(exc)s", exc=exc.args[0]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if output_format is OutputFormat.JSON:
         typer.echo(json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True))
@@ -152,7 +162,7 @@ def engines_check_updates(
             for pin in report.pins
         ]
         columns = ["pin", "pinned", "newest", "state", "detail"]
-        typer.echo(render_table(columns, rows, title="engine updates"))
+        typer.echo(render_table(columns, rows, title=say("engine updates")))
     raise typer.Exit(code=report.exit_code)
 
 
@@ -184,18 +194,23 @@ def engines_update(
         if apply:
             apply_update(plan)
     except UpstreamError as exc:
-        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     except (UpdateError, ManifestError) as exc:
-        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if not apply:
-        typer.echo("Nothing was written. Repeat with --apply to change the files.", err=True)
+        typer.echo(say("Nothing was written. Repeat with --apply to change the files."), err=True)
         return
-    typer.echo(f"Updated {name}: {plan.old} -> {plan.new}. Now run:", err=True)
+    typer.echo(
+        say(
+            "Updated %(name)s: %(old)s -> %(new)s. Now run:", name=name, old=plan.old, new=plan.new
+        ),
+        err=True,
+    )
     typer.echo("  python scripts/generate_engine_inventory.py --write", err=True)
     typer.echo("  pytest tests/unit -k engine", err=True)
-    typer.echo("To go back: olympus engines update, or restore the files with git.", err=True)
+    typer.echo(say("To go back: olympus engines update, or restore the files with git."), err=True)
 
 
 @app.command("preflight")
@@ -230,7 +245,7 @@ def engines_preflight(
     try:
         commands = (require_known(command),) if command is not None else ()
     except UnknownCommandError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         verdict = preflight(
@@ -240,7 +255,7 @@ def engines_preflight(
             allow_missing=allow_missing,
         )
     except UnknownEngineError as exc:
-        typer.echo(f"olympus: unknown engine: {exc}", err=True)
+        typer.echo(say("olympus: unknown engine: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if output_format is OutputFormat.JSON:
         report = build_preflight_report(verdict)
@@ -248,30 +263,63 @@ def engines_preflight(
     else:
         if verdict.blocking:
             typer.echo(
-                f"preflight BLOCKED: {len(verdict.blocking)} of {len(verdict.required)} "
-                "required engine(s) not ready.",
+                say(
+                    "preflight BLOCKED: %(blocking)s of %(required)s required engine(s) not ready.",
+                    blocking=len(verdict.blocking),
+                    required=len(verdict.required),
+                ),
                 err=True,
             )
             for status in verdict.blocking:
                 typer.echo(
-                    f"REQUIRED: {status.name} ({status.state.value}): {status.detail}", err=True
+                    say(
+                        "REQUIRED: %(status)s (%(state)s): %(detail)s",
+                        status=status.name,
+                        state=status.state.value,
+                        detail=status.detail,
+                    ),
+                    err=True,
                 )
                 if status.install_command:
-                    typer.echo(f"  install: {status.install_command}", err=True)
+                    typer.echo(
+                        say(
+                            "  install: %(install_command)s", install_command=status.install_command
+                        ),
+                        err=True,
+                    )
         elif verdict.degraded:
             typer.echo(
-                f"preflight DEGRADED: {len(verdict.degraded)} optional engine(s) not ready "
-                "(tolerated via --allow-missing-engines).",
+                say(
+                    "preflight DEGRADED: %(degraded)s optional engine(s) not ready "
+                    "(tolerated via --allow-missing-engines).",
+                    degraded=len(verdict.degraded),
+                ),
                 err=True,
             )
             for status in verdict.degraded:
                 typer.echo(
-                    f"OPTIONAL: {status.name} ({status.state.value}): {status.detail}", err=True
+                    say(
+                        "OPTIONAL: %(status)s (%(state)s): %(detail)s",
+                        status=status.name,
+                        state=status.state.value,
+                        detail=status.detail,
+                    ),
+                    err=True,
                 )
                 if status.install_command:
-                    typer.echo(f"  install: {status.install_command}", err=True)
+                    typer.echo(
+                        say(
+                            "  install: %(install_command)s", install_command=status.install_command
+                        ),
+                        err=True,
+                    )
         else:
-            typer.echo(f"preflight OK: {len(verdict.required)} required engine(s) present.")
+            typer.echo(
+                say(
+                    "preflight OK: %(required)s required engine(s) present.",
+                    required=len(verdict.required),
+                )
+            )
     raise typer.Exit(code=verdict.exit_code)
 
 
@@ -302,7 +350,10 @@ def engines_verify_evidence(
         )
         report = verify_evidence(path, public_pem=trusted_public_key)
     except (EvidenceError, OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"olympus: evidence verification failed: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("olympus: evidence verification failed: %(exc)s", exc=exc)),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.FAILED) from exc
     if output_format is OutputFormat.JSON:
         typer.echo(json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True))
@@ -321,6 +372,6 @@ def engines_verify_evidence(
                     report.evidence_sha256,
                 ]
             ],
-            title="signed engine-run evidence",
+            title=say("signed engine-run evidence"),
         )
     )

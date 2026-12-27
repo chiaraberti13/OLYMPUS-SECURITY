@@ -12,6 +12,9 @@ Olympus resolves every value in this order, highest precedence first:
 For example, `OLYMPUS_HTTP_TIMEOUT` overrides `[http].timeout`. An option of the
 command itself prevails over both.
 
+`OLYMPUS_LANGUAGE=it` puts the help and the messages of the commands, and the terminal
+interface, in Italian. JSON output and exit codes do not change.
+
 The file is looked up in this order:
 
 1. the path given by `OLYMPUS_CONFIG`;

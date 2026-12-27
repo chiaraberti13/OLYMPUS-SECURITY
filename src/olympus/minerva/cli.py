@@ -13,6 +13,7 @@ from olympus.core.evidence import DEFAULT_MAX_ARTIFACT_BYTES, capture_evidence
 from olympus.core.execution import CancellationRequested, ExecutionPolicyError, safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, ensure_write_target, read_regular_text
+from olympus.core.i18n import msg, say
 from olympus.core.output import OutputFormat, render
 from olympus.core.paths import output_path
 from olympus.minerva.application import (
@@ -79,9 +80,17 @@ def triage(
         )
         export_incident(incident, output)
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: triage error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("minerva: triage error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    typer.echo(safe_terminal_text(f"minerva: incident {incident.incident_id} written to {output}"))
+    typer.echo(
+        safe_terminal_text(
+            say(
+                "minerva: incident %(incident_id)s written to %(output)s",
+                incident_id=incident.incident_id,
+                output=output,
+            )
+        )
+    )
 
 
 @app.command()
@@ -117,11 +126,16 @@ def capture(
             overwrite=force,
         )
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"minerva: capture error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("minerva: capture error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         safe_terminal_text(
-            f"minerva: captured {evidence.evidence_id} sha256={evidence.sha256} -> {output}"
+            say(
+                "minerva: captured %(evidence_id)s sha256=%(sha256)s -> %(output)s",
+                evidence_id=evidence.evidence_id,
+                sha256=evidence.sha256,
+                output=output,
+            )
         )
     )
 
@@ -150,9 +164,17 @@ def protect(
             receipt_path=receipt,
         )
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"minerva: protect error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("minerva: protect error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    typer.echo(safe_terminal_text(f"minerva: protected {evidence.evidence_id} -> {output}"))
+    typer.echo(
+        safe_terminal_text(
+            say(
+                "minerva: protected %(evidence_id)s -> %(output)s",
+                evidence_id=evidence.evidence_id,
+                output=output,
+            )
+        )
+    )
 
 
 @app.command()
@@ -166,9 +188,17 @@ def restore(
     try:
         evidence = restore_evidence(protected, output, max_bytes=max_bytes, overwrite=force)
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"minerva: restore error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("minerva: restore error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    typer.echo(safe_terminal_text(f"minerva: restored {evidence.evidence_id} -> {output}"))
+    typer.echo(
+        safe_terminal_text(
+            say(
+                "minerva: restored %(evidence_id)s -> %(output)s",
+                evidence_id=evidence.evidence_id,
+                output=output,
+            )
+        )
+    )
 
 
 @app.command()
@@ -215,11 +245,16 @@ def record(
             )
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: custody error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("minerva: custody error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
-        f"minerva: recorded custody sequence {entry.sequence} "
-        f"for {entry.evidence_id} sha256={entry.evidence_sha256}"
+        say(
+            "minerva: recorded custody sequence %(sequence)s for %(evidence_id)s "
+            "sha256=%(evidence_sha256)s",
+            sequence=entry.sequence,
+            evidence_id=entry.evidence_id,
+            evidence_sha256=entry.evidence_sha256,
+        )
     )
 
 
@@ -250,22 +285,32 @@ def verify(
             )
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: custody integrity failure: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: custody integrity failure: %(exc)s", exc=exc)),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if not outcome.evidence_anchored:
-        qualifier = "legacy, not digest-anchored"
+        qualifier = msg("legacy, not digest-anchored")
     elif outcome.signed and outcome.signature_verified:
-        qualifier = f"evidence-anchored; {outcome.signature_algorithm} signature verified"
+        qualifier = msg(
+            "evidence-anchored; %(algorithm)s signature verified",
+            algorithm=outcome.signature_algorithm,
+        )
     elif outcome.signed:
-        qualifier = (
-            f"evidence-anchored; SIGNED ({outcome.signature_algorithm}) "
-            "but no key to verify the signature"
+        qualifier = msg(
+            "evidence-anchored; SIGNED (%(algorithm)s) but no key to verify the signature",
+            algorithm=outcome.signature_algorithm,
         )
     else:
-        qualifier = "evidence-anchored; unsigned"
+        qualifier = msg("evidence-anchored; unsigned")
     typer.echo(
-        f"minerva: custody {outcome.schema_version} verified "
-        f"({len(outcome.entries)} entries; {qualifier})"
+        say(
+            "minerva: custody %(schema_version)s verified (%(entries)s entries; %(qualifier)s)",
+            schema_version=outcome.schema_version,
+            entries=len(outcome.entries),
+            qualifier=qualifier,
+        )
     )
     if not outcome.evidence_anchored or (outcome.signed and not outcome.signature_verified):
         raise typer.Exit(code=ExitCode.FINDINGS)
@@ -304,7 +349,10 @@ def timeline(
             )
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: custody integrity failure: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: custody integrity failure: %(exc)s", exc=exc)),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     records: list[dict[str, object]] = [
         {
@@ -331,16 +379,23 @@ def timeline(
         "evidence_sha256",
         "acquisition",
     ]
-    typer.echo(render(records, columns, output_format, title=f"Custody timeline ({len(records)})"))
+    typer.echo(
+        render(
+            records,
+            columns,
+            output_format,
+            title=say("Custody timeline (%(records)s)", records=len(records)),
+        )
+    )
 
     if sign_key is not None and export is None:
-        typer.echo("minerva: --sign-key requires --export", err=True)
+        typer.echo(say("minerva: --sign-key requires --export"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     if export is not None:
         _export_timeline(export, records, outcome.evidence_anchored, sign_key)
 
     if not outcome.evidence_anchored:
-        typer.echo("minerva: legacy ledger has no evidence digest anchors", err=True)
+        typer.echo(say("minerva: legacy ledger has no evidence digest anchors"), err=True)
         raise typer.Exit(code=ExitCode.FINDINGS)
 
 
@@ -370,7 +425,9 @@ def _export_timeline(
         + "\n"
     )
     atomic_write_text(export, payload, mode=0o600)
-    typer.echo(safe_terminal_text(f"minerva: wrote timeline to {export}"), err=True)
+    typer.echo(
+        safe_terminal_text(say("minerva: wrote timeline to %(export)s", export=export)), err=True
+    )
     if sign_key is None:
         return
     from olympus.core.signing import SigningError, sign
@@ -379,11 +436,16 @@ def _export_timeline(
         private_pem = read_regular_text(sign_key, max_bytes=1_000_000, label="private key")
         envelope = sign(payload.encode("utf-8"), private_pem)
     except (SigningError, OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"minerva: sign error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("minerva: sign error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     signature_path = export.with_name(export.name + ".sig")
     atomic_write_text(signature_path, envelope, mode=0o600)
-    typer.echo(safe_terminal_text(f"minerva: signed timeline -> {signature_path}"), err=True)
+    typer.echo(
+        safe_terminal_text(
+            say("minerva: signed timeline -> %(signature_path)s", signature_path=signature_path)
+        ),
+        err=True,
+    )
 
 
 @app.command("ledger-backup")
@@ -402,7 +464,9 @@ def backup_ledger_command(
             ed25519_public_key=load_custody_ed25519_public_key(),
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: ledger backup refused: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: ledger backup refused: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"snapshot": str(destination), **asdict(info)}, indent=2))
 
@@ -421,7 +485,9 @@ def verify_ledger_backup_command(
             ed25519_public_key=load_custody_ed25519_public_key(),
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: ledger backup invalid: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: ledger backup invalid: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"verified": True, **asdict(info)}, indent=2))
     if info.signed and not info.signature_verified:
@@ -444,7 +510,9 @@ def restore_ledger_command(
             ed25519_public_key=load_custody_ed25519_public_key(),
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"minerva: ledger restore refused: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: ledger restore refused: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"restored_to": str(destination), **asdict(info)}, indent=2))
 
@@ -470,12 +538,19 @@ def governance_apply(
     try:
         chosen = DataClass(data_class)
     except ValueError as exc:
-        typer.echo(safe_terminal_text(f"minerva: unknown data class: {data_class}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say("minerva: unknown data class: %(data_class)s", data_class=data_class)
+            ),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         report = apply_retention(chosen, directory, dry_run=dry_run)
     except (GovernanceError, RetentionError, OSError) as exc:
-        typer.echo(safe_terminal_text(f"minerva: retention refused: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: retention refused: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"data_class": str(chosen), **report.to_dict()}, indent=2))
 
@@ -491,7 +566,10 @@ def governance_verify_custody(
     try:
         result = verify_custody(ledger)
     except (CustodyIntegrityError, CustodyKeyError, OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"minerva: custody verification failed: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("minerva: custody verification failed: %(exc)s", exc=exc)),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(result.to_dict(), indent=2))
     if not result.ok:

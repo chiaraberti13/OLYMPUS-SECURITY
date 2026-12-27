@@ -12,6 +12,9 @@ Olympus risolve ogni valore con questa precedenza, dalla più alta alla più bas
 Per esempio, `[http].timeout` può essere sovrascritto da
 `OLYMPUS_HTTP_TIMEOUT`. Un'opzione CLI specifica del comando prevale su entrambi.
 
+`OLYMPUS_LANGUAGE=it` mette in italiano l'aiuto e i messaggi dei comandi e l'interfaccia da
+terminale. I risultati JSON e i codici di uscita non cambiano.
+
 Il file viene cercato in quest'ordine:
 
 1. percorso indicato da `OLYMPUS_CONFIG`;

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import typer
 
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 from olympus.core.paths import state_file_path
 from olympus.integrations.themis_cli.common import DEFAULT_THEMIS_AUDIT_LOG
 
@@ -37,7 +38,9 @@ def _identity_register(path: str, *, create: bool = False) -> IdentityRegister:
     if not location.exists():
         if create:
             return IdentityRegister()
-        typer.echo(f"olympus: identity register not found: {location}", err=True)
+        typer.echo(
+            say("olympus: identity register not found: %(location)s", location=location), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE)
     return load_register(location)
 
@@ -80,7 +83,10 @@ def themis_identities_init(
 
     location = Path(register_path)
     if location.exists():
-        typer.echo(f"olympus: identity register already exists: {location}", err=True)
+        typer.echo(
+            say("olympus: identity register already exists: %(location)s", location=location),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.USAGE)
     save_register(location, IdentityRegister())
     typer.echo(json.dumps({"register": str(location), "identities": 0}, indent=2))
@@ -99,7 +105,7 @@ def themis_identities_backup(
     try:
         info = backup_register(Path(register_path), Path(destination))
     except (IdentityError, OSError) as exc:
-        typer.echo(f"olympus: identity backup refused: {exc}", err=True)
+        typer.echo(say("olympus: identity backup refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"snapshot": destination, **asdict(info)}, indent=2))
 
@@ -116,7 +122,7 @@ def themis_identities_verify_backup(
     try:
         info = verify_register_backup(Path(backup))
     except (IdentityError, OSError, ValueError) as exc:
-        typer.echo(f"olympus: identity backup invalid: {exc}", err=True)
+        typer.echo(say("olympus: identity backup invalid: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"verified": True, **asdict(info)}, indent=2))
 
@@ -134,7 +140,7 @@ def themis_identities_restore(
     try:
         info = restore_register_backup(Path(backup), Path(destination))
     except (IdentityError, OSError, ValueError) as exc:
-        typer.echo(f"olympus: identity restore refused: {exc}", err=True)
+        typer.echo(say("olympus: identity restore refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         json.dumps(
@@ -180,7 +186,7 @@ def themis_identities_add(
             expires_in_days=expires_in_days,
         )
     except IdentityError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     identity = updated.find(identity_id)
     _audit_identity_change(
@@ -231,7 +237,7 @@ def themis_identities_rotate(
             expires_in_days=expires_in_days,
         )
     except IdentityError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     identity = updated.find(identity_id)
     _audit_identity_change(
@@ -266,7 +272,7 @@ def themis_identities_revoke(
             identity_id,
         )
     except IdentityError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     _audit_identity_change(audit_path, action="revoked", identity_id=identity_id)
     save_register(Path(register_path), updated)

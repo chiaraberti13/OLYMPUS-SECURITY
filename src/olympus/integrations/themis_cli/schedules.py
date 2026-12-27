@@ -11,6 +11,7 @@ import typer
 
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say
 
 if TYPE_CHECKING:
     from olympus.themis.schedules import ScheduleStore
@@ -34,7 +35,7 @@ def _store(database: str) -> ScheduleStore:
 
 def _refuse(error: Exception) -> typer.Exit:
     text = str(error.args[0]) if error.args else str(error)
-    typer.echo(safe_terminal_text(f"olympus: {text}"), err=True)
+    typer.echo(safe_terminal_text(say("olympus: %(text)s", text=text)), err=True)
     return typer.Exit(code=ExitCode.USAGE)
 
 
@@ -62,7 +63,7 @@ def schedules_add(
 ) -> None:
     """Repeat one or more jobs until a date. The authorization is checked again at every run."""
     if not i_am_authorized:
-        typer.echo("olympus: a recurring scan requires --i-am-authorized", err=True)
+        typer.echo(say("olympus: a recurring scan requires --i-am-authorized"), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
     try:
         schedule = _store(database).create(
@@ -128,7 +129,7 @@ def schedules_changes(
     from olympus.themis.schedules import compare_runs
 
     if output_format not in {"markdown", "json"}:
-        raise _refuse(ValueError("--format must be markdown or json"))
+        raise _refuse(ValueError(msg("--format must be markdown or json")))
     store = _store(database)
     try:
         schedule = store.get(schedule_id)
@@ -136,7 +137,7 @@ def schedules_changes(
     except (KeyError, ValueError) as exc:
         raise _refuse(exc) from exc
     if report is None:
-        typer.echo("olympus: at least two complete runs are needed for a comparison", err=True)
+        typer.echo(say("olympus: at least two complete runs are needed for a comparison"), err=True)
         raise typer.Exit(code=ExitCode.PARTIAL)
     text = (
         json.dumps(report.to_dict(), indent=2) + "\n"

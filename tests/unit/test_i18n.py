@@ -10,11 +10,14 @@ import re
 from collections.abc import Iterator
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 import pytest
 from jinja2 import DictLoader, Environment, nodes
+from typer.main import get_command
 
 import olympus
+from olympus.cli import app
 from olympus.core.enums import (
     Confidence,
     EngagementStatus,
@@ -127,6 +130,19 @@ def _python_messages() -> set[str]:
     return found
 
 
+def _command_help() -> set[str]:
+    """The help of every command and option, as the terminal shows it."""
+    found: set[str] = set()
+    waiting: list[Any] = [get_command(app)]
+    while waiting:
+        command = waiting.pop()
+        texts = [command.help, command.short_help, command.epilog]
+        texts += [getattr(parameter, "help", None) for parameter in command.params]
+        found.update(text for text in texts if text)
+        waiting += getattr(command, "commands", {}).values()
+    return found
+
+
 def _translatable() -> set[str]:
     codes = {_text(code) for code in LABEL_CODES} | INSERTED_WORDS
     profiles = {
@@ -135,7 +151,8 @@ def _translatable() -> set[str]:
         if manifest.adapter is not None
         for profile in manifest.adapter.profiles
     }
-    return _template_messages() | _python_messages() | codes | profiles
+    texts = _template_messages() | _python_messages() | _command_help()
+    return texts | codes | profiles
 
 
 @pytest.fixture(autouse=True)

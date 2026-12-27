@@ -19,6 +19,7 @@ from olympus.core.execution import (
 )
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import UnsafeWriteTarget, ensure_write_target
+from olympus.core.i18n import msg, say
 from olympus.core.output import OutputFormat, render_table
 from olympus.nemesis.application import AuditRequest, run_audit
 from olympus.nemesis.audit import PasswordPolicy, report_to_dict
@@ -109,7 +110,7 @@ def audit(
         UnsafeWriteTarget,
         ValueError,
     ) as exc:
-        _echo_safe(f"nemesis: audit error: {exc}", err=True)
+        _echo_safe(say("nemesis: audit error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     document = report_to_dict(report)
@@ -117,7 +118,7 @@ def audit(
         try:
             _write_owner_only(output, json.dumps(document, indent=2, sort_keys=True) + "\n")
         except (OSError, UnsafeWriteTarget) as exc:
-            _echo_safe(f"nemesis: cannot write report: {exc}", err=True)
+            _echo_safe(say("nemesis: cannot write report: %(exc)s", exc=exc), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
 
     if output_format is OutputFormat.JSON:
@@ -136,10 +137,17 @@ def audit(
         _echo_safe(
             render_table(["account", "secret", "compliant", "weaknesses", "~entropy bits"], rows)
         )
-        checked = "yes" if report.known_password_list_checked else "no (no --wordlist)"
+        checked = msg("yes") if report.known_password_list_checked else msg("no (no --wordlist)")
         _echo_safe(
-            f"nemesis: {report.audited} audited, {report.compliant} compliant, "
-            f"{report.weak} weak, {report.reused_accounts} reused; known-password list: {checked}"
+            say(
+                "nemesis: %(audited)s audited, %(compliant)s compliant, %(weak)s weak, "
+                "%(reused_accounts)s reused; known-password list: %(checked)s",
+                audited=report.audited,
+                compliant=report.compliant,
+                weak=report.weak,
+                reused_accounts=report.reused_accounts,
+                checked=checked,
+            )
         )
     if report.weak:
         raise typer.Exit(code=exit_code_for(classify_run_status(report.weak)))

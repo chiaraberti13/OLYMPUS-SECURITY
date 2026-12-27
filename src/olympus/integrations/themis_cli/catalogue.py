@@ -9,6 +9,7 @@ import typer
 
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say, tr
 from olympus.integrations import scanners as scanner_registry
 from olympus.integrations.capabilities import count_at_least, inventory_document
 from olympus.integrations.maturity import LADDER, Maturity, verify_declarations
@@ -95,20 +96,25 @@ def themis_matrix(
         try:
             current = doc_path.read_text(encoding="utf-8")
         except OSError as exc:
-            typer.echo(f"olympus: cannot read {doc_path}: {exc}", err=True)
+            typer.echo(
+                say("olympus: cannot read %(doc_path)s: %(exc)s", doc_path=doc_path, exc=exc),
+                err=True,
+            )
             raise typer.Exit(code=int(ExitCode.USAGE)) from exc
         if current != rendered:
             typer.echo(
-                "olympus: docs/scanner-matrix.md is stale; run 'olympus themis matrix --write'",
+                say(
+                    "olympus: docs/scanner-matrix.md is stale; run 'olympus themis matrix --write'"
+                ),
                 err=True,
             )
             raise typer.Exit(code=int(ExitCode.USAGE))
-        typer.echo("olympus: scanner matrix is up to date", err=True)
+        typer.echo(say("olympus: scanner matrix is up to date"), err=True)
         return
 
     if write:
         doc_path.write_text(rendered, encoding="utf-8")
-        typer.echo(f"olympus: wrote {doc_path}", err=True)
+        typer.echo(say("olympus: wrote %(doc_path)s", doc_path=doc_path), err=True)
         return
 
     typer.echo(rendered, nl=False)
@@ -126,12 +132,12 @@ def _replace_generated_section(document: str, section: str) -> str:
     end = document.count(STATUS_BLOCK_END)
     if begin != 1 or end != 1:
         raise ValueError(
-            "docs/scanner-maturity.md must contain exactly one maturity-status marker pair"
+            msg("docs/scanner-maturity.md must contain exactly one maturity-status marker pair")
         )
     start_index = document.index(STATUS_BLOCK_BEGIN)
     end_index = document.index(STATUS_BLOCK_END) + len(STATUS_BLOCK_END)
     if end_index < start_index:
-        raise ValueError("maturity-status END marker precedes its START marker")
+        raise ValueError(msg("maturity-status END marker precedes its START marker"))
     return document[:start_index] + section + document[end_index:]
 
 
@@ -167,29 +173,33 @@ def themis_maturity(
     try:
         current = doc_path.read_text(encoding="utf-8")
     except OSError as exc:
-        typer.echo(f"olympus: cannot read {doc_path}: {exc}", err=True)
+        typer.echo(
+            say("olympus: cannot read %(doc_path)s: %(exc)s", doc_path=doc_path, exc=exc), err=True
+        )
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     try:
         updated = _replace_generated_section(current, section)
     except ValueError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     if check:
         if current != updated:
             typer.echo(
-                "olympus: docs/scanner-maturity.md status block is stale; "
-                "run 'olympus themis maturity --write'",
+                say(
+                    "olympus: docs/scanner-maturity.md status block is stale; run 'olympus "
+                    "themis maturity --write'"
+                ),
                 err=True,
             )
             raise typer.Exit(code=int(ExitCode.USAGE))
-        typer.echo("olympus: scanner maturity status block is up to date", err=True)
+        typer.echo(say("olympus: scanner maturity status block is up to date"), err=True)
         return
 
     if write:
         doc_path.write_text(updated, encoding="utf-8")
-        typer.echo(f"olympus: wrote {doc_path}", err=True)
+        typer.echo(say("olympus: wrote %(doc_path)s", doc_path=doc_path), err=True)
         return
 
     typer.echo(section)
@@ -235,7 +245,9 @@ def themis_capabilities(
     drift = verify_declarations()
     if drift:
         for problem in drift:
-            typer.echo(f"olympus: maturity declaration drift: {problem}", err=True)
+            typer.echo(
+                say("olympus: maturity declaration drift: %(problem)s", problem=problem), err=True
+            )
         raise typer.Exit(code=int(ExitCode.USAGE))
 
     if min_maturity is not None:
@@ -251,7 +263,12 @@ def themis_capabilities(
         reached = count_at_least(minimum)
         if reached < count:
             typer.echo(
-                f"olympus: {reached} integration(s) reach {minimum.value}, {count} required",
+                say(
+                    "olympus: %(reached)s integration(s) reach %(minimum)s, %(count)s required",
+                    reached=reached,
+                    minimum=minimum.value,
+                    count=count,
+                ),
                 err=True,
             )
             raise typer.Exit(code=int(ExitCode.NOT_AUTHORIZED))
@@ -325,17 +342,17 @@ def themis_preview(
     from olympus.themis.preview import preview_run
 
     if kind not in {"host", "domain", "url"}:
-        typer.echo("olympus: --kind must be host, domain or url", err=True)
+        typer.echo(say("olympus: --kind must be host, domain or url"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE))
     try:
         fmt = OutputFormat(output_format)
     except ValueError as exc:
-        typer.echo("olympus: --format must be table or json", err=True)
+        typer.echo(say("olympus: --format must be table or json"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
     try:
         loaded_scope = load_scope(Path(scope))
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"olympus: invalid scope: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("olympus: invalid scope: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     try:
@@ -354,7 +371,7 @@ def themis_preview(
             audit_path=Path(audit) if audit else None,
         )
     except ValueError as exc:
-        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     preview = preview_run(request, loaded_scope)
@@ -402,9 +419,11 @@ def themis_preview(
         # cannot forge lines or inject escape sequences (ROADMAP ``SEC-H``).
         lines = list(preview.lines())
         if engine_ready is not None:
-            label = "ready" if engine_ready else "NOT ready"
-            note = f" (install: {engine_install})" if engine_install else ""
-            lines.append(f"Engine:         {label}{note}")
+            label = msg("ready") if engine_ready else msg("NOT ready")
+            line = say("Engine:         %(label)s", label=label)
+            if engine_install:
+                line += say(" (install: %(command)s)", command=engine_install)
+            lines.append(line)
         typer.echo("\n".join(safe_terminal_text(line) for line in lines))
 
     # A scope verdict that would block the run is an honest, non-error outcome,
@@ -418,9 +437,9 @@ def themis_preview(
     if require_engine and engine_ready is False:
         typer.echo(
             safe_terminal_text(
-                f"olympus: {scanner} engine is not ready"
+                say("olympus: %(scanner)s engine is not ready", scanner=scanner)
                 + (f": {engine_detail}" if engine_detail else "")
-                + (f"; install: {engine_install}" if engine_install else "")
+                + (say("; install: %(command)s", command=engine_install) if engine_install else "")
             ),
             err=True,
         )
@@ -438,33 +457,44 @@ def _format_smart_scan_table(plan: object) -> str:
 
     assert isinstance(plan, SmartScanPlan)  # noqa: S101 - internal invariant, not input validation
     lines: list[str] = []
-    lines.append(f"Smart Scan proposal ({plan.objective.value})")
-    lines.append(OBJECTIVE_SUMMARY[plan.objective])
-    lines.append(f"  target:      {safe_terminal_text(plan.target)} ({plan.target_kind})")
-    lines.append(f"  engagement:  {plan.engagement_id or '—'}")
-    lines.append(f"  risk ceiling:{plan.max_risk.value:>9}")
-    lines.append(f"  digest:      {plan.digest}")
-    lines.append(f"  authorization required: {'yes' if plan.requires_authorization else 'no'}")
+    lines.append(say("Smart Scan proposal (%(objective)s)", objective=plan.objective.value))
+    lines.append(tr(OBJECTIVE_SUMMARY[plan.objective]))
+    lines.append(
+        say(
+            "  target:      %(target)s (%(target_kind)s)",
+            target=safe_terminal_text(plan.target),
+            target_kind=plan.target_kind,
+        )
+    )
+    lines.append(say("  engagement:  %(engagement)s", engagement=plan.engagement_id or "—"))
+    lines.append(say("  risk ceiling:%(max_risk)s", max_risk=f"{plan.max_risk.value:>9}"))
+    lines.append(say("  digest:      %(digest)s", digest=plan.digest))
+    lines.append(
+        say(
+            "  authorization required: %(answer)s",
+            answer=msg("yes") if plan.requires_authorization else msg("no"),
+        )
+    )
     if not plan.in_scope:
         lines.append("")
-        lines.append("  The target is outside the engagement's scope; nothing is proposed.")
+        lines.append(say("  The target is outside the engagement's scope; nothing is proposed."))
         return "\n".join(lines)
     lines.append("")
     if plan.stages:
-        lines.append("Proposed pipeline (nothing runs until you launch each step):")
+        lines.append(say("Proposed pipeline (nothing runs until you launch each step):"))
         for stage in plan.stages:
             flag = "AUTH" if stage.needs_authorization else "    "
             lines.append(
                 f"  {stage.order}. [{flag}] {stage.scanner:<12} "
-                f"{stage.risk.value:<9} {safe_terminal_text(stage.rationale)}"
+                f"{stage.risk.value:<9} {safe_terminal_text(tr(stage.rationale))}"
             )
     else:
-        lines.append("No stage can run on this host for this objective.")
+        lines.append(say("No stage can run on this host for this objective."))
     if plan.excluded:
         lines.append("")
-        lines.append("Not proposed:")
+        lines.append(say("Not proposed:"))
         for dropped in plan.excluded:
-            lines.append(f"  - {dropped.activity.value}: {safe_terminal_text(dropped.reason)}")
+            lines.append(f"  - {dropped.activity.value}: {safe_terminal_text(tr(dropped.reason))}")
     return "\n".join(lines)
 
 
@@ -542,24 +572,24 @@ def themis_smart_scan(
         )
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
     if target_kind not in {"host", "domain", "url"}:
-        typer.echo("olympus: --target-kind must be host, domain or url", err=True)
+        typer.echo(say("olympus: --target-kind must be host, domain or url"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE))
     try:
         fmt = OutputFormat(output_format)
     except ValueError as exc:
-        typer.echo("olympus: --format must be table or json", err=True)
+        typer.echo(say("olympus: --format must be table or json"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     resolved_engagement = None
     if engagement is not None:
         if engagement_storage is None:
-            typer.echo("olympus: --engagement requires --engagement-storage", err=True)
+            typer.echo(say("olympus: --engagement requires --engagement-storage"), err=True)
             raise typer.Exit(code=int(ExitCode.USAGE))
         database = Path(engagement_storage) / ENGAGEMENTS_DB_NAME
         try:
             resolved_engagement = require_engagement(database, engagement)
         except EngagementStoreError as exc:
-            typer.echo(f"olympus: {safe_terminal_text(str(exc))}", err=True)
+            typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
             raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     ready = {item.name for item in inventory() if item.ready}

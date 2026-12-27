@@ -8,6 +8,7 @@ from pathlib import Path
 import typer
 
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 
 app = typer.Typer(
     add_completion=False,
@@ -29,7 +30,7 @@ def themis_scope_backup(
     try:
         info = backup_scope(Path(scope_path), Path(destination))
     except (ScopeBackupError, OSError) as exc:
-        typer.echo(f"olympus: scope backup refused: {exc}", err=True)
+        typer.echo(say("olympus: scope backup refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"snapshot": destination, **asdict(info)}, indent=2))
 
@@ -46,7 +47,7 @@ def themis_scope_verify_backup(
     try:
         info = verify_scope_backup(Path(backup))
     except (ScopeBackupError, OSError) as exc:
-        typer.echo(f"olympus: scope backup invalid: {exc}", err=True)
+        typer.echo(say("olympus: scope backup invalid: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"verified": True, **asdict(info)}, indent=2))
 
@@ -64,6 +65,6 @@ def themis_scope_restore(
     try:
         info = restore_scope(Path(backup), Path(destination))
     except (ScopeBackupError, OSError) as exc:
-        typer.echo(f"olympus: scope restore refused: {exc}", err=True)
+        typer.echo(say("olympus: scope restore refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"restored_to": destination, **asdict(info)}, indent=2))

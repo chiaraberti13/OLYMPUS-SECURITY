@@ -9,6 +9,7 @@ import typer
 from olympus.core.diagnostics import Check, Report, check_binary, check_python_module
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 from olympus.integrations import scanners as scanner_registry
 from olympus.integrations.themis_cli.common import emit_report, read_api_key, report_flag
 
@@ -71,25 +72,28 @@ def themis_scan(
     from urllib.parse import urlparse
 
     if not i_am_authorized:
-        typer.echo("olympus: API scan submission requires --i-am-authorized", err=True)
+        typer.echo(say("olympus: API scan submission requires --i-am-authorized"), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
     api_key = read_api_key(api_key_env)
     if not api_key:
         typer.echo(
-            f"olympus: required API key environment variable is not set: {api_key_env}",
+            say(
+                "olympus: required API key environment variable is not set: %(api_key_env)s",
+                api_key_env=api_key_env,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
     parsed = urlparse(base_url)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        typer.echo("olympus: Themis API URL must be an absolute HTTP(S) URL", err=True)
+        typer.echo(say("olympus: Themis API URL must be an absolute HTTP(S) URL"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         loopback = ipaddress.ip_address(parsed.hostname).is_loopback
     except ValueError:
         loopback = parsed.hostname.lower() == "localhost"
     if parsed.scheme != "https" and not loopback:
-        typer.echo("olympus: remote Themis API connections require HTTPS", err=True)
+        typer.echo(say("olympus: remote Themis API connections require HTTPS"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
 
     body: dict[str, object] = {
@@ -113,14 +117,24 @@ def themis_scan(
         # The server rejected the request (e.g. auth/scope/schema) — surface it.
         detail = exc.read().decode("utf-8", "replace")
         typer.echo(
-            safe_terminal_text(f"olympus: Themis server returned {exc.code}: {detail}"),
+            safe_terminal_text(
+                say(
+                    "olympus: Themis server returned %(code)s: %(detail)s",
+                    code=exc.code,
+                    detail=detail,
+                )
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.FINDINGS) from exc
     except urllib.error.URLError as exc:
         typer.echo(
-            f"olympus: could not reach a Themis server at {base_url} ({exc.reason}). "
-            "Start it with: olympus themis api",
+            say(
+                "olympus: could not reach a Themis server at %(base_url)s (%(reason)s). "
+                "Start it with: olympus themis api",
+                base_url=base_url,
+                reason=exc.reason,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.FAILED) from exc

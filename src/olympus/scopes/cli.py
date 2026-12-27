@@ -11,6 +11,7 @@ import typer
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import UnsafeWriteTarget, atomic_write_text
+from olympus.core.i18n import msg, say, tr
 from olympus.core.output import OutputFormat, render
 from olympus.scopes.documents import (
     KINDS,
@@ -29,16 +30,19 @@ app = typer.Typer(
 
 
 def _fail(message: str, *hints: str) -> typer.Exit:
-    typer.echo(safe_terminal_text(f"scope: {message}"), err=True)
+    typer.echo(safe_terminal_text(say("scope: %(message)s", message=message)), err=True)
     for hint in hints:
-        typer.echo(safe_terminal_text(f"scope: {hint}"), err=True)
+        typer.echo(safe_terminal_text(say("scope: %(hint)s", hint=hint)), err=True)
     return typer.Exit(code=ExitCode.USAGE)
 
 
 def _kind(name: str) -> ScopeKind:
     kind = KINDS.get(name)
     if kind is None:
-        raise _fail(f"unknown module '{name}'", f"choose one of: {', '.join(KINDS)}")
+        raise _fail(
+            say("unknown module '%(name)s'", name=name),
+            say("choose one of: %(items)s", items=", ".join(KINDS)),
+        )
     return kind
 
 
@@ -70,19 +74,27 @@ def init_scope(
     try:
         content = build(kind, engagement=name, allow=allow, exclude=exclude, ports=port)
     except ScopeDocumentError as exc:
-        raise _fail(str(exc), f"example: {example_command(kind)}") from exc
+        raise _fail(
+            str(exc), say("example: %(example_command)s", example_command=example_command(kind))
+        ) from exc
     try:
         atomic_write_text(output, content, overwrite=force)
     except (UnsafeWriteTarget, FileExistsError) as exc:
         raise _fail(
-            f"{output} was not written: {exc}",
-            "use --output for another name, or --force to replace it",
+            say("%(output)s was not written: %(exc)s", output=output, exc=exc),
+            say("use --output for another name, or --force to replace it"),
         ) from exc
     except OSError as exc:
-        raise _fail(f"{output} could not be written: {exc}") from exc
-    typer.echo(safe_terminal_text(f"Created {output} for: {kind.commands}"))
+        raise _fail(
+            say("%(output)s could not be written: %(exc)s", output=output, exc=exc)
+        ) from exc
+    typer.echo(
+        safe_terminal_text(
+            say("Created %(output)s for: %(commands)s", output=output, commands=kind.commands)
+        )
+    )
     if kind.note:
-        typer.echo(kind.note)
+        typer.echo(tr(kind.note))
 
 
 @app.command("validate")
@@ -102,18 +114,20 @@ def validate_scope(
         else:
             kinds = matching_kinds(file)
             if not kinds:
-                raise ScopeDocumentError("no module accepts this file as it is")
+                raise ScopeDocumentError(msg("no module accepts this file as it is"))
     except ScopeDocumentError as exc:
         hint = (
-            f"example: {example_command(KINDS[module])}"
+            say("example: %(example_command)s", example_command=example_command(KINDS[module]))
             if module
-            else "for the exact reason, name the module: olympus scope validate FILE --for argus"
+            else say(
+                "for the exact reason, name the module: olympus scope validate FILE --for argus"
+            )
         )
-        raise _fail(f"{file} is not valid: {exc}", hint) from exc
+        raise _fail(say("%(file)s is not valid: %(exc)s", file=file, exc=exc), hint) from exc
     if output_format is OutputFormat.JSON:
         typer.echo(json.dumps({"status": "valid", "modules": [kind.name for kind in kinds]}))
         return
-    typer.echo(safe_terminal_text(f"{file} is valid for:"))
+    typer.echo(safe_terminal_text(say("%(file)s is valid for:", file=file)))
     for kind in kinds:
         typer.echo(f"  {kind.name}: {kind.commands}")
 

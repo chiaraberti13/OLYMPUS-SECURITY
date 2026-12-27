@@ -50,6 +50,7 @@ from olympus.core.execution import (
 )
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import read_regular_text
+from olympus.core.i18n import msg, say
 from olympus.core.models import Asset, Finding
 from olympus.core.paths import audit_log_path
 
@@ -59,7 +60,7 @@ DEFAULT_LOG = audit_log_path("artemis-blocked.log")
 DEFAULT_METABASE_SCOPE = Path("examples/input/artemis-metabase-scope.json")
 
 # Shown before an active web test that sends requests to a live target.
-_ACTIVE_DISCLAIMER = (
+_ACTIVE_DISCLAIMER = msg(
     "AUTHORIZED USE ONLY — this actively probes a live web target. Run it only against "
     "systems you are explicitly authorized to test (documented engagement/scope). "
     "Re-run with --i-am-authorized to confirm."
@@ -80,7 +81,9 @@ def _require_active_authorization(authorized: bool) -> ExecutionPolicy:
     try:
         policy.require_authorization("Artemis live web probe")
     except AuthorizationRequiredError as exc:
-        typer.echo(f"artemis: {_ACTIVE_DISCLAIMER}", err=True)
+        typer.echo(
+            say("artemis: %(active_disclaimer)s", active_disclaimer=_ACTIVE_DISCLAIMER), err=True
+        )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     return policy
 
@@ -97,9 +100,25 @@ def _emit(findings: list[Finding], output: Path | None) -> None:
 def _finish(command: str, findings: list[Finding], coverage: Coverage) -> None:
     """Report coverage on stderr and exit with the status the run earned."""
     status = coverage.status(len(findings))
-    typer.echo(f"artemis: {command} {summarize(status, coverage, len(findings))}", err=True)
+    typer.echo(
+        say(
+            "artemis: %(command)s %(summarize)s",
+            command=command,
+            summarize=summarize(status, coverage, len(findings)),
+        ),
+        err=True,
+    )
     for sample in coverage.errors:
-        typer.echo(safe_terminal_text(f"artemis: {command} could not check {sample}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say(
+                    "artemis: %(command)s could not check %(sample)s",
+                    command=command,
+                    sample=sample,
+                )
+            ),
+            err=True,
+        )
     raise typer.Exit(code=exit_code_for(status))
 
 
@@ -127,21 +146,25 @@ def fetch(
             )
         )
     except AuthorizationRequiredError as exc:
-        typer.echo(f"artemis: {_ACTIVE_DISCLAIMER}", err=True)
+        typer.echo(
+            say("artemis: %(active_disclaimer)s", active_disclaimer=_ACTIVE_DISCLAIMER), err=True
+        )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except OutOfScopeError as exc:
-        typer.echo(safe_terminal_text(f"artemis: blocked, out of scope: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("artemis: blocked, out of scope: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except ScopeError as exc:
-        typer.echo(safe_terminal_text(f"artemis: scope error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("artemis: scope error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except CancellationRequested as exc:
-        typer.echo("artemis: fetch cancelled", err=True)
+        typer.echo(say("artemis: fetch cancelled"), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (HttpClientError, ValueError) as exc:
         # The single request this command exists to make did not happen, so the
         # run failed; it is not a usage mistake by the operator.
-        typer.echo(safe_terminal_text(f"artemis: fetch failed: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("artemis: fetch failed: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     metadata = {
         "body_bytes": len(result.response.body),
@@ -191,19 +214,25 @@ def fingerprint(
             )
         )
     except AuthorizationRequiredError as exc:
-        typer.echo(f"artemis: {_ACTIVE_DISCLAIMER}", err=True)
+        typer.echo(
+            say("artemis: %(active_disclaimer)s", active_disclaimer=_ACTIVE_DISCLAIMER), err=True
+        )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except OutOfScopeError as exc:
-        typer.echo(safe_terminal_text(f"artemis: blocked, out of scope: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("artemis: blocked, out of scope: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except ScopeError as exc:
-        typer.echo(safe_terminal_text(f"artemis: scope error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("artemis: scope error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except CancellationRequested as exc:
-        typer.echo("artemis: fingerprint cancelled", err=True)
+        typer.echo(say("artemis: fingerprint cancelled"), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (HttpClientError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"artemis: fingerprint failed: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("artemis: fingerprint failed: %(exc)s", exc=exc)), err=True
+        )
         tracker = CoverageTracker(1)
         tracker.fail(classify_fetch_error(exc), str(exc))
         _finish("fingerprint", [], tracker.build())
@@ -217,19 +246,29 @@ def fingerprint(
             )
             assessment = assess_cms(fingerprints, feed, asset_id=asset_id, url=result.response.url)
         except (CmsAdvisoryError, ValueError, OSError) as exc:
-            typer.echo(safe_terminal_text(f"artemis: advisory assessment failed: {exc}"), err=True)
+            typer.echo(
+                safe_terminal_text(say("artemis: advisory assessment failed: %(exc)s", exc=exc)),
+                err=True,
+            )
             raise typer.Exit(code=ExitCode.USAGE) from exc
         findings = [*findings, *assessment.findings]
         typer.echo(
             safe_terminal_text(
-                f"artemis: cms advisory assessment matched {len(assessment.findings)} "
-                f"advisory(ies) across {len(assessment.assessed)} versioned CMS detection(s)"
+                say(
+                    "artemis: cms advisory assessment matched %(findings)s advisory(ies) "
+                    "across %(assessed)s versioned CMS detection(s)",
+                    findings=len(assessment.findings),
+                    assessed=len(assessment.assessed),
+                )
             ),
             err=True,
         )
     _emit(findings, output)
     products = ", ".join(f.product for f in fingerprints) or "no known technology"
-    typer.echo(safe_terminal_text(f"artemis: fingerprint identified {products}"), err=True)
+    typer.echo(
+        safe_terminal_text(say("artemis: fingerprint identified %(products)s", products=products)),
+        err=True,
+    )
     tracker = CoverageTracker(1)
     tracker.complete()
     _finish("fingerprint", findings, tracker.build())
@@ -275,7 +314,7 @@ def content(
     try:
         words = load_wordlist(wordlist)
     except WordlistError as exc:
-        typer.echo(safe_terminal_text(f"artemis: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("artemis: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     try:
@@ -297,15 +336,21 @@ def content(
             policy=policy,
         )
     except ExecutionPolicyError as exc:
-        typer.echo(safe_terminal_text(f"artemis: invalid execution policy: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("artemis: invalid execution policy: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except CancellationRequested as exc:
-        typer.echo("artemis: content discovery cancelled", err=True)
+        typer.echo(say("artemis: content discovery cancelled"), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     findings = discoveries_to_findings(asset_id, report.discovered)
     _emit(findings, output)
     typer.echo(
-        f"artemis: content discovery tried {len(words)} path(s), found {len(report.discovered)}",
+        say(
+            "artemis: content discovery tried %(words)s path(s), found %(discovered)s",
+            words=len(words),
+            discovered=len(report.discovered),
+        ),
         err=True,
     )
     _finish("content", findings, report.coverage)
@@ -335,13 +380,17 @@ def check_scope(
     try:
         approved = enforce_scope(url, scope, log)
     except ScopeError as exc:
-        typer.echo(safe_terminal_text(f"artemis: scope error: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("artemis: scope error: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except OutOfScopeError as exc:
-        typer.echo(safe_terminal_text(f"artemis: blocked, out of scope: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("artemis: blocked, out of scope: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     typer.echo(
-        safe_terminal_text(f"artemis: authorized {approved.url} (no network request performed)")
+        safe_terminal_text(
+            say("artemis: authorized %(url)s (no network request performed)", url=approved.url)
+        )
     )
 
 
@@ -378,9 +427,12 @@ def metabase(
     )
     findings = list(report.findings)
     _emit(findings, output)
-    typer.echo(f"artemis: metabase check produced {len(findings)} finding(s)", err=True)
+    typer.echo(
+        say("artemis: metabase check produced %(findings)s finding(s)", findings=len(findings)),
+        err=True,
+    )
     if report.coverage.complete and not report.identified:
-        typer.echo("artemis: the target answered and is not a Metabase instance", err=True)
+        typer.echo(say("artemis: the target answered and is not a Metabase instance"), err=True)
     _finish("metabase", findings, report.coverage)
 
 
@@ -413,7 +465,7 @@ def xss(
     params = _target_params(url, param)
     if not params:
         typer.echo(
-            "artemis: no query parameter to test (add one to the URL or use --param)", err=True
+            say("artemis: no query parameter to test (add one to the URL or use --param)"), err=True
         )
         raise typer.Exit(code=ExitCode.USAGE)
     asset = Asset(
@@ -443,6 +495,11 @@ def xss(
             tracker.fail(probe.failure or FailureKind.ERROR, probe.detail)
     _emit(findings, output)
     typer.echo(
-        f"artemis: xss check tested {len(params)} param(s), {len(findings)} finding(s)", err=True
+        say(
+            "artemis: xss check tested %(params)s param(s), %(findings)s finding(s)",
+            params=len(params),
+            findings=len(findings),
+        ),
+        err=True,
     )
     _finish("xss", findings, tracker.build())

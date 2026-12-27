@@ -12,6 +12,7 @@ from olympus.core.contracts import ContractCompatibilityError
 from olympus.core.coverage import RunStatus, classify_run_status, exit_code_for
 from olympus.core.execution import CancellationRequested, ExecutionPolicyError, safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say
 from olympus.core.paths import output_path
 from olympus.hermes.application import SecretScanRequest, SecretScanService
 from olympus.hermes.sarif import write_sarif
@@ -37,7 +38,7 @@ def _staged_files() -> list[Path]:
     """Return the added/copied/modified files staged in the current Git index."""
     git = shutil.which("git")
     if git is None:
-        raise OSError("git executable not found")
+        raise OSError(msg("git executable not found"))
     completed = subprocess.run(  # noqa: S603 - fixed executable and arguments
         [git, "diff", "--cached", "--name-only", "--diff-filter=ACM", "-z"],
         capture_output=True,
@@ -99,7 +100,7 @@ def scan(
             write_baseline(findings, write_baseline_path)
         write_sarif(findings, output)
     except CancellationRequested as exc:
-        _echo_safe(f"hermes: scan cancelled: {exc}", err=True)
+        _echo_safe(say("hermes: scan cancelled: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (
         ContractCompatibilityError,
@@ -110,20 +111,37 @@ def scan(
         TimeoutError,
         ValueError,
     ) as exc:
-        _echo_safe(f"hermes: scan error: {exc}", err=True)
+        _echo_safe(say("hermes: scan error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     if write_baseline_path is not None:
         _echo_safe(
-            f"hermes: wrote baseline ({len(findings)} fingerprint(s)) to {write_baseline_path}"
+            say(
+                "hermes: wrote baseline (%(findings)s fingerprint(s)) to %(write_baseline_path)s",
+                findings=len(findings),
+                write_baseline_path=write_baseline_path,
+            )
         )
     _echo_safe(
-        f"hermes: {len(findings)} potential secret(s) in {outcome.scanned_files} text file(s); "
-        f"ignored {len(outcome.ignored_files)}; SARIF: {output}"
+        say(
+            "hermes: %(findings)s potential secret(s) in %(scanned_files)s text "
+            "file(s); ignored %(ignored_files)s; SARIF: %(output)s",
+            findings=len(findings),
+            scanned_files=outcome.scanned_files,
+            ignored_files=len(outcome.ignored_files),
+            output=output,
+        )
     )
     if outcome.partial_errors:
         for error in outcome.partial_errors:
-            _echo_safe(f"hermes: partial scan: {error.path}: {error.reason}", err=True)
+            _echo_safe(
+                say(
+                    "hermes: partial scan: %(path)s: %(reason)s",
+                    path=error.path,
+                    reason=error.reason,
+                ),
+                err=True,
+            )
         raise typer.Exit(code=exit_code_for(RunStatus.PARTIAL))
     if findings:
         raise typer.Exit(code=exit_code_for(classify_run_status(len(findings))))
@@ -151,7 +169,7 @@ def pre_commit(
         targets = list(paths) if paths else _staged_files()
         targets = [path for path in targets if path.is_file() and not path.is_symlink()]
         if not targets:
-            _echo_safe("hermes: no staged text files to scan", err=True)
+            _echo_safe(say("hermes: no staged text files to scan"), err=True)
             return
         outcome = SecretScanService().run(
             SecretScanRequest(
@@ -165,7 +183,7 @@ def pre_commit(
             )
         )
     except CancellationRequested as exc:
-        _echo_safe(f"hermes: pre-commit cancelled: {exc}", err=True)
+        _echo_safe(say("hermes: pre-commit cancelled: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except (
         ContractCompatibilityError,
@@ -176,18 +194,41 @@ def pre_commit(
         TimeoutError,
         ValueError,
     ) as exc:
-        _echo_safe(f"hermes: pre-commit error: {exc}", err=True)
+        _echo_safe(say("hermes: pre-commit error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     for finding in outcome.findings:
-        _echo_safe(f"hermes: {finding.rule} in {finding.path}:{finding.line} ({finding.masked})")
+        _echo_safe(
+            say(
+                "hermes: %(rule)s in %(path)s:%(line)s (%(masked)s)",
+                rule=finding.rule,
+                path=finding.path,
+                line=finding.line,
+                masked=finding.masked,
+            )
+        )
     if outcome.partial_errors:
         for error in outcome.partial_errors:
-            _echo_safe(f"hermes: partial scan: {error.path}: {error.reason}", err=True)
+            _echo_safe(
+                say(
+                    "hermes: partial scan: %(path)s: %(reason)s",
+                    path=error.path,
+                    reason=error.reason,
+                ),
+                err=True,
+            )
         raise typer.Exit(code=exit_code_for(RunStatus.PARTIAL))
     if outcome.findings:
         _echo_safe(
-            f"hermes: {len(outcome.findings)} potential secret(s) found — commit blocked", err=True
+            say(
+                "hermes: %(findings)s potential secret(s) found — commit blocked",
+                findings=len(outcome.findings),
+            ),
+            err=True,
         )
         raise typer.Exit(code=exit_code_for(classify_run_status(len(outcome.findings))))
-    _echo_safe(f"hermes: clean ({outcome.scanned_files} file(s) scanned)")
+    _echo_safe(
+        say(
+            "hermes: clean (%(scanned_files)s file(s) scanned)", scanned_files=outcome.scanned_files
+        )
+    )

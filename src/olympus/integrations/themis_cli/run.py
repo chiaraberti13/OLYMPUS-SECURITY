@@ -10,6 +10,7 @@ import typer
 from olympus.core.coverage import RunStatus, classify_run_status, exit_code_for
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 from olympus.integrations.themis_cli.common import DEFAULT_THEMIS_AUDIT_LOG
 
 app = typer.Typer(add_completion=False)
@@ -145,15 +146,24 @@ def _enforce_engine_preflight(scanner: str, *, target: str, audit_path: Path | N
     blocking = ", ".join(f"{status.name} ({status.state.value})" for status in verdict.blocking)
     typer.echo(
         safe_terminal_text(
-            "olympus: engine preflight failed, scan not launched — "
-            f"required engine not ready: {blocking}"
+            say(
+                "olympus: engine preflight failed, scan not launched — required engine "
+                "not ready: %(blocking)s",
+                blocking=blocking,
+            )
         ),
         err=True,
     )
     for status in verdict.blocking:
         if status.install_command:
             typer.echo(
-                safe_terminal_text(f"  install {status.name}: {status.install_command}"),
+                safe_terminal_text(
+                    say(
+                        "  install %(status)s: %(install_command)s",
+                        status=status.name,
+                        install_command=status.install_command,
+                    )
+                ),
                 err=True,
             )
     raise typer.Exit(code=int(ExitCode.ENGINE_MISSING))
@@ -258,15 +268,15 @@ def themis_run(
         typer.echo(json.dumps({"implemented": implemented()}, indent=2, sort_keys=True))
         return
     if not target:
-        typer.echo("olympus: --target is required (or use --list)", err=True)
+        typer.echo(say("olympus: --target is required (or use --list)"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     if not scope:
-        typer.echo("olympus: --scope is required for every real or simulated target", err=True)
+        typer.echo(say("olympus: --scope is required for every real or simulated target"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         live_scans = themis_config.live_enabled()
     except ThemisConfigError as exc:
-        typer.echo(f"olympus: Themis execution error: {exc}", err=True)
+        typer.echo(say("olympus: Themis execution error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 
     evidence_signer = None
@@ -276,7 +286,7 @@ def themis_run(
         try:
             evidence_signer = signer_from_environment()
         except EvidenceError as exc:
-            typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+            typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
 
     job_id: str | None = None
@@ -286,12 +296,14 @@ def themis_run(
     lab_allowed_cidrs: tuple[str, ...] = ()
     if live_scans and not simulate:
         if not i_am_authorized:
-            typer.echo("olympus: direct live execution requires --i-am-authorized", err=True)
+            typer.echo(say("olympus: direct live execution requires --i-am-authorized"), err=True)
             raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
         manifest_options = bool(signed_manifest or manifest_public_key or engagement_storage)
         if lab_policy and manifest_options:
             typer.echo(
-                "olympus: --lab-policy and signed-manifest authorization are mutually exclusive",
+                say(
+                    "olympus: --lab-policy and signed-manifest authorization are mutually exclusive"
+                ),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
@@ -303,7 +315,8 @@ def themis_run(
                 lab_profile = load_lab_execution_profile(Path(lab_policy))
             except (OSError, PolicyError, ValueError) as exc:
                 typer.echo(
-                    safe_terminal_text(f"olympus: lab authorization refused: {exc}"), err=True
+                    safe_terminal_text(say("olympus: lab authorization refused: %(exc)s", exc=exc)),
+                    err=True,
                 )
                 raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
             lab_policy_sha256 = lab_profile.policy_sha256
@@ -311,8 +324,11 @@ def themis_run(
             lab_allowed_cidrs = lab_profile.allowed_networks
         elif not signed_manifest or not manifest_public_key or not engagement_storage:
             typer.echo(
-                "olympus: direct live execution requires --signed-manifest, "
-                "--manifest-public-key and --engagement-storage, or an explicit --lab-policy",
+                say(
+                    "olympus: direct live execution requires --signed-manifest, "
+                    "--manifest-public-key and --engagement-storage, or an explicit "
+                    "--lab-policy"
+                ),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
@@ -328,7 +344,7 @@ def themis_run(
                 )
         except (OSError, sqlite3.Error, ValueError) as exc:
             typer.echo(
-                safe_terminal_text(f"olympus: signed authorization refused: {exc}"),
+                safe_terminal_text(say("olympus: signed authorization refused: %(exc)s", exc=exc)),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
@@ -338,8 +354,10 @@ def themis_run(
         _enforce_engine_preflight(scanner, target=target, audit_path=Path(audit) if audit else None)
         if not evidence or evidence_signer is None:
             typer.echo(
-                "olympus: direct live execution requires --evidence and "
-                "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE",
+                say(
+                    "olympus: direct live execution requires --evidence and "
+                    "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE"
+                ),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.USAGE)
@@ -371,32 +389,32 @@ def themis_run(
             )
         )
     except (OutOfScopeError, SsrfBlockedError) as exc:
-        typer.echo(f"olympus: blocked, out of scope: {exc}", err=True)
+        typer.echo(say("olympus: blocked, out of scope: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
     except (TargetResolutionError, TargetValidationError) as exc:
-        typer.echo(f"olympus: invalid target: {exc}", err=True)
+        typer.echo(say("olympus: invalid target: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except AuthorizationRequiredError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except UnknownScannerError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except CancellationRequested as exc:
-        typer.echo(f"olympus: Themis execution cancelled: {exc}", err=True)
+        typer.echo(say("olympus: Themis execution cancelled: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.CANCELLED) from exc
     except SandboxError as exc:
-        typer.echo(f"olympus: scanner isolation refused: {exc}", err=True)
+        typer.echo(say("olympus: scanner isolation refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     except ThemisScopeError as exc:
-        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
         typer.echo(
-            "olympus: create a valid file with: olympus scope init themis --allow <host>",
+            say("olympus: create a valid file with: olympus scope init themis --allow <host>"),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except (ThemisConfigError, OSError, TimeoutError, ValueError) as exc:
-        typer.echo(f"olympus: Themis execution error: {exc}", err=True)
+        typer.echo(say("olympus: Themis execution error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 
     typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))

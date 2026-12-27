@@ -88,10 +88,14 @@ def tr(text: str, language: str | None = None) -> str:
         return str(text)
     if not text.params:
         return translated
-    return translated % {
-        name: tr(value, language) if isinstance(value, Message) else value
-        for name, value in text.params.items()
-    }
+    return translated % {name: _value(value, language) for name, value in text.params.items()}
+
+
+def _value(value: object, language: str | None) -> object:
+    """Translate a sentence used inside another one, also when an exception carries it."""
+    if isinstance(value, BaseException) and value.args and str(value) == value.args[0]:
+        value = value.args[0]
+    return tr(value, language) if isinstance(value, Message) else value
 
 
 def say(template: str, **params: object) -> str:

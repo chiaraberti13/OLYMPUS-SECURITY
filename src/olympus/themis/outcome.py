@@ -28,6 +28,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from olympus.core.i18n import say
 from olympus.themis.model import ScanResult
 from olympus.themis.runner import TerminationCause
 from olympus.themis.states import ExecutionState
@@ -141,10 +142,16 @@ class OutcomeSummary:
     def lines(self) -> list[str]:
         """Render the verdict as plain, colour-free labelled lines (``UX-E``)."""
         return [
-            f"Outcome:   {self.kind.value.upper()} — {self.headline}",
-            f"Findings:  {self.finding_count}",
-            f"Meaning:   {self.explanation}",
-            f"Empty = no vulnerabilities? {'yes' if self.trustworthy_empty else 'NO'}",
+            say(
+                "Outcome:   %(kind)s — %(headline)s",
+                kind=self.kind.value.upper(),
+                headline=self.headline,
+            ),
+            say("Findings:  %(count)s", count=self.finding_count),
+            say("Meaning:   %(explanation)s", explanation=self.explanation),
+            say("Empty = no vulnerabilities? yes")
+            if self.trustworthy_empty
+            else say("Empty = no vulnerabilities? NO"),
         ]
 
 

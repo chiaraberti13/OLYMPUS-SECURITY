@@ -8,6 +8,7 @@ from pathlib import Path
 import typer
 
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 from olympus.integrations.themis_cli.common import DEFAULT_THEMIS_AUDIT_LOG, read_api_key
 
 app = typer.Typer(add_completion=False)
@@ -98,14 +99,17 @@ def themis_api(
         loopback = host.lower() == "localhost"
     if not loopback and not (ssl_certfile and ssl_keyfile):
         typer.echo(
-            "olympus: non-loopback Themis API binds require TLS certificate and key",
+            say("olympus: non-loopback Themis API binds require TLS certificate and key"),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
     api_key = read_api_key(api_key_env)
     if not api_key and not identities:
         typer.echo(
-            f"olympus: set {api_key_env} or pass --identities with a credential register",
+            say(
+                "olympus: set %(api_key_env)s or pass --identities with a credential register",
+                api_key_env=api_key_env,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -168,7 +172,10 @@ def themis_api(
         )
     except (ImportError, OSError, ValueError) as exc:
         typer.echo(
-            f'olympus: native API unavailable: {exc}; install with pip install -e ".[api]"',
+            say(
+                'olympus: native API unavailable: %(exc)s; install with pip install -e ".[api]"',
+                exc=exc,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE) from exc
@@ -295,14 +302,17 @@ def themis_web(
         loopback = host.lower() == "localhost"
     if not loopback and not (ssl_certfile and ssl_keyfile):
         typer.echo(
-            "olympus: non-loopback Themis web binds require TLS certificate and key",
+            say("olympus: non-loopback Themis web binds require TLS certificate and key"),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
     api_key = read_api_key(api_key_env)
     if not api_key and not identities:
         typer.echo(
-            f"olympus: set {api_key_env} or pass --identities with a credential register",
+            say(
+                "olympus: set %(api_key_env)s or pass --identities with a credential register",
+                api_key_env=api_key_env,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -370,7 +380,10 @@ def themis_web(
         )
     except (ImportError, OSError, ValueError, RuntimeError) as exc:
         typer.echo(
-            f'olympus: native web unavailable: {exc}; install with pip install -e ".[api]"',
+            say(
+                'olympus: native web unavailable: %(exc)s; install with pip install -e ".[api]"',
+                exc=exc,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE) from exc
@@ -399,6 +412,6 @@ def themis_migrate(
     try:
         result = migrate_jobs(database)
     except (OSError, sqlite3.Error, ValueError, JobStoreError) as exc:
-        typer.echo(f"olympus: native migration refused: {exc}", err=True)
+        typer.echo(say("olympus: native migration refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))

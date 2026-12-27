@@ -45,6 +45,7 @@ from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import read_regular_text
 from olympus.core.http import UrllibHttpClient
+from olympus.core.i18n import msg, say
 from olympus.core.models import Finding
 from olympus.core.observability import (
     Correlation,
@@ -103,14 +104,14 @@ def store_backup(
     database = storage / _DB_NAME
     if database.is_symlink() or not database.is_file():
         typer.echo(
-            "athena: backup failed: Athena database does not exist as a regular file", err=True
+            say("athena: backup failed: Athena database does not exist as a regular file"), err=True
         )
         raise typer.Exit(code=ExitCode.FAILED)
     repository = _open_repository(storage)
     try:
         info = repository.backup(output)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(f"athena: backup failed: {exc}", err=True)
+        typer.echo(say("athena: backup failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     finally:
         repository.close()
@@ -125,7 +126,7 @@ def store_verify_backup(
     try:
         info = SqliteAssessmentRepository.verify_backup(backup)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(f"athena: backup verification failed: {exc}", err=True)
+        typer.echo(say("athena: backup verification failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_backup_payload(info), indent=2, sort_keys=True))
 
@@ -139,7 +140,7 @@ def store_restore_backup(
     try:
         info = SqliteAssessmentRepository.restore_backup(backup, storage / _DB_NAME)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(f"athena: restore failed: {exc}", err=True)
+        typer.echo(say("athena: restore failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_backup_payload(info), indent=2, sort_keys=True))
 
@@ -152,7 +153,7 @@ def plan_validate(
     try:
         plan = load_plan_file(path)
     except PlanValidationError as exc:
-        typer.echo(f"athena: invalid plan: {exc}", err=True)
+        typer.echo(say("athena: invalid plan: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         json.dumps(
@@ -181,10 +182,19 @@ def _parse_target(raw: str) -> Target:
     kind, separator, value = raw.partition(":")
     if not separator or not value:
         raise PlanValidationError(
-            f"target must be 'kind:value' (domain:example.com or url:https://host/app): {raw!r}"
+            msg(
+                "target must be 'kind:value' (domain:example.com or url:https://host/app): %(raw)s",
+                raw=repr(raw),
+            )
         )
     if kind not in ("domain", "url"):
-        raise PlanValidationError(f"target kind must be 'domain' or 'url', not {kind!r}: {raw!r}")
+        raise PlanValidationError(
+            msg(
+                "target kind must be 'domain' or 'url', not %(kind)s: %(raw)s",
+                kind=repr(kind),
+                raw=repr(raw),
+            )
+        )
     return Target(kind=kind, value=value)  # type: ignore[arg-type]
 
 
@@ -230,8 +240,10 @@ def plan_from_profile(
     """
     if not confirm:
         typer.echo(
-            "athena: authorization must be confirmed with --confirm; "
-            "a profile never self-authorizes a run",
+            say(
+                "athena: authorization must be confirmed with --confirm; a profile never "
+                "self-authorizes a run"
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -248,16 +260,23 @@ def plan_from_profile(
             report_formats=tuple(report_format) if report_format else None,
         )
     except UnknownProfileError as exc:
-        typer.echo(f"athena: {exc}", err=True)
+        typer.echo(say("athena: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except (PlanValidationError, ValueError) as exc:
-        typer.echo(f"athena: cannot build plan: {exc}", err=True)
+        typer.echo(say("athena: cannot build plan: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     plan_json = json.dumps(plan.model_dump(mode="json"), indent=2, sort_keys=True)
     if output is not None:
         output.write_text(plan_json + "\n", encoding="utf-8")
-        typer.echo(f"athena: wrote {selected.profile_id} plan to {output}", err=True)
+        typer.echo(
+            say(
+                "athena: wrote %(profile_id)s plan to %(output)s",
+                profile_id=selected.profile_id,
+                output=output,
+            ),
+            err=True,
+        )
     else:
         typer.echo(plan_json)
 
@@ -315,13 +334,13 @@ def run(
     try:
         plan = load_plan_file(path)
     except PlanValidationError as exc:
-        typer.echo(f"athena: invalid plan: {exc}", err=True)
+        typer.echo(say("athena: invalid plan: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     try:
         observability = observability_from_config()
     except ObservabilityConfigurationError as exc:
-        typer.echo(f"athena: observability configuration error: {exc}", err=True)
+        typer.echo(say("athena: observability configuration error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     evidence_signer: Signer | None = None
@@ -330,7 +349,7 @@ def run(
             evidence_signer = signer_from_environment()
         except EvidenceError as exc:
             observability.shutdown()
-            typer.echo(safe_terminal_text(f"athena: {exc}"), err=True)
+            typer.echo(safe_terminal_text(say("athena: %(exc)s", exc=exc)), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
     if "themis" in plan.adapters:
         from olympus.themis.config import ThemisConfigError, live_enabled
@@ -339,13 +358,15 @@ def run(
             live_themis = live_enabled()
         except ThemisConfigError as exc:
             observability.shutdown()
-            typer.echo(f"athena: Themis execution error: {exc}", err=True)
+            typer.echo(say("athena: Themis execution error: %(exc)s", exc=exc), err=True)
             raise typer.Exit(code=ExitCode.FAILED) from exc
         if live_themis and (evidence_dir is None or evidence_signer is None):
             observability.shutdown()
             typer.echo(
-                "athena: live Themis steps require --evidence-dir and "
-                "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE",
+                say(
+                    "athena: live Themis steps require --evidence-dir and "
+                    "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE"
+                ),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.USAGE)
@@ -362,7 +383,7 @@ def run(
         try:
             outcome = coordinator.run(plan)
         except UnknownAdapterError as exc:
-            typer.echo(f"athena: {exc}", err=True)
+            typer.echo(say("athena: %(exc)s", exc=exc), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
 
         findings: list[Finding] = list(outcome.findings)
@@ -371,7 +392,7 @@ def run(
             try:
                 catalogs = _load_local_catalogs(enrich_kev, enrich_epss)
             except (EnrichmentError, OSError, ValueError) as exc:
-                typer.echo(f"athena: enrichment feed error: {exc}", err=True)
+                typer.echo(say("athena: enrichment feed error: %(exc)s", exc=exc), err=True)
                 raise typer.Exit(code=ExitCode.USAGE) from exc
             enrichments = enrich_findings(findings, kev=catalogs.kev, epss=catalogs.epss)
             # Lead with real-world risk: KEV first, then EPSS, then CVSS/severity.
@@ -424,7 +445,7 @@ def _write_enrichment(
     ordered = [by_id[finding.finding_id].to_dict() for finding in findings]
     target = storage / f"{assessment_id}.enriched.json"
     target.write_text(json.dumps(ordered, indent=2, sort_keys=True), encoding="utf-8")
-    typer.echo(f"athena: wrote enrichment overlay to {target}", err=True)
+    typer.echo(say("athena: wrote enrichment overlay to %(target)s", target=target), err=True)
 
 
 def _build_coordinator(
@@ -486,7 +507,7 @@ def _write_report(
             try:
                 target.write_bytes(renderer.render_pdf(findings, enrichments))
             except PdfUnavailableError as exc:
-                typer.echo(f"athena: {exc}", err=True)
+                typer.echo(say("athena: %(exc)s", exc=exc), err=True)
                 raise typer.Exit(code=ExitCode.USAGE) from exc
         else:
             target.write_text(renderer.render(findings, fmt), encoding="utf-8")
@@ -495,7 +516,9 @@ def _write_report(
             Correlation(assessment_id=assessment_id, report_id=target.name),
         ):
             telemetry.artifact_created("athena", "report", fmt)
-        typer.echo(f"athena: wrote {fmt} report to {target}", err=True)
+        typer.echo(
+            say("athena: wrote %(fmt)s report to %(target)s", fmt=fmt, target=target), err=True
+        )
 
 
 @app.command()
@@ -508,7 +531,10 @@ def status(
     try:
         assessment = repository.load_assessment(assessment_id)
         if assessment is None:
-            typer.echo(f"athena: assessment not found: {assessment_id}", err=True)
+            typer.echo(
+                say("athena: assessment not found: %(assessment_id)s", assessment_id=assessment_id),
+                err=True,
+            )
             raise typer.Exit(code=ExitCode.USAGE)
         payload = {
             "assessment_id": assessment.assessment_id,
@@ -548,7 +574,7 @@ def cancel(
         try:
             state = coordinator.cancel(assessment_id)
         except LookupError as exc:
-            typer.echo(f"athena: {exc}", err=True)
+            typer.echo(say("athena: %(exc)s", exc=exc), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
     finally:
         repository.close()
@@ -644,7 +670,9 @@ def purple(
             outcome.alerts, technique, events_total=outcome.events
         )
     except (ContractCompatibilityError, OSError, TimeoutError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"athena: purple exercise error: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("athena: purple exercise error: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     if output_format is OutputFormat.JSON:
@@ -663,14 +691,17 @@ def purple(
                 records,
                 ["technique", "result", "fired_rules"],
                 output_format,
-                title="Purple-team detection outcome (replay; not a live attack)",
+                title=say("Purple-team detection outcome (replay; not a live attack)"),
             )
         )
     summary = report.summary()
     typer.echo(
         safe_terminal_text(
-            "athena: {detected}/{planned} technique(s) detected "
-            "({missed} missed), {alerts} alert(s) over {events} event(s)".format(**summary)
+            say(
+                "athena: %(detected)s/%(planned)s technique(s) detected "
+                "(%(missed)s missed), %(alerts)s alert(s) over %(events)s event(s)",
+                **summary,
+            )
         ),
         err=True,
     )

@@ -19,6 +19,7 @@ from olympus.core import config as core_config
 from olympus.core import policy as core_policy
 from olympus.core.execution import redact_mapping
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say
 
 app = typer.Typer(
     cls=RootGroup,
@@ -75,7 +76,7 @@ def validate_config(
         data, source = core_config.load_config_with_source(file)
         effective = redact_mapping(core_config.effective_config(data))
     except core_config.ConfigError as exc:
-        typer.echo(f"olympus: invalid configuration: {exc}", err=True)
+        typer.echo(say("olympus: invalid configuration: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         json.dumps(
@@ -112,7 +113,7 @@ def _load_policy_or_exit(
     try:
         return core_policy.load_policy_with_source(file)
     except core_policy.PolicyError as exc:
-        typer.echo(f"olympus: invalid policy: {exc}", err=True)
+        typer.echo(say("olympus: invalid policy: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
 
@@ -126,7 +127,7 @@ def show_policy(
     try:
         document = core_policy.effective_document(profile, ruleset, source)
     except core_policy.PolicyError as exc:
-        typer.echo(f"olympus: invalid policy: {exc}", err=True)
+        typer.echo(say("olympus: invalid policy: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
     typer.echo(json.dumps(redact_mapping(document), indent=2, sort_keys=True))
 
@@ -141,7 +142,7 @@ def validate_policy(
     try:
         bounds = core_policy.resolve_bounds(profile, ruleset)
     except core_policy.PolicyError as exc:
-        typer.echo(f"olympus: invalid policy: {exc}", err=True)
+        typer.echo(say("olympus: invalid policy: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
     typer.echo(
         json.dumps(
@@ -174,7 +175,7 @@ def diff_policy(
     try:
         changes = core_policy.diff_bounds(profile, ruleset)
     except core_policy.PolicyError as exc:
-        typer.echo(f"olympus: invalid policy: {exc}", err=True)
+        typer.echo(say("olympus: invalid policy: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
     typer.echo(
         json.dumps(
@@ -213,11 +214,21 @@ def edit_policy(
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(core_policy.TEMPLATE, encoding="utf-8")
         except OSError as exc:
-            typer.echo(f"olympus: cannot create policy file {target}: {exc}", err=True)
+            typer.echo(
+                say(
+                    "olympus: cannot create policy file %(target)s: %(exc)s", target=target, exc=exc
+                ),
+                err=True,
+            )
             raise typer.Exit(code=int(ExitCode.USAGE)) from exc
         created = True
     core_policy.reset_active_policy_cache()
-    typer.echo(f"olympus: {'created' if created else 'using'} policy file {target}", err=True)
+    typer.echo(
+        say("olympus: created policy file %(target)s", target=target)
+        if created
+        else say("olympus: using policy file %(target)s", target=target),
+        err=True,
+    )
     editor = os.environ.get("VISUAL") or os.environ.get("EDITOR")
     if open_editor and editor:
         typer.launch(str(target))
@@ -239,7 +250,11 @@ def export_schemas(
         return
     written = write_catalog(output_dir)
     typer.echo(
-        f"olympus: wrote {len(written) - 2} versioned schemas and catalog to {output_dir}",
+        say(
+            "olympus: wrote %(schemas)s versioned schemas and catalog to %(output_dir)s",
+            schemas=len(written) - 2,
+            output_dir=output_dir,
+        ),
         err=True,
     )
 
@@ -267,13 +282,15 @@ def backup_manifest(
             for item in component:
                 name, sep, file = item.partition("=")
                 if not sep or name in mapping:
-                    raise bm.BackupManifestError(f"invalid or repeated --component: {item!r}")
+                    raise bm.BackupManifestError(
+                        msg("invalid or repeated --component: %(item)s", item=repr(item))
+                    )
                 mapping[name] = file
             manifest = bm.build_manifest(directory, mapping)
             bm.write_manifest(directory, manifest)
             payload = {"status": "created", "manifest": manifest}
     except (bm.BackupManifestError, OSError) as exc:
-        typer.echo(f"backup-manifest: {exc}", err=True)
+        typer.echo(say("backup-manifest: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(payload, indent=2, sort_keys=True))
 
@@ -294,13 +311,13 @@ def audit_backup_cmd(
             info = ab.verify_audit_backup(source)
         elif action in {"backup", "restore"}:
             if destination is None:
-                raise ab.AuditBackupError("--destination is required")
+                raise ab.AuditBackupError(msg("--destination is required"))
             fn = ab.backup_audit_log if action == "backup" else ab.restore_audit_backup
             info = fn(source, destination)
         else:
-            raise ab.AuditBackupError("action must be backup, verify or restore")
+            raise ab.AuditBackupError(msg("action must be backup, verify or restore"))
     except (ab.AuditBackupError, OSError) as exc:
-        typer.echo(f"audit-backup: {exc}", err=True)
+        typer.echo(say("audit-backup: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps({"status": "ok", **info.__dict__}, indent=2, sort_keys=True))
 
@@ -333,7 +350,7 @@ def restore_drill(
             transitions=transitions,
         )
     except (RestoreDrillError, ValueError, OSError) as exc:
-        typer.echo(f"restore-drill: {exc}", err=True)
+        typer.echo(say("restore-drill: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(report, indent=2, sort_keys=True))
 
@@ -417,7 +434,12 @@ def export_sbom(
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(payload + "\n", encoding="utf-8")
     typer.echo(
-        f"olympus: wrote SBOM ({len(document['components'])} components) to {output}", err=True
+        say(
+            "olympus: wrote SBOM (%(components)s components) to %(output)s",
+            components=len(document["components"]),
+            output=output,
+        ),
+        err=True,
     )
 
 
@@ -447,14 +469,14 @@ def export_lockfile(
     try:
         document = lockfile.generate_lockfile(extras=frozenset(extra))
     except lockfile.LockfileError as exc:
-        typer.echo(f"olympus: cannot generate lockfile: {exc}", err=True)
+        typer.echo(say("olympus: cannot generate lockfile: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.FAILED)) from exc
     if output is None:
         typer.echo(document, nl=False)
         return
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(document, encoding="utf-8")
-    typer.echo(f"olympus: wrote hash-pinned constraints to {output}", err=True)
+    typer.echo(say("olympus: wrote hash-pinned constraints to %(output)s", output=output), err=True)
 
 
 @core_app.command("keygen")
@@ -471,9 +493,16 @@ def signing_keygen(
         atomic_write_text(private, private_pem, mode=0o600)
         atomic_write_text(public, public_pem, mode=0o644)
     except OSError as exc:
-        typer.echo(f"olympus: keygen error: {exc}", err=True)
+        typer.echo(say("olympus: keygen error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.FAILED)) from exc
-    typer.echo(f"olympus: wrote private key {private} (0600) and public key {public}", err=True)
+    typer.echo(
+        say(
+            "olympus: wrote private key %(private)s (0600) and public key %(public)s",
+            private=private,
+            public=public,
+        ),
+        err=True,
+    )
 
 
 @core_app.command("sign")
@@ -495,9 +524,12 @@ def signing_sign(
         envelope = sign(data, private_pem)
         atomic_write_text(output, envelope, mode=0o600)
     except (SigningError, OSError, ValueError) as exc:
-        typer.echo(f"olympus: sign error: {exc}", err=True)
+        typer.echo(say("olympus: sign error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
-    typer.echo(f"olympus: signed {artifact} -> {output}", err=True)
+    typer.echo(
+        say("olympus: signed %(artifact)s -> %(output)s", artifact=artifact, output=output),
+        err=True,
+    )
 
 
 @core_app.command("verify")
@@ -522,12 +554,14 @@ def signing_verify(
         public_pem = read_regular_text(pubkey, max_bytes=1_000_000, label="public key")
         valid = verify(data, envelope, public_pem=public_pem)
     except (SigningError, OSError, ValueError) as exc:
-        typer.echo(f"olympus: verify error: {exc}", err=True)
+        typer.echo(say("olympus: verify error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
     if valid:
-        typer.echo(f"olympus: signature VALID for {artifact} (trusted key)")
+        typer.echo(
+            say("olympus: signature VALID for %(artifact)s (trusted key)", artifact=artifact)
+        )
     else:
-        typer.echo(f"olympus: signature INVALID for {artifact}", err=True)
+        typer.echo(say("olympus: signature INVALID for %(artifact)s", artifact=artifact), err=True)
         raise typer.Exit(code=ExitCode.FINDINGS)
 
 
@@ -562,7 +596,7 @@ def capability_catalog(
     from olympus.integrations.suite_catalog import catalog_document, render_catalog_table
 
     if output_format not in ("json", "table"):
-        typer.echo("olympus: --format must be 'json' or 'table'", err=True)
+        typer.echo(say("olympus: --format must be 'json' or 'table'"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE))
     if output_format == "table":
         typer.echo(render_catalog_table())
@@ -579,14 +613,15 @@ def terminal_ui(
     """Open the keyboard-first interface for every Olympus tool."""
     from typer.main import get_command
 
+    from olympus.cli_language import translate_command
     from olympus.core.i18n import LANGUAGES, set_language
     from olympus.tui import OlympusTui
 
     if language not in LANGUAGES:
-        typer.echo("olympus: --language must be 'en' or 'it'", err=True)
+        typer.echo(say("olympus: --language must be 'en' or 'it'"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE))
     set_language(language)
-    root = get_command(app)
+    root = translate_command(get_command(app))
     # Typer vendors its own Click, so the root is a TyperGroup that does not
     # subclass the stdlib ``click.Group``; detect a command group structurally by
     # its ``commands`` mapping instead (the ``isinstance`` check silently broke

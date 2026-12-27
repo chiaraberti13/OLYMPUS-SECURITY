@@ -23,6 +23,7 @@ from olympus.argus.phone_scope import load_phone_scope
 from olympus.argus.scope import load_scope as load_argus_scope
 from olympus.artemis.scope import validate_scope_file as load_artemis_scope
 from olympus.core.fileio import read_regular_text
+from olympus.core.i18n import msg
 from olympus.core.scope_fields import check_scope_fields
 from olympus.helios.scope import load_scope as load_helios_scope
 from olympus.proteus.scope import load_scope as load_proteus_scope
@@ -39,7 +40,9 @@ class ScopeDocumentError(ValueError):
 def _hostname(value: str) -> str:
     name = value.strip().rstrip(".").lower()
     if not _HOSTNAME.fullmatch(name) or _network(name) is not None:
-        raise ScopeDocumentError(f"'{value}' is not a domain name; write it as example.com")
+        raise ScopeDocumentError(
+            msg("'%(value)s' is not a domain name; write it as example.com", value=value)
+        )
     return name
 
 
@@ -49,7 +52,7 @@ def _network(value: str) -> str | None:
     except ValueError:
         return None
     if network.prefixlen == 0:
-        raise ScopeDocumentError(f"'{value}' would authorize the whole Internet")
+        raise ScopeDocumentError(msg("'%(value)s' would authorize the whole Internet", value=value))
     return str(network)
 
 
@@ -57,7 +60,11 @@ def _required_network(value: str) -> str:
     network = _network(value)
     if network is None:
         raise ScopeDocumentError(
-            f"'{value}' is not an IP address or network; write it as 192.0.2.10 or 192.0.2.0/24"
+            msg(
+                "'%(value)s' is not an IP address or network; write it as 192.0.2.10 or "
+                "192.0.2.0/24",
+                value=value,
+            )
         )
     return network
 
@@ -89,8 +96,11 @@ def _artemis(value: str) -> tuple[str, str]:
     network = _network(value)
     if network is None:
         raise ScopeDocumentError(
-            f"'{value}' is not a site address (https://app.example.com), a path (/app) "
-            "or an IP network (192.0.2.0/24)"
+            msg(
+                "'%(value)s' is not a site address (https://app.example.com), a path "
+                "(/app) or an IP network (192.0.2.0/24)",
+                value=value,
+            )
         )
     return "allowed_ip_networks", network
 
@@ -130,7 +140,7 @@ KINDS: dict[str, ScopeKind] = {
             _domains,
             ("allowed_domains",),
             ("example.com",),
-            "Subdomains are included.",
+            msg("Subdomains are included."),
         ),
         ScopeKind(
             "argus-ip",
@@ -147,7 +157,7 @@ KINDS: dict[str, ScopeKind] = {
             _plain("prefixes"),
             ("allowed_prefixes",),
             ("+1650555",),
-            "Numbers match by international prefix.",
+            msg("Numbers match by international prefix."),
         ),
         ScopeKind(
             "argus-accounts",
@@ -172,7 +182,7 @@ KINDS: dict[str, ScopeKind] = {
             _networks,
             ("allowed_networks",),
             ("192.0.2.0/24",),
-            "Add --port to restrict which ports may be probed.",
+            msg("Add --port to restrict which ports may be probed."),
         ),
         ScopeKind(
             "artemis",
@@ -181,7 +191,7 @@ KINDS: dict[str, ScopeKind] = {
             _artemis,
             ("allowed_origins", "allowed_ip_networks"),
             ("https://app.example.com", "192.0.2.0/24"),
-            "The network must contain the addresses the site resolves to.",
+            msg("The network must contain the addresses the site resolves to."),
         ),
         ScopeKind(
             "proteus",
@@ -198,7 +208,7 @@ KINDS: dict[str, ScopeKind] = {
             _themis,
             (),
             ("app.example.com",),
-            "A name authorizes that host only; write *.example.com to include subdomains.",
+            msg("A name authorizes that host only; write *.example.com to include subdomains."),
         ),
     )
 }
@@ -232,8 +242,12 @@ def build(
                 field = prefix + field
             elif prefix == "excluded_":
                 raise ScopeDocumentError(
-                    f"a {kind.name} scope has no exclusions: {option} cannot be enforced; "
-                    "authorize only what may be tested"
+                    msg(
+                        "a %(kind)s scope has no exclusions: %(option)s cannot be enforced; "
+                        "authorize only what may be tested",
+                        kind=kind.name,
+                        option=option,
+                    )
                 )
             entries = fields.setdefault(field, [])
             if normalized not in entries:
@@ -241,12 +255,14 @@ def build(
     port_list = sorted(set(ports))
     if port_list:
         if kind.name != "helios":
-            raise ScopeDocumentError("--port applies only to a helios scope")
+            raise ScopeDocumentError(msg("--port applies only to a helios scope"))
         fields["allowed_ports"] = port_list
     missing = [name for name in kind.required if name not in fields]
     if missing or not any(name.startswith("allowed_") for name in fields):
-        needed = " and ".join(missing) or "a target"
-        raise ScopeDocumentError(f"nothing is authorized yet: {needed} missing")
+        needed = " and ".join(missing) or msg("a target")
+        raise ScopeDocumentError(
+            msg("nothing is authorized yet: %(needed)s missing", needed=needed)
+        )
     document: dict[str, Any] = (
         {"schema_name": "olympus.themis-scope", "schema_version": "1.0.0"}
         if kind.name == "themis"
@@ -265,15 +281,20 @@ def _read(path: Path) -> dict[str, Any]:
     try:
         raw = json.loads(read_regular_text(path, max_bytes=MAX_SCOPE_BYTES, label="scope file"))
     except FileNotFoundError as exc:
-        raise ScopeDocumentError(f"file not found: {path}") from exc
+        raise ScopeDocumentError(msg("file not found: %(path)s", path=path)) from exc
     except json.JSONDecodeError as exc:
         raise ScopeDocumentError(
-            f"not valid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+            msg(
+                "not valid JSON at line %(lineno)s, column %(colno)s: %(msg)s",
+                lineno=exc.lineno,
+                colno=exc.colno,
+                msg=exc.msg,
+            )
         ) from exc
     except (OSError, ValueError) as exc:
         raise ScopeDocumentError(str(exc)) from exc
     if not isinstance(raw, dict):
-        raise ScopeDocumentError("the file must contain one JSON object: { ... }")
+        raise ScopeDocumentError(msg("the file must contain one JSON object: { ... }"))
     return raw
 
 
@@ -300,7 +321,11 @@ def validate(path: Path, kind: ScopeKind) -> None:
     absent = [name for name in kind.required if not document.get(name)]
     if absent:
         raise ScopeDocumentError(
-            f"a {kind.name} scope needs {' and '.join(repr(name) for name in absent)}"
+            msg(
+                "a %(kind)s scope needs %(absent)s",
+                kind=kind.name,
+                absent=" and ".join(repr(name) for name in absent),
+            )
         )
     problem = _problem(path, kind)
     if problem is not None:

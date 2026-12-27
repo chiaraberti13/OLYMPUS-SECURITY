@@ -14,6 +14,8 @@ from typing import Any
 import typer
 from typer.core import TyperGroup
 
+from olympus.cli_language import command_language, translate_command
+
 #: Name -> (``module:attribute`` of its Typer application, first line of its help).
 TOOLS: dict[str, tuple[str, str]] = {
     "engagement": (
@@ -81,7 +83,7 @@ def _load(name: str) -> Any:
         parent.add_typer(found, name=name)
     else:
         found(parent)
-    return typer.main.get_group(parent).commands[name]
+    return translate_command(typer.main.get_group(parent).commands[name])
 
 
 class _Commands(MutableMapping[str, Any]):
@@ -118,6 +120,10 @@ class RootGroup(TyperGroup):
         super().__init__(**options)
         self.commands: MutableMapping[str, Any] = _Commands(dict(self.commands))
         self._listing = False
+
+    def main(self, *args: Any, **options: Any) -> Any:
+        with command_language(self):
+            return super().main(*args, **options)
 
     @contextmanager
     def _names_only(self) -> Iterator[None]:

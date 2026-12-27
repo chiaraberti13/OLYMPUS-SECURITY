@@ -8,6 +8,7 @@ from pathlib import Path
 import typer
 
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import say
 
 app = typer.Typer(add_completion=False)
 
@@ -29,7 +30,7 @@ def themis_legacy_snapshot(
             Path(source), backup=Path(backup), manifest=Path(output)
         )
     except (OSError, sqlite3.Error, UnsafeWriteTarget, ValueError) as exc:
-        typer.echo(f"olympus: legacy snapshot refused: {exc}", err=True)
+        typer.echo(say("olympus: legacy snapshot refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     decisions: dict[str, int] = {}
     for scan in snapshot.scans:
@@ -67,7 +68,7 @@ def themis_legacy_verify(
             Path(source), backup=Path(backup), manifest=Path(manifest)
         )
     except (OSError, sqlite3.Error, ValueError) as exc:
-        typer.echo(f"olympus: legacy snapshot verification refused: {exc}", err=True)
+        typer.echo(say("olympus: legacy snapshot verification refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         json.dumps(
@@ -107,7 +108,7 @@ def themis_legacy_plan(
             native_scanners=frozenset(implemented()),
         )
     except (OSError, sqlite3.Error, ValueError) as exc:
-        typer.echo(f"olympus: legacy conversion plan refused: {exc}", err=True)
+        typer.echo(say("olympus: legacy conversion plan refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     dispositions: dict[str, int] = {}
     for entry in plan.entries:
@@ -172,10 +173,10 @@ def themis_legacy_approve(
             revoked=revoked or (),
         )
     except (ManifestAuthorizationError, ManifestVerificationError) as exc:
-        typer.echo(f"olympus: legacy import approval refused: {exc}", err=True)
+        typer.echo(say("olympus: legacy import approval refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except (OSError, sqlite3.Error, ValueError) as exc:
-        typer.echo(f"olympus: legacy import approval invalid: {exc}", err=True)
+        typer.echo(say("olympus: legacy import approval invalid: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         json.dumps(
@@ -241,10 +242,10 @@ def themis_legacy_import(
             revoked=revoked or (),
         )
     except (ManifestAuthorizationError, ManifestVerificationError) as exc:
-        typer.echo(f"olympus: legacy historical import refused: {exc}", err=True)
+        typer.echo(say("olympus: legacy historical import refused: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
     except (OSError, sqlite3.Error, ValueError, JobStoreError) as exc:
-        typer.echo(f"olympus: legacy historical import invalid: {exc}", err=True)
+        typer.echo(say("olympus: legacy historical import invalid: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(
         json.dumps(

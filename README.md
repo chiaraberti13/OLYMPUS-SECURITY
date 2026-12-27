@@ -73,7 +73,7 @@ A real scan also needs a signed authorization: see [engagements](docs/engagement
 | I want to | Start here |
 | --- | --- |
 | Use the browser | [Web user guide](docs/web-guide.md) |
-| Use the keyboard interface, `olympus ui` | [Terminal interface guide](docs/tui.md) |
+| Use the keyboard interface, `olympus ui` (Italian everywhere: `OLYMPUS_LANGUAGE=it`) | [Terminal interface guide](docs/tui.md) |
 | Run API, web interface and workers | [Control plane guide](docs/control-plane.md) |
 | Orchestrate a whole assessment | [`docs/professional-platform.md`](docs/professional-platform.md) |
 | Look up a command | [CLI reference](docs/cli-reference.md) |

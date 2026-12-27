@@ -609,6 +609,21 @@ def test_the_interface_speaks_italian_when_asked() -> None:
     assert "NOT exhaustive" in describe_completion(False, 5)[0]
 
 
+def test_command_descriptions_follow_the_language_of_the_interface() -> None:
+    from typer.main import get_command
+
+    from olympus.cli_language import translate_command
+    from olympus.core.i18n import use_language
+
+    vulcan = next(tool for tool in TOOLS if tool.command == "vulcan")
+    with use_language("it"):
+        root = translate_command(get_command(app))
+        described = {spec.path: spec for spec in commands_for(root, vulcan)}
+        rank = described[("vulcan", "rank")]
+        assert rank.description.startswith("Legge i finding")
+        assert rank.usage.startswith("Uso: ")
+
+
 def test_the_ui_command_refuses_an_unknown_language() -> None:
     from typer.testing import CliRunner
 

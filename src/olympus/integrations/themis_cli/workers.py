@@ -12,6 +12,7 @@ import typer
 from olympus.core.enums import Severity
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say
 from olympus.integrations.themis_cli.common import DEFAULT_THEMIS_AUDIT_LOG, job_exit_code
 
 if TYPE_CHECKING:
@@ -106,13 +107,15 @@ def themis_workers(
         live = live_enabled()
         if live and not evidence_dir:
             raise ValueError(
-                "live workers require --evidence-dir and OLYMPUS_EVIDENCE_SIGNING_KEY_FILE"
+                msg("live workers require --evidence-dir and OLYMPUS_EVIDENCE_SIGNING_KEY_FILE")
             )
         if live and (not engagement_storage or not manifest_public_key):
-            raise ValueError("live workers require --engagement-storage and --manifest-public-key")
+            raise ValueError(
+                msg("live workers require --engagement-storage and --manifest-public-key")
+            )
         if bool(engagement_storage) != bool(manifest_public_key):
             raise ValueError(
-                "--engagement-storage and --manifest-public-key must be configured together"
+                msg("--engagement-storage and --manifest-public-key must be configured together")
             )
         if live:
             require_scanner_isolation()
@@ -131,7 +134,7 @@ def themis_workers(
         if notify_email_to:
             if notify_email_from is None or notify_smtp_host is None:
                 raise ValueError(
-                    "--notify-email-to requires --notify-email-from and --notify-smtp-host"
+                    msg("--notify-email-to requires --notify-email-from and --notify-smtp-host")
                 )
             notify_channels.append(
                 EmailChannel(
@@ -141,7 +144,7 @@ def themis_workers(
                 )
             )
     except (OSError, sqlite3.Error, ValueError, JobStoreError, SandboxError) as exc:
-        typer.echo(f"olympus: native worker unavailable: {exc}", err=True)
+        typer.echo(say("olympus: native worker unavailable: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     stop = WorkerStop()
@@ -168,7 +171,7 @@ def themis_workers(
             evidence_signer = signer_from_environment()
         except EvidenceError as exc:
             telemetry.shutdown()
-            typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+            typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
         evidence_directory = Path(evidence_dir)
 
@@ -186,7 +189,7 @@ def themis_workers(
         )
     except ValueError as exc:
         telemetry.shutdown()
-        typer.echo(f"olympus: invalid worker settings: {exc}", err=True)
+        typer.echo(say("olympus: invalid worker settings: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         with worker_signals(stop):
@@ -214,7 +217,7 @@ def themis_workers(
                 before_claim=ScheduleStore(worker.store).submit_due,
             )
     except (OSError, sqlite3.Error, ValueError, JobStoreError) as exc:
-        typer.echo(f"olympus: native worker failed: {exc}", err=True)
+        typer.echo(say("olympus: native worker failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     finally:
         telemetry.shutdown()

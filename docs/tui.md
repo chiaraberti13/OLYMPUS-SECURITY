@@ -32,8 +32,9 @@ screenshots do not change by themselves:
 olympus ui --language it
 ```
 
-To always use Italian, set `OLYMPUS_LANGUAGE=it`. Command names, options, their
-descriptions and the output of the commands stay in English.
+To always use Italian, set `OLYMPUS_LANGUAGE=it`. The help and the messages of every
+`olympus` command follow it too. Command names, option names, JSON output and exit codes are
+the same in both languages, so scripts keep working.
 
 ## Security boundary
 

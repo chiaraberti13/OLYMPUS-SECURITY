@@ -11,6 +11,14 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — The command line in Italian (I18N-2)
+
+- With `OLYMPUS_LANGUAGE=it`, the help, usage errors, tables' titles and messages of every
+  command are in Italian. English stays the default. Command and option names, JSON output and
+  exit codes are the same in both languages.
+- The terminal interface shows the descriptions of commands and options in its own language,
+  and the commands that it runs answer in that language.
+
 ### Added — Which engine found it (EXPL-1)
 
 - The explanation of a finding can name the engine, its version, its data, the redacted

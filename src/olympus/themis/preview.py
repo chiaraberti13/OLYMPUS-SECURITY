@@ -30,6 +30,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from olympus.core.i18n import msg, say
 from olympus.core.risk import RiskClass
 from olympus.integrations.activity import RISK_EXPLANATION, ActivityType, profile
 from olympus.integrations.scanners import by_name
@@ -67,19 +68,21 @@ class ScopeDecision(StrEnum):
 
 #: Plain-language explanation of each scope verdict, shown in the preview.
 SCOPE_EXPLANATION: dict[ScopeDecision, str] = {
-    ScopeDecision.IN_SCOPE: "The target address is explicitly authorized by the engagement scope.",
-    ScopeDecision.RESOLUTION_REQUIRED: (
+    ScopeDecision.IN_SCOPE: msg(
+        "The target address is explicitly authorized by the engagement scope."
+    ),
+    ScopeDecision.RESOLUTION_REQUIRED: msg(
         "The target name matches the authorized scope; its resolved IP address is "
         "re-checked against the scope at run time before any traffic is sent."
     ),
-    ScopeDecision.OUT_OF_SCOPE: (
+    ScopeDecision.OUT_OF_SCOPE: msg(
         "The target is NOT covered by the engagement scope. The run would be refused."
     ),
-    ScopeDecision.BLOCKED: (
+    ScopeDecision.BLOCKED: msg(
         "The target is a non-global address not authorized by IP/CIDR. The run would be "
         "blocked by the SSRF guardrail."
     ),
-    ScopeDecision.INVALID: "The target could not be parsed as a host, domain, or URL.",
+    ScopeDecision.INVALID: msg("The target could not be parsed as a host, domain, or URL."),
 }
 
 #: Scope verdicts that must stop a launch rather than proceed to a run.
@@ -172,27 +175,47 @@ class SafetyPreview:
 
         Meaning never rides on colour alone (``UX-E``): every status is a word.
         """
+        target = f"{self.target} [{self.target_kind}]"
+        if self.normalized_host:
+            target += f" -> {self.normalized_host}"
+        nowhere = msg("(not written to a file)")
         return [
-            f"Scanner:        {self.scanner} ({self.external_tool})",
-            f"Activity:       {self.activity.value}",
-            f"Target:         {self.target} [{self.target_kind}]"
-            + (f" -> {self.normalized_host}" if self.normalized_host else ""),
-            f"Scope:          {self.scope_decision.value.upper()} — {self.scope_detail}",
-            f"Risk:           {self.risk.value.upper()} — {self.risk_explanation}",
-            f"Authorization:  {self.authorization_detail}",
-            f"Budget:         timeout {self.timeout_seconds:g}s, "
-            f"deadline {self.deadline_seconds:g}s, "
-            f"max output {self.max_output_bytes} bytes, max findings {self.max_findings}",
-            "Planned command: "
-            + (
-                " ".join(self.planned_command)
-                if self.planned_command is not None
-                else "(no native command: remote-API or unimplemented scanner)"
+            say("Scanner:        %(value)s", value=f"{self.scanner} ({self.external_tool})"),
+            say("Activity:       %(value)s", value=self.activity.value),
+            say("Target:         %(value)s", value=target),
+            say(
+                "Scope:          %(verdict)s — %(detail)s",
+                verdict=self.scope_decision.value.upper(),
+                detail=self.scope_detail,
             ),
-            f"Result output:  {self.output_path or '(not written to a file)'}",
-            f"Audit log:      {self.audit_path or '(not written to a file)'}",
-            f"Confirmation:   {'required' if self.requires_confirmation else 'not required'}",
-            f"Launch:         {'BLOCKED' if self.blocks_launch else 'allowed'}",
+            say(
+                "Risk:           %(level)s — %(detail)s",
+                level=self.risk.value.upper(),
+                detail=self.risk_explanation,
+            ),
+            say("Authorization:  %(value)s", value=self.authorization_detail),
+            say(
+                "Budget:         timeout %(timeout)ss, deadline %(deadline)ss, "
+                "max output %(output)s bytes, max findings %(findings)s",
+                timeout=f"{self.timeout_seconds:g}",
+                deadline=f"{self.deadline_seconds:g}",
+                output=self.max_output_bytes,
+                findings=self.max_findings,
+            ),
+            say(
+                "Planned command: %(value)s",
+                value=" ".join(self.planned_command)
+                if self.planned_command is not None
+                else msg("(no native command: remote-API or unimplemented scanner)"),
+            ),
+            say("Result output:  %(value)s", value=self.output_path or nowhere),
+            say("Audit log:      %(value)s", value=self.audit_path or nowhere),
+            say("Confirmation:   required")
+            if self.requires_confirmation
+            else say("Confirmation:   not required"),
+            say("Launch:         BLOCKED")
+            if self.blocks_launch
+            else say("Launch:         allowed"),
         ]
 
 
@@ -225,13 +248,19 @@ def _scope_decision(
 def _authorization_detail(request: ThemisRunRequest) -> str:
     """Describe, in plain terms, which authorization is in force for the run."""
     if request.simulate:
-        return "Simulation mode: no live traffic; no run-time authorization required."
-    parts = ["Operator asserted authorization" if request.authorized else "NOT authorized"]
-    if request.manifest_sha256 is not None:
-        parts.append("backed by a signed engagement manifest")
-    if request.lab_policy_sha256 is not None:
-        parts.append("under a signed live-lab activation")
-    return "; ".join(parts) + "."
+        return msg("Simulation mode: no live traffic; no run-time authorization required.")
+    return msg(
+        "%(state)s%(manifest)s%(lab)s.",
+        state=msg("Operator asserted authorization")
+        if request.authorized
+        else msg("NOT authorized"),
+        manifest=msg("; backed by a signed engagement manifest")
+        if request.manifest_sha256 is not None
+        else "",
+        lab=msg("; under a signed live-lab activation")
+        if request.lab_policy_sha256 is not None
+        else "",
+    )
 
 
 def _build_planned_command(

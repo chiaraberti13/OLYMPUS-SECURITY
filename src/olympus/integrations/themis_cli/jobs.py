@@ -10,6 +10,7 @@ import typer
 from olympus.core.coverage import RunStatus, exit_code_for
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
+from olympus.core.i18n import msg, say
 from olympus.integrations.themis_cli.common import job_exit_code
 
 app = typer.Typer(
@@ -147,12 +148,14 @@ def themis_jobs_submit(
     from olympus.themis.jobs import QueueFullError, ThemisJobStore
 
     if not i_am_authorized:
-        typer.echo("olympus: queued live work requires --i-am-authorized", err=True)
+        typer.echo(say("olympus: queued live work requires --i-am-authorized"), err=True)
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
     if not signed_manifest or not manifest_public_key or not engagement_storage:
         typer.echo(
-            "olympus: queued work requires --signed-manifest, --manifest-public-key "
-            "and --engagement-storage",
+            say(
+                "olympus: queued work requires --signed-manifest, --manifest-public-key "
+                "and --engagement-storage"
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
@@ -181,7 +184,7 @@ def themis_jobs_submit(
         )
     except (OSError, sqlite3.Error, ValueError) as exc:
         typer.echo(
-            safe_terminal_text(f"olympus: signed authorization refused: {exc}"),
+            safe_terminal_text(say("olympus: signed authorization refused: %(exc)s", exc=exc)),
             err=True,
         )
         raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
@@ -203,10 +206,10 @@ def themis_jobs_submit(
             timeout_seconds=timeout,
         )
     except QueueFullError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     except ValueError as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     _emit_job(job)
 
@@ -225,7 +228,7 @@ def themis_jobs_list(
     try:
         selected = JobState(state) if state else None
     except ValueError as exc:
-        typer.echo(f"olympus: invalid job state {state!r}", err=True)
+        typer.echo(say("olympus: invalid job state %(state)s", state=repr(state)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     jobs = ThemisJobStore(Path(database)).list(limit=limit, state=selected)
     typer.echo(
@@ -267,13 +270,13 @@ def themis_jobs_status(
     try:
         fmt = OutputFormat(output_format)
     except ValueError as exc:
-        typer.echo("olympus: --format must be table or json", err=True)
+        typer.echo(say("olympus: --format must be table or json"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
     try:
         job = ThemisJobStore(Path(database)).get(job_id)
     except KeyError as exc:
-        typer.echo(f"olympus: {exc.args[0]}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc.args[0]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     if fmt is OutputFormat.JSON:
@@ -282,14 +285,14 @@ def themis_jobs_status(
 
     from olympus.themis.outcome import from_mapping
 
-    typer.echo(f"Job:       {safe_terminal_text(job.job_id)}")
-    typer.echo(f"Scanner:   {safe_terminal_text(job.scanner)}")
-    typer.echo(f"State:     {job.state.value}")
+    typer.echo(say("Job:       %(job_id)s", job_id=safe_terminal_text(job.job_id)))
+    typer.echo(say("Scanner:   %(scanner)s", scanner=safe_terminal_text(job.scanner)))
+    typer.echo(say("State:     %(state)s", state=job.state.value))
     if job.result is not None:
         summary = from_mapping(job.result)
         typer.echo("\n".join(safe_terminal_text(line) for line in summary.lines()))
     else:
-        typer.echo("Outcome:   (job has not produced a result yet)")
+        typer.echo(say("Outcome:   (job has not produced a result yet)"))
 
 
 @app.command("cancel")
@@ -305,7 +308,7 @@ def themis_jobs_cancel(
     try:
         _emit_job(ThemisJobStore(Path(database)).cancel(job_id))
     except KeyError as exc:
-        typer.echo(f"olympus: {exc.args[0]}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc.args[0]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
 
@@ -340,13 +343,15 @@ def themis_jobs_work(
         if live:
             if not evidence_dir:
                 raise ValueError(
-                    "live job execution requires --evidence-dir and "
-                    "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE"
+                    msg(
+                        "live job execution requires --evidence-dir and "
+                        "OLYMPUS_EVIDENCE_SIGNING_KEY_FILE"
+                    )
                 )
             require_scanner_isolation()
         observability = observability_from_config()
     except (ObservabilityConfigurationError, SandboxError, ValueError) as exc:
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     evidence_directory: Path | None = None
     evidence_signer = None
@@ -357,7 +362,7 @@ def themis_jobs_work(
             evidence_signer = signer_from_environment()
         except EvidenceError as exc:
             observability.shutdown()
-            typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+            typer.echo(safe_terminal_text(say("olympus: %(exc)s", exc=exc)), err=True)
             raise typer.Exit(code=ExitCode.USAGE) from exc
         evidence_directory = Path(evidence_dir)
     try:
@@ -372,7 +377,7 @@ def themis_jobs_work(
         )
     except ValueError as exc:
         observability.shutdown()
-        typer.echo(f"olympus: {exc}", err=True)
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         job = worker.run_next(audit_path=Path(audit))
@@ -457,10 +462,10 @@ def themis_jobs_health(
     try:
         report = resolve_job_store(database).health()
     except ValueError as exc:  # unsupported backend / bad location (DATA-2)
-        typer.echo(f"olympus: engine status unavailable: {exc}", err=True)
+        typer.echo(say("olympus: engine status unavailable: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except (OSError, sqlite3.Error) as exc:
-        typer.echo(f"olympus: engine status unavailable: {exc}", err=True)
+        typer.echo(say("olympus: engine status unavailable: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=exit_code_for(RunStatus.FAILED)) from exc
     typer.echo(json.dumps(report.to_dict(), indent=2, sort_keys=True))
     if report.degraded:

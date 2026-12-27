@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from olympus.core.enums import EngagementStatus
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, read_regular_text
+from olympus.core.i18n import say
 from olympus.core.models import Engagement, EngagementScope
 from olympus.engagements.portable import (
     MAX_LINE_BYTES,
@@ -75,7 +76,7 @@ def backup_command(
     try:
         info = store.backup(output)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(f"engagement: backup failed: {exc}", err=True)
+        typer.echo(say("engagement: backup failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     finally:
         store.close()
@@ -90,7 +91,7 @@ def verify_backup_command(
     try:
         info = SqliteEngagementStore.verify_backup(backup)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(f"engagement: backup verification failed: {exc}", err=True)
+        typer.echo(say("engagement: backup verification failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_backup_payload(info), indent=2, sort_keys=True))
 
@@ -105,7 +106,7 @@ def restore_backup_command(
     try:
         info = SqliteEngagementStore.restore_backup(backup, destination)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(f"engagement: restore failed: {exc}", err=True)
+        typer.echo(say("engagement: restore failed: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_backup_payload(info), indent=2, sort_keys=True))
 
@@ -138,7 +139,7 @@ def create(
             authorization_reference=authorization_reference,
         )
     except ValidationError as exc:
-        typer.echo(f"engagement: invalid input: {exc.errors()[0]['msg']}", err=True)
+        typer.echo(say("engagement: invalid input: %(exc)s", exc=exc.errors()[0]["msg"]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     store = _open_store(storage)
@@ -149,7 +150,7 @@ def create(
         # even concurrent `engagement create` runs get distinct ids with no loss.
         engagement = store.create_next(engagement)
     except EngagementStoreError as exc:
-        typer.echo(f"engagement: {exc}", err=True)
+        typer.echo(say("engagement: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     finally:
         store.close()
@@ -165,7 +166,7 @@ def list_engagements(
     try:
         engagements = store.list()
     except EngagementStoreError as exc:
-        typer.echo(f"engagement: {exc}", err=True)
+        typer.echo(say("engagement: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     finally:
         store.close()
@@ -182,12 +183,14 @@ def show(
     try:
         engagement = store.get(engagement_id)
     except EngagementStoreError as exc:
-        typer.echo(f"engagement: {exc}", err=True)
+        typer.echo(say("engagement: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
     finally:
         store.close()
     if engagement is None:
-        typer.echo(f"engagement: not found: {engagement_id}", err=True)
+        typer.echo(
+            say("engagement: not found: %(engagement_id)s", engagement_id=engagement_id), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE)
     typer.echo(json.dumps(engagement.model_dump(mode="json"), indent=2, sort_keys=True))
 
@@ -212,7 +215,7 @@ def export_command(
         else:
             engagements = store.list()
     except EngagementStoreError as exc:
-        typer.echo(f"engagement: {exc}", err=True)
+        typer.echo(say("engagement: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     finally:
         store.close()
@@ -236,12 +239,12 @@ def import_command(
     try:
         text = read_regular_text(input_file, max_bytes=_MAX_IMPORT_BYTES, label="engagement import")
     except (OSError, ValueError) as exc:
-        typer.echo(f"engagement: cannot read import file: {exc}", err=True)
+        typer.echo(say("engagement: cannot read import file: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         engagements = import_engagements(text, max_line_bytes=MAX_LINE_BYTES)
     except EngagementPortabilityError as exc:
-        typer.echo(f"engagement: invalid import: {exc}", err=True)
+        typer.echo(say("engagement: invalid import: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     store = _open_store(storage)

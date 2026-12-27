@@ -18,6 +18,7 @@ from olympus.core.finding_lifecycle import (
     close_after_retest,
     record_transition,
 )
+from olympus.core.i18n import msg, say, tr
 from olympus.core.models import Asset, Event, Finding
 from olympus.core.notifications import (
     EmailChannel,
@@ -161,22 +162,32 @@ def _load_attack_reviews(path: Path) -> dict[str, list[ReviewedAssociation]]:
     try:
         document = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise AttackMappingError(f"review file is not valid JSON: {exc}") from exc
+        raise AttackMappingError(msg("review file is not valid JSON: %(exc)s", exc=exc)) from exc
     if not isinstance(document, dict):
-        raise AttackMappingError("review file must be a JSON object keyed by finding id")
+        raise AttackMappingError(msg("review file must be a JSON object keyed by finding id"))
     reviews: dict[str, list[ReviewedAssociation]] = {}
     for finding_id, entries in document.items():
         if not isinstance(entries, list):
-            raise AttackMappingError(f"reviews for {finding_id!r} must be a list")
+            raise AttackMappingError(
+                msg("reviews for %(finding_id)s must be a list", finding_id=repr(finding_id))
+            )
         parsed: list[ReviewedAssociation] = []
         for entry in entries:
             if not isinstance(entry, dict):
-                raise AttackMappingError(f"each review for {finding_id!r} must be an object")
+                raise AttackMappingError(
+                    msg(
+                        "each review for %(finding_id)s must be an object",
+                        finding_id=repr(finding_id),
+                    )
+                )
             try:
                 confidence = Confidence(str(entry["confidence"]))
             except (KeyError, ValueError) as exc:
                 raise AttackMappingError(
-                    f"review for {finding_id!r} needs a valid confidence (low|medium|high)"
+                    msg(
+                        "review for %(finding_id)s needs a valid confidence (low|medium|high)",
+                        finding_id=repr(finding_id),
+                    )
                 ) from exc
             try:
                 parsed.append(
@@ -190,7 +201,11 @@ def _load_attack_reviews(path: Path) -> dict[str, list[ReviewedAssociation]]:
                 )
             except KeyError as exc:
                 raise AttackMappingError(
-                    f"review for {finding_id!r} is missing field {exc}"
+                    msg(
+                        "review for %(finding_id)s is missing field %(exc)s",
+                        finding_id=repr(finding_id),
+                        exc=exc,
+                    )
                 ) from exc
         reviews[str(finding_id)] = parsed
     return reviews
@@ -303,11 +318,11 @@ def report(
 ) -> None:
     """Aggregate strict inputs into consistent JSON, Markdown, HTML and PDF views."""
     if section not in ("full", "executive"):
-        typer.echo("vulcan: --section must be 'full' or 'executive'", err=True)
+        typer.echo(say("vulcan: --section must be 'full' or 'executive'"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     if bool(compare_baseline) != bool(compare_output):
         typer.echo(
-            "vulcan: --compare-baseline and --compare-output must be used together",
+            say("vulcan: --compare-baseline and --compare-output must be used together"),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -409,26 +424,47 @@ def report(
                 compare_output,
             )
     except PdfUnavailableError as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     typer.echo(json.dumps(outcome.report.summary.model_dump(mode="json"), indent=2, sort_keys=True))
-    typer.echo(f"vulcan: wrote report to {output}", err=True)
+    typer.echo(say("vulcan: wrote report to %(output)s", output=output), err=True)
     if markdown is not None:
-        typer.echo(f"vulcan: wrote Markdown report to {markdown}", err=True)
+        typer.echo(
+            say("vulcan: wrote Markdown report to %(markdown)s", markdown=markdown), err=True
+        )
     if html_output is not None:
-        typer.echo(f"vulcan: wrote HTML report to {html_output}", err=True)
+        typer.echo(
+            say("vulcan: wrote HTML report to %(html_output)s", html_output=html_output), err=True
+        )
     if pdf_output is not None:
-        typer.echo(f"vulcan: wrote PDF report to {pdf_output}", err=True)
+        typer.echo(
+            say("vulcan: wrote PDF report to %(pdf_output)s", pdf_output=pdf_output), err=True
+        )
     if explanations_output is not None:
-        typer.echo(f"vulcan: wrote finding explanations to {explanations_output}", err=True)
+        typer.echo(
+            say(
+                "vulcan: wrote finding explanations to %(explanations_output)s",
+                explanations_output=explanations_output,
+            ),
+            err=True,
+        )
     if correlations_output is not None:
-        typer.echo(f"vulcan: wrote correlations to {correlations_output}", err=True)
+        typer.echo(
+            say(
+                "vulcan: wrote correlations to %(correlations_output)s",
+                correlations_output=correlations_output,
+            ),
+            err=True,
+        )
     if compare_output is not None:
-        typer.echo(f"vulcan: wrote scan-diff to {compare_output}", err=True)
+        typer.echo(
+            say("vulcan: wrote scan-diff to %(compare_output)s", compare_output=compare_output),
+            err=True,
+        )
 
 
 @app.command()
@@ -489,7 +525,7 @@ def enrich(
         overlay = [enrichment.to_dict() for _, enrichment in ranked]
         atomic_write_text(output, json.dumps(overlay, indent=2, sort_keys=True) + "\n", mode=0o600)
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     columns = ["kev", "epss", "cvss", "severity", "cves", "title"]
@@ -505,17 +541,28 @@ def enrich(
         for finding, enrichment in ranked
     ]
     kev_hits = sum(1 for _, enrichment in ranked if enrichment.in_kev)
-    typer.echo(render(records, columns, output_format, title="Findings by real-world risk"))
+    typer.echo(render(records, columns, output_format, title=say("Findings by real-world risk")))
     typer.echo(
-        f"vulcan: enriched {len(loaded)} finding(s); {kev_hits} in CISA KEV; overlay: {output}",
+        say(
+            "vulcan: enriched %(loaded)s finding(s); %(kev_hits)s in CISA KEV; overlay: %(output)s",
+            loaded=len(loaded),
+            kev_hits=kev_hits,
+            output=output,
+        ),
         err=True,
     )
     # Make the provenance and freshness of the exploit intelligence visible, so a
     # stale KEV/EPSS feed is never mistaken for current (UX-F).
     for entry in provenance:
-        typer.echo(f"vulcan: enrichment source {safe_terminal_text(entry.describe())}", err=True)
+        typer.echo(
+            say(
+                "vulcan: enrichment source %(describe)s",
+                describe=safe_terminal_text(entry.describe()),
+            ),
+            err=True,
+        )
     if fetch:
-        typer.echo("vulcan: enrichment source CISA KEV + FIRST EPSS, fetched live", err=True)
+        typer.echo(say("vulcan: enrichment source CISA KEV + FIRST EPSS, fetched live"), err=True)
 
 
 @app.command()
@@ -569,11 +616,11 @@ def notify(
             channels.append(WebhookChannel(webhook, PinnedWebhookPoster()))
         if email_to:
             if email_from is None or smtp_host is None:
-                raise ValueError("--email-to requires --email-from and --smtp-host")
+                raise ValueError(msg("--email-to requires --email-from and --smtp-host"))
             transport = SmtpEmailTransport(smtp_host, smtp_port)
             channels.append(EmailChannel(transport, email_from, tuple(email_to)))
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     notifications = [
@@ -598,14 +645,19 @@ def notify(
         )
 
     columns = ["kind", "severity", "title", "delivery"]
-    typer.echo(render(records, columns, output_format, title="Notifications"))
+    typer.echo(render(records, columns, output_format, title=say("Notifications")))
     mode = (
         f"delivered via {len(channels)} channel(s)"
         if dispatcher.enabled
         else "previewed (off by default)"
     )
     typer.echo(
-        f"vulcan: {len(notifications)} notification(s) {mode}; {failures} delivery failure(s)",
+        say(
+            "vulcan: %(notifications)s notification(s) %(mode)s; %(failures)s delivery failure(s)",
+            notifications=len(notifications),
+            mode=mode,
+            failures=failures,
+        ),
         err=True,
     )
     if failures:
@@ -669,7 +721,7 @@ def attack(
                 navigator, json.dumps(layer, indent=2, sort_keys=True) + "\n", mode=0o600
             )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     records: list[dict[str, object]] = [
@@ -685,11 +737,17 @@ def attack(
         for association in overlay.associations
     ]
     columns = ["finding", "technique", "tactic", "confidence", "source", "name"]
-    typer.echo(render(records, columns, output_format, title="ATT&CK coverage of findings"))
+    typer.echo(render(records, columns, output_format, title=say("ATT&CK coverage of findings")))
     mapped = sum(1 for overlay in overlays if overlay.associations)
     typer.echo(
-        f"vulcan: mapped {mapped}/{len(overlays)} finding(s) to ATT&CK "
-        f"(map {ATTACK_MAP_VERSION}); overlay: {output}",
+        say(
+            "vulcan: mapped %(mapped)s/%(overlays)s finding(s) to ATT&CK (map "
+            "%(attack_map_version)s); overlay: %(output)s",
+            mapped=mapped,
+            overlays=len(overlays),
+            attack_map_version=ATTACK_MAP_VERSION,
+            output=output,
+        ),
         err=True,
     )
 
@@ -758,7 +816,7 @@ def rank(
             )
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     finding_filter = FindingFilter(
         statuses=frozenset({status_filter}) if status_filter is not None else frozenset(),
@@ -783,7 +841,7 @@ def rank(
         }
         for finding in selected
     ]
-    typer.echo(render(records, columns, output_format, title="Findings (ranked)"))
+    typer.echo(render(records, columns, output_format, title=say("Findings (ranked)")))
 
 
 def _diff_row(finding: Finding) -> list[str]:
@@ -833,7 +891,7 @@ def diff(
             max_total_items=max_total_items,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     result: ScanDiff = diff_findings(base_findings, current_findings)
@@ -842,9 +900,13 @@ def diff(
     else:
         columns = ["risk", "severity", "title", "asset", "cve"]
         typer.echo(
-            render_table(columns, [_diff_row(f) for f in result.new], title="New (regressions)")
+            render_table(
+                columns, [_diff_row(f) for f in result.new], title=say("New (regressions)")
+            )
         )
-        typer.echo(render_table(columns, [_diff_row(f) for f in result.resolved], title="Resolved"))
+        typer.echo(
+            render_table(columns, [_diff_row(f) for f in result.resolved], title=say("Resolved"))
+        )
         typer.echo(
             render_table(
                 [*columns, "severity change"],
@@ -859,13 +921,16 @@ def diff(
                     ]
                     for item in result.persistent
                 ],
-                title="Persistent",
+                title=say("Persistent"),
             )
         )
     summary = result.summary()
     typer.echo(
-        "vulcan: {new} new, {resolved} resolved, {persistent} persistent "
-        "({worsened} worsened)".format(**summary),
+        say(
+            "vulcan: %(new)s new, %(resolved)s resolved, %(persistent)s persistent "
+            "(%(worsened)s worsened)",
+            **summary,
+        ),
         err=True,
     )
     raise typer.Exit(code=ExitCode.FINDINGS if result.has_regressions else ExitCode.OK)
@@ -922,7 +987,7 @@ def asset_diff(
             max_total_items=max_total_items,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     result: AssetSurfaceDiff = diff_assets(base_assets, current_assets)
@@ -931,10 +996,14 @@ def asset_diff(
     else:
         columns = ["asset", "type", "criticality", "hostname", "ips"]
         typer.echo(
-            render_table(columns, [_asset_diff_row(a) for a in result.new], title="New (surface)")
+            render_table(
+                columns, [_asset_diff_row(a) for a in result.new], title=say("New (surface)")
+            )
         )
         typer.echo(
-            render_table(columns, [_asset_diff_row(a) for a in result.removed], title="Removed")
+            render_table(
+                columns, [_asset_diff_row(a) for a in result.removed], title=say("Removed")
+            )
         )
         typer.echo(
             render_table(
@@ -954,13 +1023,16 @@ def asset_diff(
                     ]
                     for item in result.persistent
                 ],
-                title="Persistent",
+                title=say("Persistent"),
             )
         )
     summary = result.summary()
     typer.echo(
-        "vulcan: {new} new, {removed} removed, {persistent} persistent "
-        "({surface_changed} surface-changed)".format(**summary),
+        say(
+            "vulcan: %(new)s new, %(removed)s removed, "
+            "%(persistent)s persistent (%(surface_changed)s surface-changed)",
+            **summary,
+        ),
         err=True,
     )
     raise typer.Exit(code=ExitCode.FINDINGS if result.surface_expanded else ExitCode.OK)
@@ -990,7 +1062,7 @@ def trend(
     otherwise.
     """
     if len(snapshot) < 2:
-        typer.echo("vulcan: trend needs at least two --snapshot bundles", err=True)
+        typer.echo(say("vulcan: trend needs at least two --snapshot bundles"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         snapshots = [
@@ -1007,7 +1079,7 @@ def trend(
             for path in snapshot
         ]
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     result = build_finding_trend(snapshots)
@@ -1029,7 +1101,7 @@ def trend(
             ]
             for point in result.points
         ]
-        typer.echo(render_table(columns, rows, title="Finding trend (oldest first)"))
+        typer.echo(render_table(columns, rows, title=say("Finding trend (oldest first)")))
     raise typer.Exit(code=ExitCode.FINDINGS if result.regressed else ExitCode.OK)
 
 
@@ -1075,7 +1147,7 @@ def lifecycle(
             for path in snapshot
         ]
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     result: FindingLifecycle = classify_lifecycle(snapshots)
@@ -1083,24 +1155,29 @@ def lifecycle(
         typer.echo(json.dumps(result.to_dict(), indent=2, sort_keys=True))
     else:
         columns = ["risk", "severity", "title", "asset", "cve"]
-        typer.echo(render_table(columns, [_diff_row(f) for f in result.new], title="New"))
+        typer.echo(render_table(columns, [_diff_row(f) for f in result.new], title=say("New")))
         typer.echo(
             render_table(
                 [*columns, "absent for"],
                 [[*_diff_row(item.current), str(item.absent_for)] for item in result.reappeared],
-                title="Reappeared",
+                title=say("Reappeared"),
             )
         )
         typer.echo(
             render_table(
-                columns, [_diff_row(p.current) for p in result.persistent], title="Persistent"
+                columns, [_diff_row(p.current) for p in result.persistent], title=say("Persistent")
             )
         )
-        typer.echo(render_table(columns, [_diff_row(f) for f in result.resolved], title="Resolved"))
+        typer.echo(
+            render_table(columns, [_diff_row(f) for f in result.resolved], title=say("Resolved"))
+        )
     summary = result.summary()
     typer.echo(
-        "vulcan: {new} new, {reappeared} reappeared, {persistent} persistent, "
-        "{resolved} resolved ({worsened} worsened)".format(**summary),
+        say(
+            "vulcan: %(new)s new, %(reappeared)s reappeared, "
+            "%(persistent)s persistent, %(resolved)s resolved (%(worsened)s worsened)",
+            **summary,
+        ),
         err=True,
     )
     regression = bool(result.new) or result.has_reappearances
@@ -1154,14 +1231,16 @@ def comparative_report(
     or the attack surface grew), ``0`` otherwise.
     """
     if report_format not in ("markdown", "json"):
-        typer.echo("vulcan: --format must be 'markdown' or 'json'", err=True)
+        typer.echo(say("vulcan: --format must be 'markdown' or 'json'"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     if len(snapshot) < 2:
-        typer.echo("vulcan: comparative-report needs at least two --snapshot bundles", err=True)
+        typer.echo(
+            say("vulcan: comparative-report needs at least two --snapshot bundles"), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE)
     if bool(asset_baseline) != bool(asset_current):
         typer.echo(
-            "vulcan: the attack-surface diff needs both --asset-baseline and --asset-current",
+            say("vulcan: the attack-surface diff needs both --asset-baseline and --asset-current"),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -1208,7 +1287,7 @@ def comparative_report(
             engagement=engagement,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     rendered = (
@@ -1218,13 +1297,21 @@ def comparative_report(
     )
     if output is not None:
         atomic_write_text(output, rendered if rendered.endswith("\n") else rendered + "\n")
-        typer.echo(safe_terminal_text(f"vulcan: comparative report written to {output}"), err=True)
+        typer.echo(
+            safe_terminal_text(
+                say("vulcan: comparative report written to %(output)s", output=output)
+            ),
+            err=True,
+        )
     else:
         typer.echo(rendered)
     summary = result.lifecycle.summary()
     typer.echo(
-        "vulcan: {new} new, {reappeared} reappeared, {persistent} persistent, "
-        "{resolved} resolved".format(**summary),
+        say(
+            "vulcan: %(new)s new, %(reappeared)s reappeared, "
+            "%(persistent)s persistent, %(resolved)s resolved",
+            **summary,
+        ),
         err=True,
     )
     raise typer.Exit(code=ExitCode.FINDINGS if result.has_regression else ExitCode.OK)
@@ -1233,35 +1320,43 @@ def comparative_report(
 def _explanation_lines(explanation: FindingExplanation) -> list[str]:
     """Render one explanation as an accessible, labelled text block."""
     lines = [safe_terminal_text(explanation.summary_line()), ""]
-    lines.append("  Risk factors:")
+    lines.append(say("  Risk factors:"))
     for item in explanation.risk_factors:
         marker = "*" if item.decisive else "-"
-        lines.append(safe_terminal_text(f"    {marker} {item.detail}"))
+        lines.append(safe_terminal_text(f"    {marker} {tr(item.detail)}"))
     # Each claim is shown with its epistemic class so a reader never mistakes a
     # derived value for an observation.
-    for label, entries in (("Observed", explanation.observed), ("Derived", explanation.derived)):
-        lines.append(f"  {label}:")
+    for heading, entries in (
+        (say("  Observed:"), explanation.observed),
+        (say("  Derived:"), explanation.derived),
+    ):
+        lines.append(heading)
         lines.extend(
-            safe_terminal_text(f"    - [{s.epistemic_class.value}] {s.text}") for s in entries
+            safe_terminal_text(f"    - [{s.epistemic_class.value}] {tr(s.text)}") for s in entries
         )
-    lines.append("  Limits:")
-    lines.extend(safe_terminal_text(f"    - {entry}") for entry in explanation.limits)
+    lines.append(say("  Limits:"))
+    lines.extend(safe_terminal_text(f"    - {tr(entry)}") for entry in explanation.limits)
     if explanation.verifications:
-        lines.append("  Necessary verifications:")
-        lines.extend(safe_terminal_text(f"    - {entry}") for entry in explanation.verifications)
+        lines.append(say("  Necessary verifications:"))
+        lines.extend(
+            safe_terminal_text(f"    - {tr(entry)}") for entry in explanation.verifications
+        )
     if explanation.remediation:
-        lines.append("  Remediation:")
-        lines.append(safe_terminal_text(f"    {explanation.remediation}"))
+        lines.append(say("  Remediation:"))
+        lines.append(safe_terminal_text(f"    {tr(explanation.remediation)}"))
     if explanation.run:
         run = explanation.run
-        lines.append("  Run (signed evidence verified):")
+        lines.append(say("  Run (signed evidence verified):"))
         lines.extend(
             safe_terminal_text(f"    - {label}: {value}")
             for label, value in (
-                ("engine", f"{run.engine} {run.detected_version or 'version unknown'}"),
-                *(("data", f"{item.name} {item.pinned_version}") for item in run.data),
-                ("command", " ".join(run.command)),
-                ("evidence", run.evidence_sha256),
+                (
+                    say("engine"),
+                    f"{run.engine} {run.detected_version or say('version unknown')}",
+                ),
+                *((say("data"), f"{item.name} {item.pinned_version}") for item in run.data),
+                (say("command"), " ".join(run.command)),
+                (say("evidence"), run.evidence_sha256),
             )
         )
     return lines
@@ -1273,8 +1368,10 @@ def _load_verified_run(
     """One Themis result and its run, only when the evidence verifies and matches it."""
     if key is None or len(inputs) != 1:
         raise ValueError(
-            "--engine-evidence needs --evidence-public-key and exactly one --input, "
-            "the Themis result of that run"
+            msg(
+                "--engine-evidence needs --evidence-public-key and exactly one --input, "
+                "the Themis result of that run"
+            )
         )
     result = load_themis_result(inputs[0])
     public_pem = read_regular_text(key, max_bytes=16_384, label="evidence public key")
@@ -1330,7 +1427,7 @@ def explain(
                 max_total_items=max_total_items,
             )
     except (*_APPLICATION_ERRORS, EvidenceError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     ordered = sorted(findings, key=lambda f: (-f.risk_score(), f.finding_id))
@@ -1342,7 +1439,10 @@ def explain(
         for item in explanations:
             blocks.append("\n".join(_explanation_lines(item)))
         typer.echo("\n\n".join(blocks))
-    typer.echo(f"vulcan: explained {len(explanations)} finding(s)", err=True)
+    typer.echo(
+        say("vulcan: explained %(explanations)s finding(s)", explanations=len(explanations)),
+        err=True,
+    )
     raise typer.Exit(code=ExitCode.OK)
 
 
@@ -1384,13 +1484,17 @@ def correlate(
     """
     if bool(case) != bool(events):
         typer.echo(
-            safe_terminal_text("vulcan: ioc-event correlation needs both --case and --events."),
+            safe_terminal_text(
+                say("vulcan: ioc-event correlation needs both --case and --events.")
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
     if not findings and not (case and events):
         typer.echo(
-            safe_terminal_text("vulcan: provide --findings, and/or --case together with --events."),
+            safe_terminal_text(
+                say("vulcan: provide --findings, and/or --case together with --events.")
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -1418,7 +1522,7 @@ def correlate(
                 max_total_items=max_total_items,
             )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     document = correlations_document(loaded, indicators=indicators, events=loaded_events)
@@ -1441,10 +1545,12 @@ def correlate(
             render_table(
                 ["kind", "key", "members", "sources", "epistemic class"],
                 rows,
-                title="Correlations",
+                title=say("Correlations"),
             )
         )
-    typer.echo(f"vulcan: {len(correlations)} correlation(s)", err=True)
+    typer.echo(
+        say("vulcan: %(correlations)s correlation(s)", correlations=len(correlations)), err=True
+    )
     raise typer.Exit(code=ExitCode.OK)
 
 
@@ -1471,7 +1577,7 @@ def export_command(
     is deterministic and diffable.
     """
     if kind not in {"findings", "assets"}:
-        typer.echo("vulcan: --kind must be 'findings' or 'assets'", err=True)
+        typer.echo(say("vulcan: --kind must be 'findings' or 'assets'"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         loader = load_findings if kind == "findings" else load_assets
@@ -1485,7 +1591,7 @@ def export_command(
         serialise = portable_export_findings if kind == "findings" else portable_export_assets
         atomic_write_text(output, serialise(loaded), mode=0o600)  # type: ignore[arg-type]
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     typer.echo(json.dumps({"kind": kind, "exported": len(loaded), "output": str(output)}, indent=2))
 
@@ -1503,14 +1609,14 @@ def import_command(
     nothing. The output is a canonical JSON array the Olympus loaders accept.
     """
     if kind not in {"findings", "assets"}:
-        typer.echo("vulcan: --kind must be 'findings' or 'assets'", err=True)
+        typer.echo(say("vulcan: --kind must be 'findings' or 'assets'"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         text = read_regular_text(input_file, max_bytes=_MAX_IMPORT_BYTES, label="vulcan import")
         parse = portable_import_findings if kind == "findings" else portable_import_assets
         records: list[Finding] | list[Asset] = parse(text)
     except (OSError, ValueError, PortabilityError) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: invalid import: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: invalid import: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     bundle = [record.model_dump(mode="json") for record in records]
     atomic_write_text(output, json.dumps(bundle, indent=2, sort_keys=True) + "\n", mode=0o600)
@@ -1538,20 +1644,25 @@ def encrypt_bundle_command(
     try:
         text = read_regular_text(input_file, max_bytes=_MAX_IMPORT_BYTES, label="bundle encrypt")
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: cannot read bundle: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("vulcan: cannot read bundle: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if looks_encrypted(text):
-        typer.echo("vulcan: input is already an encryption envelope", err=True)
+        typer.echo(say("vulcan: input is already an encryption envelope"), err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         json.loads(text)
     except json.JSONDecodeError as exc:
-        typer.echo(safe_terminal_text(f"vulcan: bundle is not valid JSON: {exc.msg}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("vulcan: bundle is not valid JSON: %(msg)s", msg=exc.msg)),
+            err=True,
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         envelope = encrypt_findings_document(text)
     except FindingsEncryptionError as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     atomic_write_text(output, envelope, mode=0o600)
     typer.echo(json.dumps({"encrypted": str(input_file), "output": str(output)}, indent=2))
@@ -1574,19 +1685,24 @@ def decrypt_bundle_command(
     try:
         text = read_regular_text(input_file, max_bytes=_MAX_IMPORT_BYTES, label="bundle decrypt")
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: cannot read envelope: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("vulcan: cannot read envelope: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.USAGE) from exc
     if not looks_encrypted(text):
         typer.echo(
-            f"vulcan: input is not an Olympus encryption envelope "
-            f"(set {FINDINGS_ENCRYPTION_KEY_ENV} and encrypt with 'encrypt-bundle' first)",
+            say(
+                "vulcan: input is not an Olympus encryption envelope (set "
+                "%(findings_encryption_key_env)s and encrypt with 'encrypt-bundle' first)",
+                findings_encryption_key_env=FINDINGS_ENCRYPTION_KEY_ENV,
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
     try:
         plaintext = decrypt_findings_document(text, max_bytes=_MAX_IMPORT_BYTES)
     except FindingsEncryptionError as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     atomic_write_text(output, plaintext, mode=0o600)
     typer.echo(json.dumps({"decrypted": str(input_file), "output": str(output)}, indent=2))
@@ -1616,12 +1732,12 @@ def sarif_import_command(
         text = read_regular_text(input_file, max_bytes=_MAX_IMPORT_BYTES, label="SARIF import")
         document = json.loads(text)
     except (OSError, ValueError) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: cannot read SARIF: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: cannot read SARIF: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     try:
         findings = sarif_to_findings(document, asset_id=asset_id, source=source)
     except SarifImportError as exc:
-        typer.echo(safe_terminal_text(f"vulcan: invalid SARIF: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: invalid SARIF: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     bundle = [finding.model_dump(mode="json") for finding in findings]
     atomic_write_text(output, json.dumps(bundle, indent=2, sort_keys=True) + "\n", mode=0o600)
@@ -1655,7 +1771,7 @@ def sarif_export_command(
             max_total_items=max_total_items,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     document = findings_to_sarif(loaded)
     atomic_write_text(output, json.dumps(document, indent=2, sort_keys=True) + "\n", mode=0o600)
@@ -1692,7 +1808,9 @@ def transitions_backup(
     try:
         info = SqliteFindingTransitionStore.backup_database(database, output)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: transition backup failed: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("vulcan: transition backup failed: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_transition_backup_payload(info), indent=2, sort_keys=True))
 
@@ -1706,7 +1824,10 @@ def transitions_verify_backup(
         info = SqliteFindingTransitionStore.verify_backup(backup)
     except (OSError, ValueError, sqlite3.Error) as exc:
         typer.echo(
-            safe_terminal_text(f"vulcan: transition backup verification failed: {exc}"), err=True
+            safe_terminal_text(
+                say("vulcan: transition backup verification failed: %(exc)s", exc=exc)
+            ),
+            err=True,
         )
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_transition_backup_payload(info), indent=2, sort_keys=True))
@@ -1721,7 +1842,9 @@ def transitions_restore_backup(
     try:
         info = SqliteFindingTransitionStore.restore_backup(backup, database)
     except (OSError, ValueError, sqlite3.Error) as exc:
-        typer.echo(safe_terminal_text(f"vulcan: transition restore failed: {exc}"), err=True)
+        typer.echo(
+            safe_terminal_text(say("vulcan: transition restore failed: %(exc)s", exc=exc)), err=True
+        )
         raise typer.Exit(code=ExitCode.FAILED) from exc
     typer.echo(json.dumps(_transition_backup_payload(info), indent=2, sort_keys=True))
 
@@ -1798,7 +1921,7 @@ def findings_list(
             max_total_items=max_total_items,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     query = FindingFilter(
@@ -1818,9 +1941,13 @@ def findings_list(
         typer.echo(json.dumps([view.detail() for view in views], indent=2, sort_keys=True))
     else:
         rows = [[view.row()[column] for column in LIST_COLUMNS] for view in views]
-        typer.echo(render_table(list(LIST_COLUMNS), rows, title="Findings"))
+        typer.echo(render_table(list(LIST_COLUMNS), rows, title=say("Findings")))
     typer.echo(
-        f"vulcan: {len(views)} finding(s) matched of {len(loaded)} loaded",
+        say(
+            "vulcan: %(views)s finding(s) matched of %(loaded)s loaded",
+            views=len(views),
+            loaded=len(loaded),
+        ),
         err=True,
     )
 
@@ -1849,13 +1976,18 @@ def findings_show(
             max_total_items=max_total_items,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     match = next((finding for finding in loaded if finding.finding_id == finding_id), None)
     if match is None:
         typer.echo(
-            safe_terminal_text(f"vulcan: no finding with id {finding_id!r} in the given file(s)"),
+            safe_terminal_text(
+                say(
+                    "vulcan: no finding with id %(finding_id)s in the given file(s)",
+                    finding_id=repr(finding_id),
+                )
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -1865,7 +1997,11 @@ def findings_show(
         typer.echo(json.dumps(view.detail(), indent=2, sort_keys=True))
     else:
         rows = [[label, value] for label, value in view.display_items()]
-        typer.echo(render_table(["field", "value"], rows, title=f"Finding {finding_id}"))
+        typer.echo(
+            render_table(
+                ["field", "value"], rows, title=say("Finding %(finding_id)s", finding_id=finding_id)
+            )
+        )
 
 
 @findings_app.command("evidence")
@@ -1916,13 +2052,18 @@ def findings_evidence(
             max_total_items=max_total_items,
         )
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     match = next((finding for finding in loaded if finding.finding_id == finding_id), None)
     if match is None:
         typer.echo(
-            safe_terminal_text(f"vulcan: no finding with id {finding_id!r} in the given file(s)"),
+            safe_terminal_text(
+                say(
+                    "vulcan: no finding with id %(finding_id)s in the given file(s)",
+                    finding_id=repr(finding_id),
+                )
+            ),
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE)
@@ -1945,7 +2086,7 @@ def findings_evidence(
             record.evidence_id: record for record in (load_evidence(path) for path in evidence)
         }
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
 
     view = build_finding_evidence_view(
@@ -1961,10 +2102,19 @@ def findings_evidence(
         typer.echo(json.dumps(view.detail(), indent=2, sort_keys=True))
     else:
         rows = [[row[column] for column in EVIDENCE_COLUMNS] for row in view.rows()]
-        typer.echo(render_table(list(EVIDENCE_COLUMNS), rows, title=f"Evidence for {finding_id}"))
+        typer.echo(
+            render_table(
+                list(EVIDENCE_COLUMNS),
+                rows,
+                title=say("Evidence for %(finding_id)s", finding_id=finding_id),
+            )
+        )
     typer.echo(
-        f"vulcan: {len(view.items)} evidence reference(s); "
-        f"custody signature: {view.custody_signature()}",
+        say(
+            "vulcan: %(items)s evidence reference(s); custody signature: %(custody_signature)s",
+            items=len(view.items),
+            custody_signature=view.custody_signature(),
+        ),
         err=True,
     )
 
@@ -2031,20 +2181,27 @@ def transition(
         finding = next((item for item in loaded if item.finding_id == finding_id), None)
         if finding is None:
             typer.echo(
-                safe_terminal_text(f"vulcan: no finding {finding_id!r} in the given bundles"),
+                safe_terminal_text(
+                    say(
+                        "vulcan: no finding %(finding_id)s in the given bundles",
+                        finding_id=repr(finding_id),
+                    )
+                ),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.USAGE)
         if to_status in SUPPRESSED_STATUSES and not reason.strip():
             typer.echo(
-                "vulcan: an accepted-risk or false-positive move requires --reason",
+                say("vulcan: an accepted-risk or false-positive move requires --reason"),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.USAGE)
         if to_status is FindingStatus.CLOSED and not retest_evidence.strip():
             typer.echo(
-                "vulcan: closing a finding requires --retest-evidence "
-                "(an olympus.evidence custody id EVD-YYYY-NNNNN or a SHA-256 digest)",
+                say(
+                    "vulcan: closing a finding requires --retest-evidence (an "
+                    "olympus.evidence custody id EVD-YYYY-NNNNN or a SHA-256 digest)"
+                ),
                 err=True,
             )
             raise typer.Exit(code=ExitCode.USAGE)
@@ -2071,7 +2228,7 @@ def transition(
         # append-only ledger collision-free without a surfaced duplicate error.
         record = store.append_next(built)
     except _APPLICATION_ERRORS as exc:
-        typer.echo(safe_terminal_text(f"vulcan: {exc}"), err=True)
+        typer.echo(safe_terminal_text(say("vulcan: %(exc)s", exc=exc)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
     finally:
         if store is not None:
@@ -2088,4 +2245,4 @@ def transition(
         }
     ]
     columns = ["finding_id", "from", "to", "actor", "retest_evidence", "transition_id"]
-    typer.echo(render(records, columns, output_format, title="Finding transition recorded"))
+    typer.echo(render(records, columns, output_format, title=say("Finding transition recorded")))

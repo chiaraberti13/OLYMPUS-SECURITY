@@ -23,9 +23,10 @@ from textual.widgets.option_list import Option
 
 from olympus import __version__
 from olympus.cli_forms import CommandForm, FieldKind, FormField, form_for, validate_values
+from olympus.cli_language import LANGUAGE_VARIABLE
 from olympus.core.execution import redact_arguments, safe_terminal_text
 from olympus.core.exit_codes import ExitCode, normalize_exit_code
-from olympus.core.i18n import msg, say, tr
+from olympus.core.i18n import current_language, msg, say, tr
 from olympus.tui.catalog import TOOLS, CommandSpec, ToolSpec, commands_for
 
 TOP_BAR = msg(" Menu     Configuration     Operations     Quit!")
@@ -580,7 +581,7 @@ class CommandScreen(Screen[None]):
             self.process = await asyncio.create_subprocess_exec(
                 *argv,
                 cwd=Path.cwd(),
-                env=os.environ.copy(),
+                env={**os.environ, LANGUAGE_VARIABLE: current_language()},
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
