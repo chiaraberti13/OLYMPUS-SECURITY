@@ -13,7 +13,7 @@ from starlette.responses import Response
 from olympus.core.enums import FindingStatus, Severity
 from olympus.core.i18n import msg
 from olympus.core.models import Asset, Finding
-from olympus.integrations.activity import RiskClass
+from olympus.core.risk import RiskClass
 from olympus.themis.jobs import TERMINAL_STATES, JobCheckpoint, JobState, ThemisJob
 from olympus.themis.web_context import safe
 from olympus.vulcan.report import (
@@ -103,7 +103,7 @@ def engine_preflight_summary(
     check cannot run, degrading to an honest note.
     """
     try:
-        from olympus.engines.cli import system_environment
+        from olympus.engines.host import system_environment
         from olympus.engines.preflight import build_preflight_report, preflight_for_scanner
 
         report = build_preflight_report(

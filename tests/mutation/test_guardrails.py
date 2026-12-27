@@ -38,6 +38,7 @@ from olympus.core.finding_lifecycle import (
     transition,
 )
 from olympus.core.models import EngagementScope, Evidence, Finding, FindingTransition
+from olympus.core.risk import RiskClass
 from olympus.core.secrets import EnvSecretProvider
 from olympus.core.signing import generate_keypair
 from olympus.engagements.manifest import (
@@ -52,7 +53,6 @@ from olympus.findings.store import (
     FindingTransitionStoreError,
     SqliteFindingTransitionStore,
 )
-from olympus.integrations.activity import RiskClass
 from olympus.minerva.custody import (
     AcquisitionProvenance,
     CustodyAction,

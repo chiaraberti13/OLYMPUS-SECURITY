@@ -1050,6 +1050,8 @@ def create_app(settings: ApiSettings, observability: Observability | None = None
                 )
             return caller
 
+        # Lets the published surface description read the scope from the route itself.
+        dependency.required_scope = required_scope  # type: ignore[attr-defined]
         # FastAPI resolves the dependency into a Caller at request time.
         return cast(Caller, Depends(dependency))
 
@@ -1266,7 +1268,7 @@ def create_app(settings: ApiSettings, observability: Observability | None = None
         it, so this reflects the node that answers; in a split deployment the engines actually
         used are the worker's, which enforces the same preflight at run time.
         """
-        from olympus.engines.cli import system_environment
+        from olympus.engines.host import system_environment
         from olympus.engines.preflight import build_preflight_report, preflight_for_scanner
 
         verdict = preflight_for_scanner(system_environment(), scanner, allow_missing=allow_missing)

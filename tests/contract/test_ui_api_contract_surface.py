@@ -19,10 +19,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+import pytest
 from fastapi.routing import APIRoute
 
 from olympus.schema_catalog import legacy_schema_bundle
-from olympus.themis.api import ApiSettings, create_app
+from olympus.themis.api import SCOPES, ApiSettings, create_app
+from olympus.themis.surface_contract import (
+    WEB_ONLY,
+    WEB_TO_API,
+    ApiSurface,
+    build_surface,
+    render_surface,
+)
 
 
 def _const(schema: dict[str, Any], field: str) -> str | None:
@@ -110,4 +118,58 @@ def test_finding_explanation_is_one_contract_across_surfaces() -> None:
     assert api_schema == catalog["olympus.finding-explanation"], (
         "the API finding-explanation response must be byte-identical to the published "
         "catalog contract (enum-constrained epistemic_class and confidence)"
+    )
+
+
+# --- the published description of both surfaces ------------------------------ #
+#: API operations with no page of their own, and why.
+_API_ONLY = {
+    "GET /health": "probe",
+    "GET /ready": "probe",
+    "GET /metrics": "monitoring",
+    "GET /api/v1/apollo/rules": "the Apollo page lists the rules beside its form",
+    "GET /api/v1/engines/preflight": "part of the Tools and preview pages",
+    "GET /api/v1/jobs/{job_id}/evidence": "part of the job page",
+}
+#: The only pages that need no scope: they come before, or without, a signed-in identity.
+_OPEN_WEB = {
+    "GET /health",
+    "GET /login",
+    "POST /login",
+    "POST /logout",
+    "POST /language",
+    "GET /",  # signed-in, and sent to the first page its scopes allow
+}
+
+
+@pytest.fixture(scope="module")
+def surface() -> ApiSurface:
+    return build_surface()
+
+
+def test_every_web_page_is_bound_to_an_api_operation_or_says_why(surface: ApiSurface) -> None:
+    pages = {item.key for item in surface.web}
+    assert not set(WEB_TO_API) & set(WEB_ONLY)
+    assert pages == set(WEB_TO_API) | set(WEB_ONLY)
+    operations = {item.key for item in surface.api}
+    assert operations == set(WEB_TO_API.values()) | set(_API_ONLY)
+
+
+def test_a_page_and_its_api_operation_require_the_same_scope(surface: ApiSurface) -> None:
+    api = {item.key: item for item in surface.api}
+    for page in surface.web:
+        if page.api_operation is not None:
+            assert page.scope == api[page.api_operation].scope, page.key
+
+
+def test_nothing_but_the_sign_in_and_the_probes_is_open(surface: ApiSurface) -> None:
+    assert {item.key for item in surface.web if item.scope is None} == _OPEN_WEB
+    assert {item.key for item in surface.api if item.scope is None} == {"GET /health"}
+    assert all(item.scope in SCOPES for item in (*surface.api, *surface.web) if item.scope)
+
+
+def test_the_committed_surface_is_the_live_one() -> None:
+    committed = Path(__file__).resolve().parents[2] / "docs" / "api-surface.json"
+    assert committed.read_text(encoding="utf-8") == render_surface(), (
+        "the public surface changed: run python scripts/generate_api_reference.py and review it"
     )

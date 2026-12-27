@@ -27,6 +27,11 @@ reject newer versions. Themis job storage maintains its own physical version.
 | Finding explanation | `olympus.finding-explanation` | `1.0.0` | `vulcan.explain` core; CLI `vulcan explain`, API `/api/v1/vulcan/explain`, report `--explanations` companion (`olympus.finding-explanations`) |
 | Correlation | `olympus.correlation` | `1.0.0` | `vulcan.correlate` core; CLI `vulcan correlate` (set as `olympus.correlations`); see [correlation.md](correlation.md) |
 
+The HTTP surface itself is a contract, `olympus.api-surface` `1.0.0`:
+[`docs/api-surface.json`](api-surface.json) lists each API operation and Web
+page with its method, path, required scope and contracts, and names the API operation behind
+each page. A test compares it with the live routes, so a change of surface is always reviewed.
+
 Apollo alerts carry the source `rule_id` and validated `mitre_attack` techniques;
 their optional introduction is compatible within `1.0.0`. Athena job results are
 versioned as `olympus.athena.result` and contain one shared scan-job contract plus

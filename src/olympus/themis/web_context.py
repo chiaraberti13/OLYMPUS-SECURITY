@@ -196,6 +196,8 @@ class WebContext:
                 )
             return session
 
+        # Lets the published surface description read the scope from the route itself.
+        dependency.required_scope = scope  # type: ignore[attr-defined]
         # FastAPI resolves the dependency into a WebSession at request time.
         return cast(WebSession, Depends(dependency))
 

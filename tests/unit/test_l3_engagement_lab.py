@@ -73,6 +73,8 @@ def test_live_scan_is_engagement_signed_and_evidenced() -> None:
     assert "--lab-policy" not in text
     # nmap scans a host; the manifest scope covers the bare host.
     assert "--kind host" in text
+    # httpx and nuclei scan a URL on that same host.
+    assert "--kind url" in text
 
 
 def test_manifest_generation_runs_inside_the_scanner_image() -> None:

@@ -26,8 +26,8 @@ from __future__ import annotations
 import re
 import shutil
 
+from olympus.core.diagnostics import Check, Report, binary_version
 from olympus.integrations.capabilities import API_CONFIGURATION, inspect, is_configured
-from olympus.integrations.diagnostics import Check, Report, binary_version
 from olympus.integrations.maturity import record_for
 from olympus.integrations.scanners import REGISTRY, ScannerSpec
 from olympus.themis.registry import implemented

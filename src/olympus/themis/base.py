@@ -200,9 +200,9 @@ class ScannerAdapter(ABC):
                 continue
             if output.exit_code not in self.success_exit_codes:
                 continue
-            lines = (output.stdout or output.stderr).strip().splitlines()
-            if lines:
-                return _safe_line(lines[0], 500)
+            line = version_line(f"{output.stdout}\n{output.stderr}")
+            if line:
+                return line
         return path
 
     def recognises(self, version_output: str) -> bool:
@@ -499,6 +499,18 @@ def _evidence(output: CommandOutput) -> str:
 #: ANSI CSI/OSC escape sequences. Engines colour their banners even when piped (nuclei,
 #: wafw00f), and ``translate``-style control stripping would leave their ``[34m`` tails.
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
+
+
+#: A dotted version number that stands on its own.
+VERSION_TOKEN = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+)*[A-Za-z0-9]*)")
+
+
+def version_line(output: str) -> str:
+    """The line that states the version, past any logo or warning printed before it."""
+    lines = [_safe_line(line, 500) for line in output.splitlines() if line.strip()]
+    numbered = [line for line in lines if VERSION_TOKEN.search(line)]
+    named = [line for line in numbered if "version" in line.lower()]
+    return next(iter(named or numbered or lines), "")
 
 
 def _safe_line(value: str, maximum: int) -> str:

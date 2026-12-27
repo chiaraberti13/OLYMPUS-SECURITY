@@ -30,12 +30,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
-from olympus.integrations.activity import (
-    RISK_EXPLANATION,
-    ActivityType,
-    RiskClass,
-    profile,
-)
+from olympus.core.risk import RiskClass
+from olympus.integrations.activity import RISK_EXPLANATION, ActivityType, profile
 from olympus.integrations.scanners import by_name
 from olympus.themis.application import ThemisRunRequest, ThemisScope
 from olympus.themis.base import ScannerAdapter

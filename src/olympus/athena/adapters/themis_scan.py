@@ -48,7 +48,7 @@ _OK_STATES = frozenset({ExecutionState.LIVE, ExecutionState.SIMULATION})
 
 
 def _engine_preflight(scanner: str) -> PreflightVerdict:
-    from olympus.engines.cli import system_environment
+    from olympus.engines.host import system_environment
     from olympus.engines.preflight import preflight_for_scanner
 
     return preflight_for_scanner(system_environment(), scanner)

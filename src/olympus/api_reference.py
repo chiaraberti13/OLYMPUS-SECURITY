@@ -37,8 +37,9 @@ Every versioned Olympus HTTP endpoint, generated from the live OpenAPI schema of
 the Themis application (`olympus.themis.api:create_app`) — the single source of
 truth, so this page cannot drift from the real API. Each operation names the
 versioned request/response contract it accepts and returns. Authentication uses
-an API key or bearer token; the per-endpoint scope is documented in
-`docs/web.md`. Do not edit the generated block by hand; run
+an API key or bearer token that holds the scope named here. The same surface, with
+the Web pages bound to each operation, is published as data in
+`docs/api-surface.json`. Do not edit the generated block by hand; run
 `python scripts/generate_api_reference.py` (or `--check` in CI) instead.
 """
 
@@ -127,8 +128,15 @@ def _response_contract(operation: dict[str, Any], components: dict[str, Any]) ->
     return "—"
 
 
+def _live_scopes() -> dict[str, str]:
+    from olympus.themis.surface_contract import build_surface
+
+    return {item.key: item.scope for item in build_surface().api if item.scope is not None}
+
+
 def render_api_reference(document: dict[str, Any] | None = None) -> str:
     """Return the deterministic Markdown body for every documented API operation."""
+    scopes = _live_scopes() if document is None else {}
     schema = document if document is not None else openapi_document()
     components = schema.get("components", {}).get("schemas", {})
     paths = schema.get("paths", {})
@@ -147,9 +155,12 @@ def render_api_reference(document: dict[str, Any] | None = None) -> str:
             tags = ", ".join(operation.get("tags", []) or []) or "—"
             request = _request_contract(operation, components)
             response = _response_contract(operation, components)
-            out.append("| Tags | Request contract | Response contract |")
-            out.append("| --- | --- | --- |")
-            out.append(f"| {_cell(tags)} | {request} | {response} |")
+            scope = scopes.get(f"{method.upper()} {path}")
+            out.append("| Tags | Scope | Request contract | Response contract |")
+            out.append("| --- | --- | --- | --- |")
+            out.append(
+                f"| {_cell(tags)} | {f'`{scope}`' if scope else '—'} | {request} | {response} |"
+            )
             out.append("")
     return "\n".join(out).rstrip() + "\n"
 

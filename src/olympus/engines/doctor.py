@@ -21,7 +21,6 @@ from __future__ import annotations
 import importlib
 import os
 import platform
-import re
 import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
@@ -37,7 +36,7 @@ from olympus.core.models import OlympusModel
 from olympus.engines.loader import load_all, load_all_data
 from olympus.engines.schema import EngineManifest
 from olympus.integrations.scanners import by_name
-from olympus.themis.base import ScannerAdapter, _safe_line
+from olympus.themis.base import VERSION_TOKEN, ScannerAdapter, version_line
 
 Which = Callable[[str], str | None]
 #: Runs a fixed argv, returns ``(exit_code, combined_output)``; never raises.
@@ -45,7 +44,6 @@ Probe = Callable[[list[str]], tuple[int, str]]
 #: ``git rev-parse HEAD`` of a checkout directory, or ``None`` when it is not one.
 GitHead = Callable[[str], str | None]
 
-_VERSION_TOKEN = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+)*[A-Za-z0-9]*)")
 _ENTRYPOINT_PREFIX = "olympus."
 
 
@@ -382,17 +380,8 @@ def adapter_for(manifest: EngineManifest) -> ScannerAdapter | None:
     return instance
 
 
-def _version_line(output: str) -> str:
-    """The line that carries the version (banners come first and say nothing)."""
-    lines = [_safe_line(line, 500) for line in output.splitlines() if line.strip()]
-    for line in lines:
-        if _VERSION_TOKEN.search(line):
-            return line
-    return lines[0] if lines else ""
-
-
 def _version_check(manifest: EngineManifest, text: str) -> str:
-    tokens = [match.group(1).lower() for match in _VERSION_TOKEN.finditer(text)]
+    tokens = [match.group(1).lower() for match in VERSION_TOKEN.finditer(text)]
     if not tokens:
         return "unknown"
     engine = manifest.engine
@@ -503,7 +492,7 @@ def _inspect(
             install_command=install,
         )
     code, output = env.probe(list(engine.presence_probe))
-    text = _version_line(output)
+    text = version_line(output)
     missing = _missing_prerequisites(manifest, env)
     if code != 0 and missing:
         return EngineStatus(

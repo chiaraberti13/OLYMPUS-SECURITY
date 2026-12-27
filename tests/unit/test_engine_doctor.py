@@ -26,6 +26,7 @@ from olympus.engines.doctor import (
     verdict,
 )
 from olympus.engines.loader import ENGINES_ROOT, load_all, load_all_data, parse_manifest
+from olympus.themis.base import version_line
 
 pytestmark = pytest.mark.unit
 
@@ -456,3 +457,23 @@ def test_a_host_where_nothing_can_run_blocks(
 def test_the_real_host_can_be_described() -> None:
     facts = HostFacts.from_system()
     assert facts.system and facts.machine and facts.scratch_writable
+
+
+def test_the_version_is_read_past_logos_and_warnings() -> None:
+    # Real output of httpx 1.13.1 and nuclei 3.11.1 in the scanner image.
+    httpx = (
+        "\n    __    __  __       _  __\n   / /_  / /_/ /_____ | |/ /\n\n"
+        "\t\tprojectdiscovery.io\n\n[\x1b[34mINF\x1b[0m] Current Version: v1.13.1\n"
+    )
+    assert version_line(httpx) == "[INF] Current Version: v1.13.1"
+    nuclei = (
+        "WARNING: sonic/ast only supports (go1.17~1.26 and amd64 CPU), fallback to encoding/json\n"
+        "[\x1b[34mINF\x1b[0m] Nuclei Engine Version: v3.11.1\n[INF] PDCP Directory: .pdcp\n"
+    )
+    assert version_line(nuclei) == "[INF] Nuclei Engine Version: v3.11.1"
+    assert version_line("Nmap version 7.992 ( https://nmap.org )") == (
+        "Nmap version 7.992 ( https://nmap.org )"
+    )
+    assert version_line("1.10.12#stable") == "1.10.12#stable"
+    assert version_line("no number here") == "no number here"
+    assert version_line("") == ""

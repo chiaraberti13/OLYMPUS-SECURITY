@@ -7,9 +7,9 @@ import json
 import typer
 
 from olympus.core.coverage import RunStatus, classify_run_status, exit_code_for
+from olympus.core.diagnostics import Check, Report
 from olympus.core.exit_codes import ExitCode
 from olympus.core.paths import audit_log_path
-from olympus.integrations.diagnostics import Check, Report
 
 #: Themis writes this audit log whether or not the operator asked for it, so it
 #: defaults to the per-user state directory rather than the working directory.

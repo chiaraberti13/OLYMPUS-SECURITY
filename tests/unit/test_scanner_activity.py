@@ -8,19 +8,17 @@ complete, deterministic and fails safe (an unmapped scanner is never passive).
 
 from __future__ import annotations
 
+from olympus.core.risk import RiskClass, risk_within, within_product_scope
 from olympus.integrations.activity import (
     ACTIVITY_CATALOGUE,
     RISK_EXPLANATION,
     ActivityType,
-    RiskClass,
     activity_info,
     classify,
     profile,
     profiles,
     recommended_scanner,
-    risk_within,
     scanners_for_activity,
-    within_product_scope,
 )
 from olympus.integrations.scanners import REGISTRY, ScannerSpec, by_name
 

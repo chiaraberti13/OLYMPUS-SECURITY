@@ -9,7 +9,7 @@ import pytest
 from typer.testing import CliRunner
 
 from olympus.cli import app
-from olympus.core.restore_drill import run_drill
+from olympus.restore_drill import run_drill
 
 runner = CliRunner()
 

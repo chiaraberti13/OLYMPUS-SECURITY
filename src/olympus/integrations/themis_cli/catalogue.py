@@ -377,8 +377,8 @@ def themis_preview(
         manifest = None
 
     if require_engine:
-        from olympus.engines.cli import system_environment
         from olympus.engines.doctor import EngineState
+        from olympus.engines.host import system_environment
         from olympus.engines.preflight import scanner_readiness
 
         status = scanner_readiness(system_environment(), scanner)
@@ -517,9 +517,9 @@ def themis_smart_scan(
     reproducible — the same inputs always yield the same plan and digest.
     """
     from olympus.core.output import OutputFormat
+    from olympus.core.risk import RiskClass
     from olympus.engagements.resolve import require_engagement
     from olympus.engagements.store import ENGAGEMENTS_DB_NAME, EngagementStoreError
-    from olympus.integrations.activity import RiskClass
     from olympus.integrations.capabilities import inventory
     from olympus.integrations.smartscan import ScanObjective, propose_pipeline
 

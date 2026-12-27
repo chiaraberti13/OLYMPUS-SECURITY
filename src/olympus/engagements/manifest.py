@@ -14,13 +14,14 @@ import re
 from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator, model_validator
 
 from olympus.core.ids import new_id
 from olympus.core.models import EngagementScope, OlympusModel, is_canonical_engagement_id
+from olympus.core.risk import RiskClass, risk_within
 from olympus.core.signing import SigningError, sign, verify
-from olympus.integrations.activity import RiskClass, risk_within
 
 _TECHNIQUE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$")
 _DIGEST_RE = re.compile(r"^[a-f0-9]{64}$")
@@ -129,8 +130,32 @@ class EngagementManifest(OlympusModel):
         return (
             self.valid_from.astimezone(UTC) <= instant < self.expires_at.astimezone(UTC)
             and technique in self.allowed_techniques
-            and self.scope.covers(target)
+            and _scope_covers(self.scope, target)
         )
+
+
+def _scope_covers(scope: EngagementScope, target: str) -> bool:
+    """Match a host verbatim, and a URL by its host, as every other scope check does.
+
+    Scope entries are host names, so an engine that takes a URL would otherwise never be
+    authorized. An entry that is itself a URL keeps authorizing only that exact URL. An
+    address with credentials is refused: its host is easy to misread.
+    """
+    if "://" not in target:
+        return scope.covers(target)
+    try:
+        parts = urlsplit(target)
+        host = parts.hostname
+    except ValueError:
+        return False
+    if not host or "@" in parts.netloc or parts.scheme not in {"http", "https"}:
+        return False
+    if scope.covers(host):
+        return True
+    # Whole-URL entries compare exactly: matching the end of a URL like the end of a host
+    # name would accept ``https://elsewhere/#.example.com``.
+    excluded = not EngagementScope(included=(host,), excluded=scope.excluded).covers(host)
+    return not excluded and target.strip().lower() in scope.included
 
 
 class SignedEngagementManifest(OlympusModel):

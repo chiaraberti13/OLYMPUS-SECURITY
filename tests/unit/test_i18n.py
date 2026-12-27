@@ -31,9 +31,10 @@ from olympus.core.i18n import (
     tr,
     use_language,
 )
+from olympus.core.risk import RiskClass
 from olympus.engines.doctor import EngineState
 from olympus.engines.loader import load_all
-from olympus.integrations.activity import ActivityType, RiskClass
+from olympus.integrations.activity import ActivityType
 from olympus.integrations.maturity import Maturity
 from olympus.integrations.scanners import KIND
 from olympus.minerva.custody import CustodyAction

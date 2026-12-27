@@ -1,0 +1,600 @@
+{
+  "api": [
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/apollo/evaluate",
+      "request": "ApolloEvaluationRequest",
+      "response": "olympus.apollo-evaluation 1.0.0",
+      "scope": "apollo:run"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/apollo/rules",
+      "request": null,
+      "response": "olympus.apollo-rule-list 1.0.0",
+      "scope": "apollo:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/argus/ct-subdomains",
+      "request": "ArgusCtRequest",
+      "response": "olympus.argus-ct-subdomains 1.0.0",
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/artemis/fingerprint",
+      "request": "ArtemisFingerprintRequest",
+      "response": "olympus.artemis-fingerprint 1.0.0",
+      "scope": "artemis:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/athena/plan",
+      "request": "AthenaPlanRequest",
+      "response": "olympus.athena-plan 1.0.0",
+      "scope": "athena:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/athena/profiles",
+      "request": null,
+      "response": "olympus.athena-profile-list 1.0.0",
+      "scope": "athena:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/capabilities",
+      "request": null,
+      "response": null,
+      "scope": "capabilities:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/engagements",
+      "request": null,
+      "response": "olympus.themis-engagement-list 1.0.0",
+      "scope": "engagements:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/engagements/{engagement_id}",
+      "request": null,
+      "response": "olympus.engagement 1.0.0",
+      "scope": "engagements:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/engines/preflight",
+      "request": null,
+      "response": "olympus.engine-preflight 1.1.0",
+      "scope": "capabilities:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/helios/identify-service",
+      "request": "HeliosIdentifyRequest",
+      "response": "olympus.helios-service-identification 1.0.0",
+      "scope": "helios:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/hermes/scan-text",
+      "request": "HermesScanRequest",
+      "response": "olympus.hermes-secret-scan 1.0.0",
+      "scope": "hermes:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/jobs",
+      "request": null,
+      "response": "olympus.themis-job-list 4.0.0",
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/jobs",
+      "request": "JobSubmission",
+      "response": "olympus.themis-job 4.0.0",
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}",
+      "request": null,
+      "response": "olympus.themis-job 4.0.0",
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/jobs/{job_id}/cancel",
+      "request": null,
+      "response": "olympus.themis-job 4.0.0",
+      "scope": "jobs:cancel"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}/evidence",
+      "request": null,
+      "response": "olympus.engine-run-evidence-verification 1.0.0",
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/metis/extract",
+      "request": "MetisExtractionRequest",
+      "response": "olympus.metis-extraction 1.0.0",
+      "scope": "metis:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/minerva/verify-ledger",
+      "request": "MinervaLedgerVerificationRequest",
+      "response": "olympus.minerva-ledger-verification 1.0.0",
+      "scope": "minerva:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/proteus/validate-campaign",
+      "request": "ProteusCampaignValidationRequest",
+      "response": "olympus.proteus-campaign-validation 1.0.0",
+      "scope": "proteus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/vulcan/correlate",
+      "request": "VulcanCorrelateRequest",
+      "response": "olympus.correlations 1.0.0",
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/api/v1/vulcan/explain",
+      "request": "olympus.finding 1.0.0",
+      "response": "olympus.finding-explanation 1.1.0",
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/health",
+      "request": null,
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/metrics",
+      "request": null,
+      "response": null,
+      "scope": "capabilities:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/ready",
+      "request": null,
+      "response": null,
+      "scope": "capabilities:read"
+    }
+  ],
+  "schema_name": "olympus.api-surface",
+  "schema_version": "1.0.0",
+  "web": [
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/",
+      "request": null,
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/advanced",
+      "request": null,
+      "response": null,
+      "scope": "capabilities:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/apollo",
+      "request": null,
+      "response": null,
+      "scope": "apollo:read"
+    },
+    {
+      "api_operation": "POST /api/v1/apollo/evaluate",
+      "method": "POST",
+      "path": "/apollo/evaluate",
+      "request": "Body_apollo_evaluate_apollo_evaluate_post",
+      "response": null,
+      "scope": "apollo:run"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/argus",
+      "request": null,
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": "POST /api/v1/argus/ct-subdomains",
+      "method": "POST",
+      "path": "/argus/ct-subdomains",
+      "request": "Body_argus_ct_subdomains_argus_ct_subdomains_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/artemis",
+      "request": null,
+      "response": null,
+      "scope": "artemis:read"
+    },
+    {
+      "api_operation": "POST /api/v1/artemis/fingerprint",
+      "method": "POST",
+      "path": "/artemis/fingerprint",
+      "request": "Body_artemis_fingerprint_artemis_fingerprint_post",
+      "response": null,
+      "scope": "artemis:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/assessments/new",
+      "request": null,
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/assessments/preview",
+      "request": "Body_preview_assessment_assessments_preview_post",
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/assessments/smart",
+      "request": null,
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/assessments/smart/plan",
+      "request": "Body_smart_scan_plan_assessments_smart_plan_post",
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": "GET /api/v1/athena/profiles",
+      "method": "GET",
+      "path": "/athena",
+      "request": null,
+      "response": null,
+      "scope": "athena:read"
+    },
+    {
+      "api_operation": "POST /api/v1/athena/plan",
+      "method": "POST",
+      "path": "/athena/plan",
+      "request": "Body_athena_plan_athena_plan_post",
+      "response": null,
+      "scope": "athena:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/correlations",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": "POST /api/v1/vulcan/correlate",
+      "method": "POST",
+      "path": "/correlations",
+      "request": "Body_correlations_run_correlations_post",
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": "GET /api/v1/engagements",
+      "method": "GET",
+      "path": "/engagements",
+      "request": null,
+      "response": null,
+      "scope": "engagements:read"
+    },
+    {
+      "api_operation": "GET /api/v1/engagements/{engagement_id}",
+      "method": "GET",
+      "path": "/engagements/{engagement_id}",
+      "request": null,
+      "response": null,
+      "scope": "engagements:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/explain",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": "POST /api/v1/vulcan/explain",
+      "method": "POST",
+      "path": "/explain",
+      "request": "Body_explain_run_explain_post",
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/findings",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/findings/attack",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/findings/diff",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/findings/report",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/findings/{finding_id}",
+      "request": null,
+      "response": null,
+      "scope": "findings:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/findings/{finding_id}/transition",
+      "request": "Body_transition_finding_findings__finding_id__transition_post",
+      "response": null,
+      "scope": "findings:write"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/health",
+      "request": null,
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/helios",
+      "request": null,
+      "response": null,
+      "scope": "helios:read"
+    },
+    {
+      "api_operation": "POST /api/v1/helios/identify-service",
+      "method": "POST",
+      "path": "/helios/identify",
+      "request": "Body_helios_identify_helios_identify_post",
+      "response": null,
+      "scope": "helios:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/hermes",
+      "request": null,
+      "response": null,
+      "scope": "hermes:read"
+    },
+    {
+      "api_operation": "POST /api/v1/hermes/scan-text",
+      "method": "POST",
+      "path": "/hermes/scan",
+      "request": "Body_hermes_scan_hermes_scan_post",
+      "response": null,
+      "scope": "hermes:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/incidents",
+      "request": null,
+      "response": null,
+      "scope": "incidents:read"
+    },
+    {
+      "api_operation": "GET /api/v1/jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "request": null,
+      "response": null,
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": "POST /api/v1/jobs",
+      "method": "POST",
+      "path": "/jobs",
+      "request": "Body_submit_job_jobs_post",
+      "response": null,
+      "scope": "jobs:write"
+    },
+    {
+      "api_operation": "GET /api/v1/jobs/{job_id}",
+      "method": "GET",
+      "path": "/jobs/{job_id}",
+      "request": null,
+      "response": null,
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": "POST /api/v1/jobs/{job_id}/cancel",
+      "method": "POST",
+      "path": "/jobs/{job_id}/cancel",
+      "request": "Body_cancel_job_jobs__job_id__cancel_post",
+      "response": null,
+      "scope": "jobs:cancel"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/jobs/{job_id}/events",
+      "request": null,
+      "response": null,
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/jobs/{job_id}/report",
+      "request": null,
+      "response": null,
+      "scope": "jobs:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/language",
+      "request": "Body_choose_language_language_post",
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/login",
+      "request": null,
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/login",
+      "request": "Body_login_login_post",
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/logout",
+      "request": null,
+      "response": null,
+      "scope": null
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/metis",
+      "request": null,
+      "response": null,
+      "scope": "metis:read"
+    },
+    {
+      "api_operation": "POST /api/v1/metis/extract",
+      "method": "POST",
+      "path": "/metis/extract",
+      "request": "Body_metis_extract_metis_extract_post",
+      "response": null,
+      "scope": "metis:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/minerva",
+      "request": null,
+      "response": null,
+      "scope": "minerva:read"
+    },
+    {
+      "api_operation": "POST /api/v1/minerva/verify-ledger",
+      "method": "POST",
+      "path": "/minerva/verify",
+      "request": "Body_minerva_verify_minerva_verify_post",
+      "response": null,
+      "scope": "minerva:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
+      "path": "/proteus",
+      "request": null,
+      "response": null,
+      "scope": "proteus:read"
+    },
+    {
+      "api_operation": "POST /api/v1/proteus/validate-campaign",
+      "method": "POST",
+      "path": "/proteus/validate",
+      "request": "Body_proteus_validate_proteus_validate_post",
+      "response": null,
+      "scope": "proteus:read"
+    },
+    {
+      "api_operation": "GET /api/v1/capabilities",
+      "method": "GET",
+      "path": "/tools",
+      "request": null,
+      "response": null,
+      "scope": "capabilities:read"
+    }
+  ]
+}

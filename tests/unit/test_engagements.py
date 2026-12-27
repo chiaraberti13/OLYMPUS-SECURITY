@@ -282,6 +282,37 @@ def test_signed_manifest_is_canonical_pinned_and_operation_scoped() -> None:
 
 
 @pytest.mark.parametrize(
+    ("url", "allowed"),
+    [
+        ("https://www.example.com:8443/app?x=1", True),
+        ("http://EXAMPLE.com", True),
+        ("https://admin.example.com/", False),  # excluded host
+        ("https://example.com.evil.net/", False),
+        ("https://evil.net/#www.example.com", False),
+        ("https://www.example.com@evil.net/", False),
+        ("https://user@www.example.com/", False),  # credentials are never accepted
+        ("ftp://www.example.com/", False),
+        ("https://", False),
+        ("https://[broken", False),
+    ],
+)
+def test_a_manifest_covers_a_url_by_its_host(url: str, allowed: bool) -> None:
+    # httpx, nuclei, nikto and the other web engines take a URL. Compared as a whole with
+    # the host names of the manifest, it was always refused.
+    at = datetime(2026, 10, 19, 1, 0, tzinfo=UTC)
+    assert _manifest().authorizes(target=url, technique="httpx", now=at) is allowed
+
+
+def test_a_url_named_in_the_manifest_authorizes_only_itself() -> None:
+    at = datetime(2026, 10, 19, 1, 0, tzinfo=UTC)
+    manifest = _manifest().model_copy(
+        update={"scope": EngagementScope(included=("https://one.example.net/app",))}
+    )
+    assert manifest.authorizes(target="https://one.example.net/app", technique="httpx", now=at)
+    assert not manifest.authorizes(target="https://one.example.net/", technique="httpx", now=at)
+
+
+@pytest.mark.parametrize(
     ("target", "technique", "now"),
     [
         ("outside.example.net", "nmap", datetime(2026, 10, 19, 1, 0, tzinfo=UTC)),
@@ -308,7 +339,7 @@ def test_signed_manifest_denies_out_of_scope_operation(
 def test_manifest_without_risk_ceiling_omits_the_field_and_keeps_signature() -> None:
     # SEC-G backward compatibility: an unset allowed_risk is absent from the signed
     # bytes, so a manifest signed before the field existed still verifies.
-    from olympus.integrations.activity import RiskClass
+    from olympus.core.risk import RiskClass
 
     private_key, public_key = generate_keypair()
     manifest = _manifest()
@@ -328,7 +359,7 @@ def test_manifest_without_risk_ceiling_omits_the_field_and_keeps_signature() -> 
 def test_manifest_risk_ceiling_gates_intrusive_operations() -> None:
     # SEC-G: a manifest that caps risk at ACTIVE refuses an intrusive operation but
     # still authorizes an active one; a manifest that raises the ceiling permits it.
-    from olympus.integrations.activity import RiskClass
+    from olympus.core.risk import RiskClass
 
     private_key, public_key = generate_keypair()
     now = datetime(2026, 10, 19, 1, 0, tzinfo=UTC)

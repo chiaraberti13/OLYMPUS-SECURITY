@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from olympus.integrations.activity import ActivityType, RiskClass
+from olympus.core.risk import RiskClass
+from olympus.integrations.activity import ActivityType
 from olympus.themis.application import ThemisRunRequest, ThemisScope
 from olympus.themis.preview import (
     SCOPE_EXPLANATION,

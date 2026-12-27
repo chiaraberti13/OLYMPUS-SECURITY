@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "SurfaceOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "api_operation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Api Operation"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "request": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request"
+        },
+        "response": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Response"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scope"
+        }
+      },
+      "required": [
+        "method",
+        "path",
+        "scope"
+      ],
+      "title": "SurfaceOperation",
+      "type": "object"
+    }
+  },
+  "$id": "urn:olympus:schema:olympus.api-surface:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "api": {
+      "items": {
+        "$ref": "#/$defs/SurfaceOperation"
+      },
+      "title": "Api",
+      "type": "array"
+    },
+    "schema_name": {
+      "const": "olympus.api-surface",
+      "default": "olympus.api-surface",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "web": {
+      "items": {
+        "$ref": "#/$defs/SurfaceOperation"
+      },
+      "title": "Web",
+      "type": "array"
+    }
+  },
+  "required": [
+    "api",
+    "web"
+  ],
+  "title": "ApiSurface",
+  "type": "object"
+}

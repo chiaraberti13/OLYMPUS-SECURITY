@@ -76,7 +76,7 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 
 **Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 sono chiuse `ARCH-5`, `API-3`, `TOOLS-4.3` e `WEB-6`.
 
-**Prima attività da riprendere:** evidenza L3 di `httpx` e `nuclei` (`TOOLS-4.2`), poi `ARCH-4`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** ricorrenza delle scansioni (`VAL-1`, `WEB-7`), poi `EXPL-1`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -275,9 +275,9 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 ### Architettura di riferimento
 
 - [x] **ARCH-1** — Core di dominio I/O-free con contratti versionati · [Dettagli](ROADMAP-REFERENCE.md#3-architettura-di-riferimento)
-- [ ] **ARCH-2** — Confini `domain → application → ports → adapters` formalizzati per tutti i moduli — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#3-architettura-di-riferimento)
+- [x] **ARCH-2** — Confini tra i moduli formalizzati per tutto il codice — **Fatto (27 dicembre 2026):** quattro anelli, import solo verso l'interno, elenco chiuso degli adapter che usano rete, processi e database; un test legge tutti gli import ([ADR-013](architecture/adr-013-module-rings.md)) · [Dettagli](ROADMAP-REFERENCE.md#3-architettura-di-riferimento)
 - [x] **ARCH-3** — Execution Engine esplicito e documentato (job, worker, code, cancellazione) come servizio separabile · [Dettagli](ROADMAP-REFERENCE.md#3-architettura-di-riferimento)
-- [ ] **ARCH-4** — Contratto UI/API stabile e versionato per tutti i tool — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#3-architettura-di-riferimento)
+- [x] **ARCH-4** — Contratto UI/API stabile e versionato per tutti i tool — **Fatto (27 dicembre 2026):** la superficie è pubblicata come `olympus.api-surface` 1.0.0, letta dalle rotte vere; ogni pagina Web è legata alla sua operazione API, con lo stesso permesso, o dichiara perché non ne ha · [Dettagli](ROADMAP-REFERENCE.md#3-architettura-di-riferimento)
 
 ### Strategia di evoluzione tecnologica
 
@@ -602,7 +602,7 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicem
 | Ciclo | Completati | In corso | Da fare | Totale |
 |---|---:|---:|---:|---:|
 | Ciclo A — Integrità, sicurezza e governance degli engine | 10 | 6 | 1 | 17 |
-| Ciclo B — Architettura, Execution Engine e persistenza | 10 | 5 | 0 | 15 |
+| Ciclo B — Architettura, Execution Engine e persistenza | 12 | 3 | 0 | 15 |
 | Ciclo C — Capacità Red, Blue e Purple Team | 2 | 6 | 0 | 8 |
 | Ciclo D — Correlazione, spiegabilità e validazione continua | 3 | 4 | 0 | 7 |
 | Ciclo E — Web UI ed esperienza operativa | 7 | 1 | 0 | 8 |
@@ -611,7 +611,7 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 27 dicem
 | Ciclo H — Orchestrazione AI-native multi-agente | 1 | 2 | 5 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
 | Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 2 | 18 | 20 |
-| **Totale** | **43** | **28** | **28** | **99** |
+| **Totale** | **45** | **26** | **28** | **99** |
 
 Rispetto al 29 novembre: `SEC-4` e `DOCS-3` riaperte, `DET-1` e `OSINT-4` passate da «da fare» a «in corso».
 

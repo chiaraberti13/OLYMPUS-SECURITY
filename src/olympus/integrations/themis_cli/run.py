@@ -118,13 +118,13 @@ def _enforce_engine_preflight(scanner: str, *, target: str, audit_path: Path | N
     data pin, it writes a redacted audit record and exits with
     :data:`~olympus.core.exit_codes.ExitCode.ENGINE_MISSING` (8): the scan never launches and
     no target resolution or network I/O happens. Host inspection is injected through
-    :func:`~olympus.engines.cli.system_environment`, so the check performs no target I/O; an
+    :func:`~olympus.engines.host.system_environment`, so the check performs no target I/O; an
     ungoverned scanner name adds nothing beyond the mandatory baseline rather than failing.
     """
     from datetime import UTC, datetime
 
     from olympus.core.execution import StructuredAuditRecord, append_structured_audit
-    from olympus.engines.cli import system_environment
+    from olympus.engines.host import system_environment
     from olympus.engines.preflight import preflight_for_scanner
 
     verdict = preflight_for_scanner(system_environment(), scanner)

@@ -11,7 +11,8 @@ from __future__ import annotations
 import pytest
 
 from olympus.core.models import Engagement, EngagementScope
-from olympus.integrations.activity import ActivityType, RiskClass
+from olympus.core.risk import RiskClass
+from olympus.integrations.activity import ActivityType
 from olympus.integrations.smartscan import (
     MAX_PIPELINE_STAGES,
     ScanObjective,

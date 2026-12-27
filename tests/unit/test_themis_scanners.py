@@ -5,9 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from olympus.engines.loader import load_all
-from olympus.integrations import scanners
-from olympus.integrations.diagnostics import (
+from olympus.core.diagnostics import (
     Report,
     check_binary,
     check_env_set,
@@ -15,6 +13,8 @@ from olympus.integrations.diagnostics import (
     check_tcp,
     check_writable_dir,
 )
+from olympus.engines.loader import load_all
+from olympus.integrations import scanners
 
 
 def test_registry_has_all_24_scanners() -> None:

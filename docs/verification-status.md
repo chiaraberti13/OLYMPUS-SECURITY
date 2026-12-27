@@ -225,7 +225,7 @@ nessun RPO/RTO dichiarato.
 
 ## WEB-J-01 — restore drill offline con RTO misurato (2026-11-01)
 
-`olympus core restore-drill --workdir <nuova-dir>` (`core/restore_drill.py`) crea uno
+`olympus core restore-drill --workdir <nuova-dir>` (`restore_drill.py`) crea uno
 store engagement, un ledger di custodia, un registro identità e un log di audit
 **sintetici**, li snapshotta con i verificatori
 dei rispettivi store, li lega in un `backup-manifest.json`, li ripristina in una

@@ -11,6 +11,26 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Security — A signed manifest is matched by host (TOOLS-4.2)
+
+- The engagement manifest compared a whole URL with its host names. Every engine that takes a
+  URL was refused, and an address that merely ended with an allowed name, such as
+  `https://elsewhere/#www.example.com`, was accepted by this check (the separate scope file
+  still refused it). URLs are now matched by their host, and never with credentials.
+
+### Fixed — Engine versions behind a logo or a warning (TOOLS-4.2)
+
+- Signed evidence and the presence check read only the first line of the version output: for
+  httpx a piece of its logo, for nuclei a warning. They now find the line with the version.
+
+### Added — The HTTP surface as a versioned contract, and module rings (ARCH-4, ARCH-2)
+
+- `docs/api-surface.json` (`olympus.api-surface` 1.0.0) lists every API operation and Web page
+  with its scope and contracts, and binds each page to its API operation. The API reference
+  now shows the scope of each endpoint.
+- ADR-013 gives every module a ring; a test reads all imports and fails when one points
+  outwards or when a new module reaches the network, a process or a database.
+
 ### Added — Engine updates, three diagnostic levels and a reproducible scanner image (TOOLS-4.2, TOOLS-4.6, TOOLS-5)
 
 - `olympus engines check-updates` asks GitHub, PyPI and RubyGems about every pin: whether it is

@@ -20,6 +20,7 @@ design survives after the people and the pull request that made it
 | [ADR-010](adr-010-frontend-stack.md) | Frontend stack: server-rendered control plane, SvelteKit for the split frontend | Accepted — non-binding | `TECH-2` |
 | [ADR-011](adr-011-ai-layer-audit.md) | AI layer: architectural audit, gap analysis and license matrix | Accepted — non-binding | `AI-0` |
 | [ADR-012](adr-012-ai-foundations-decisions.md) | AI foundations: model router, autonomy gating and evaluation | Accepted — non-binding | `DEC-13`/`DEC-14`/`DEC-16` |
+| [ADR-013](adr-013-module-rings.md) | Module rings and the direction of imports | Accepted — non-binding | `ARCH-2` |
 
 ## Rules
 

@@ -20,8 +20,8 @@ from pathlib import Path
 from olympus.core.contracts import validate_contract_header
 from olympus.core.migrations import initialize_sqlite_schema
 from olympus.core.models import Engagement
+from olympus.core.risk import RiskClass
 from olympus.engagements.manifest import EngagementManifest, SignedEngagementManifest
-from olympus.integrations.activity import RiskClass
 
 #: Guard against an oversized stored document exhausting memory on load.
 MAX_DOCUMENT_BYTES = 1_000_000

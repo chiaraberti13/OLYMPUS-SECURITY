@@ -336,7 +336,7 @@ def restore_drill(
     transitions: int = typer.Option(20, "--transitions", min=1, max=5000),
 ) -> None:
     """Run an offline backup/restore drill on synthetic data and print RTO (WEB-J-01)."""
-    from olympus.core.restore_drill import RestoreDrillError, run_drill
+    from olympus.restore_drill import RestoreDrillError, run_drill
 
     try:
         report = run_drill(

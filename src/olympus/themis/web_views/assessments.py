@@ -13,6 +13,7 @@ from starlette.responses import Response
 from olympus.core.errors import format_validation_error
 from olympus.core.i18n import Message, msg, tr
 from olympus.core.observability import Correlation
+from olympus.core.risk import RiskClass
 from olympus.engagements.manifest import SignedEngagementManifest
 from olympus.engagements.resolve import (
     EngagementStoreError,
@@ -25,7 +26,6 @@ from olympus.integrations.activity import (
     ACTIVITY_CATALOGUE,
     RISK_EXPLANATION,
     ActivityType,
-    RiskClass,
     activity_info,
     profile,
     recommended_scanner,

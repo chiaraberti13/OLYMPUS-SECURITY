@@ -19,11 +19,11 @@ from olympus.cli import app
 from olympus.core.execution import CancellationRequested
 from olympus.core.exit_codes import ExitCode
 from olympus.core.models import EngagementScope
+from olympus.core.risk import RiskClass
 from olympus.core.signing import generate_keypair
 from olympus.engagements.manifest import EngagementManifest, SignedEngagementManifest
 from olympus.engagements.store import SqliteEngagementStore, StoredManifestAuthorizer
 from olympus.engines.preflight import PreflightVerdict
-from olympus.integrations.activity import RiskClass
 from olympus.themis.application import ThemisApplicationService, ThemisRunRequest
 from olympus.themis.base import ScannerAdapter
 from olympus.themis.jobs import (

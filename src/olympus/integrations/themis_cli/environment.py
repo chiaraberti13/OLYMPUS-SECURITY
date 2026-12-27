@@ -6,10 +6,10 @@ import json
 
 import typer
 
+from olympus.core.diagnostics import Check, Report, check_binary, check_python_module
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.integrations import scanners as scanner_registry
-from olympus.integrations.diagnostics import Check, Report, check_binary, check_python_module
 from olympus.integrations.themis_cli.common import emit_report, read_api_key, report_flag
 
 app = typer.Typer(add_completion=False)

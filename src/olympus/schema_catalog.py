@@ -70,6 +70,7 @@ from olympus.themis.legacy_vap import (
     LegacyVapImportReceipt,
     LegacyVapSnapshot,
 )
+from olympus.themis.surface_contract import ApiSurface
 from olympus.vulcan.correlate import CorrelationModel, CorrelationsDocument
 from olympus.vulcan.explain import FindingExplanationDocument, FindingExplanationsDocument
 
@@ -125,6 +126,7 @@ PUBLISHED_CONTRACTS = (
         "olympus.engine-run-evidence-verification", "output", EvidenceVerificationReport
     ),
     PublishedContract("olympus.engine-doctor", "output", EngineDoctorReport),
+    PublishedContract("olympus.api-surface", "output", ApiSurface),
     PublishedContract("olympus.engine-updates", "output", EngineUpdatesReport),
     PublishedContract("olympus.engine-preflight", "output", EnginePreflightReport),
     PublishedContract("olympus.engine-list", "output", EngineListReport),

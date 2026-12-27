@@ -38,11 +38,11 @@ from enum import StrEnum
 
 from olympus.core.i18n import msg
 from olympus.core.models import Engagement
+from olympus.core.risk import RiskClass
 from olympus.engagements.resolve import engagement_covers
 from olympus.integrations.activity import (
     RISK_EXPLANATION,
     ActivityType,
-    RiskClass,
     activity_info,
     profile,
     recommended_scanner,

@@ -9,6 +9,13 @@
     },
     {
       "direction": "output",
+      "name": "olympus.api-surface",
+      "path": "contracts/olympus.api-surface/1.0.0.schema.json",
+      "schema_version": "1.0.0",
+      "sha256": "515451470e654abc2e4cd10f12d7d2632701a45375c3eaac5e22951a8b6a38a3"
+    },
+    {
+      "direction": "output",
       "name": "olympus.apollo-evaluation",
       "path": "contracts/olympus.apollo-evaluation/1.0.0.schema.json",
       "schema_version": "1.0.0",

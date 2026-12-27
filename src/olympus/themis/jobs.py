@@ -53,9 +53,9 @@ from olympus.core.execution import (
 )
 from olympus.core.migrations import migrate_document
 from olympus.core.observability import Correlation, Observability
+from olympus.core.risk import RiskClass
 from olympus.engines.evidence import EvidenceError, Signer, attempt_evidence_path
 from olympus.engines.preflight import PreflightVerdict
-from olympus.integrations.activity import RiskClass
 from olympus.integrations.activity import profile as activity_profile
 from olympus.themis.application import ThemisApplicationService, ThemisRunRequest
 from olympus.themis.config import get as get_env
@@ -1692,7 +1692,7 @@ class ThemisWorker:
         """Resolve the fail-closed engine verdict, via the injected port or the real host."""
         if self.engine_preflight is not None:
             return self.engine_preflight(scanner)
-        from olympus.engines.cli import system_environment
+        from olympus.engines.host import system_environment
         from olympus.engines.preflight import preflight_for_scanner
 
         return preflight_for_scanner(system_environment(), scanner)

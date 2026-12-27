@@ -10,10 +10,8 @@
 # are never committed; only the evidence JSON (+ .sig) and the approver PUBLIC
 # key are meant to be kept/committed as the verifiable record.
 #
-# Scope note: the engagement manifest authorizes a *host* technique, so this
-# runner targets nmap against a bare host/IP (manifest scope covers the host).
-# httpx/nuclei scan URLs, which the host-scoped manifest does not cover; they
-# stay on the lab-policy path (labs/l3/run.sh).
+# Scope note: the engagement manifest names the host. nmap scans that host; httpx and
+# nuclei scan a URL on it, which the same manifest covers.
 #
 # The hardened container satisfies require_scanner_isolation(); do NOT relax the
 # docker flags below — they are exactly what the live-scan gate checks.
@@ -23,10 +21,16 @@
 #   docker network create olympuslab
 #   docker run -d --name <target> --network olympuslab <authorized-target-image>
 #
-# Usage:  bash labs/l3/run_engagement.sh <TARGET-IP-or-HOST>
+# Usage:  bash labs/l3/run_engagement.sh [nmap|httpx|nuclei] <TARGET-IP-or-HOST-or-URL>
 set -euo pipefail
 
-ENGINE=nmap
+# One argument keeps its first meaning: the host to scan with nmap.
+if [ "$#" -gt 1 ]; then
+  ENGINE="$1"
+  shift
+else
+  ENGINE=nmap
+fi
 TARGET="${1:-}"
 IMAGE="${OLYMPUS_SCANNER_IMAGE:-olympus-scanners}"
 NET="${OLYMPUS_LAB_NET:-olympuslab}"
@@ -34,14 +38,29 @@ CIDR="${OLYMPUS_LAB_CIDR:-172.18.0.0/16}"
 ENG="$PWD/.olympus/eng"
 OUT="$PWD/.olympus/out"
 
+case "$ENGINE" in
+  nmap | httpx | nuclei) ;;
+  *)
+    echo "engine must be nmap, httpx or nuclei" >&2
+    exit 2
+    ;;
+esac
 [ -n "$TARGET" ] || {
-  echo "usage: run_engagement.sh <authorized target host or IP>" >&2
+  echo "usage: run_engagement.sh [nmap|httpx|nuclei] <authorized target host, IP or URL>" >&2
   exit 2
 }
-# nmap scans a host: the manifest scope covers the bare host, so target == host.
 HOST_ONLY="${TARGET#http://}"
 HOST_ONLY="${HOST_ONLY#https://}"
 HOST_ONLY="${HOST_ONLY%%[:/]*}"
+if [ "$ENGINE" = "nmap" ]; then
+  TARGET_ARGS=(--target "$HOST_ONLY" --kind host)
+else
+  case "$TARGET" in
+    http://* | https://*) ;;
+    *) TARGET="http://$TARGET" ;;
+  esac
+  TARGET_ARGS=(--target "$TARGET" --kind url)
+fi
 
 mkdir -p "$ENG" "$OUT"
 chmod 777 "$OUT" # the unprivileged container user must be able to write the evidence
@@ -52,7 +71,7 @@ chmod 777 "$OUT" # the unprivileged container user must be able to write the evi
 openssl pkey -in "$ENG/evidence_key.pem" -pubout -out "$ENG/evidence_pub.pem"
 
 # Generate the approver keypair and the signed engagement manifest, scoped to this
-# host and authorizing the nmap technique for the next hour. This runs INSIDE the
+# host and authorizing the chosen engine for the next hour. This runs INSIDE the
 # scanner image (which has olympus installed), so the host needs no olympus install;
 # the files land in the mounted ./.olympus/eng, owned by the invoking user.
 docker run --rm -i \
@@ -60,6 +79,7 @@ docker run --rm -i \
   --entrypoint python3 \
   -e HOME=/tmp \
   -e OLYMPUS_ENG_HOST="$HOST_ONLY" \
+  -e OLYMPUS_ENG_ENGINE="$ENGINE" \
   -v "$ENG:/eng" \
   "$IMAGE" \
   - <<'PY'
@@ -86,7 +106,7 @@ manifest = EngagementManifest(
     scope=EngagementScope(included=(host,)),
     valid_from=now - timedelta(minutes=1),
     expires_at=now + timedelta(hours=1),
-    allowed_techniques=("nmap",),
+    allowed_techniques=(os.environ["OLYMPUS_ENG_ENGINE"],),
     max_runtime_seconds=1800,
 )
 signed = SignedEngagementManifest.sign_manifest(manifest, private_key_pem=private_pem)
@@ -107,7 +127,7 @@ chmod -R a+rX "$ENG"
 # The isolation flags below are what require_scanner_isolation() verifies; never relax them.
 # `themis run` uses findings-aware exit codes: 0 = ok, 1 = findings found, 5 = partial
 # — the scan executed in all three. Capture the code so `set -e` does not abort the
-# run (and skip the evidence read-back) just because nmap reported an open port.
+# run (and skip the evidence read-back) just because the engine reported something.
 scan_rc=0
 docker run --rm \
   --network "$NET" \
@@ -121,7 +141,7 @@ docker run --rm \
   -v "$ENG:/eng:ro" \
   -v "$OUT:/out" \
   "$IMAGE" \
-  themis run "$ENGINE" --target "$HOST_ONLY" --kind host \
+  themis run "$ENGINE" "${TARGET_ARGS[@]}" \
     --scope /eng/scope.json \
     --signed-manifest /eng/signed-manifest.json \
     --manifest-public-key /eng/approver_pub.pem \
@@ -129,7 +149,7 @@ docker run --rm \
     --i-am-authorized \
     --evidence "/out/$ENGINE-engagement-evidence.json" \
     --output "/out/$ENGINE-engagement-result.json" \
-    --timeout 300 --deadline 400 || scan_rc=$?
+    --timeout 900 --deadline 1200 || scan_rc=$?
 
 case "$scan_rc" in
   0 | 1 | 5) ;; # ok / findings found / partial — the scan ran and wrote evidence

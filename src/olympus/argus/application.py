@@ -80,13 +80,13 @@ from olympus.argus.web import (
 )
 from olympus.argus.whois import WhoisReport, lookup_domain
 from olympus.core.addresses import resolve_authorized_addresses
+from olympus.core.diagnostics import Report, check_env_set, check_python_module
 from olympus.core.execution import (
     AuthorizationRequiredError as CoreAuthorizationRequiredError,
 )
 from olympus.core.execution import ExecutionPolicy
 from olympus.core.http import HttpClient
 from olympus.core.pinning import AddressPolicy
-from olympus.integrations.diagnostics import Report, check_env_set, check_python_module
 
 
 class AuthorizationRequiredError(CoreAuthorizationRequiredError):

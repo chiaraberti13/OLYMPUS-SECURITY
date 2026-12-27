@@ -13,14 +13,14 @@ from __future__ import annotations
 
 import typer
 
-from olympus.core.exit_codes import normalize_exit_code
-from olympus.integrations import scanners as scanner_registry
-from olympus.integrations.diagnostics import (
+from olympus.core.diagnostics import (
     Report,
     check_binary,
     check_python_module,
     check_writable_dir,
 )
+from olympus.core.exit_codes import normalize_exit_code
+from olympus.integrations import scanners as scanner_registry
 from olympus.integrations.themis_cli import (
     catalogue,
     environment,
