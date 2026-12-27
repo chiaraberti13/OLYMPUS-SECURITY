@@ -1322,6 +1322,38 @@ Summarize campaign click-through (a training metric, never secrets).
 | `--campaign` | option | yes | — | Campaign JSON from `proteus campaign`. |
 | `--clicked` | option | no | — | Token(s) recorded as clicked (repeatable). |
 
+### `olympus scope init`
+
+Write a scope file for one module.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `module` | argument | yes | — | Module the file is for; see 'olympus scope list'. |
+| `--allow`, `-a` | option | no | — | Target you are authorized to test; repeatable. |
+| `--exclude`, `-x` | option | no | — | Target to leave out even if allowed; repeatable. |
+| `--port` | option | no | — | Port Helios may probe; repeatable. |
+| `--engagement`, `-e` | option | no | — | Name of the engagement (default: today's date). |
+| `--output`, `-o` | option | no | — | — |
+| `--force` | option | no | `False` | Replace an existing file. |
+
+### `olympus scope list`
+
+Show which file each module needs, with a working example.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--format` | option | no | `table` | — |
+
+### `olympus scope validate`
+
+Check a scope file offline, using the same reader that enforces it.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | argument | yes | — | Scope file to check. |
+| `--for` | option | no | — | Check it for this module; otherwise find which modules accept it. |
+| `--format` | option | no | `table` | — |
+
 ### `olympus themis api`
 
 Serve the authenticated native Themis API.
@@ -1807,6 +1839,7 @@ Serve the native Themis web control plane (browser UI over the same core).
 | `--incidents-directory` | option | no | — | Directory of core.Incident JSON documents (olympus minerva triage output); enables the dashboard incidents-by-status widget for an incidents:read identity (read-only producer artifacts). |
 | `--apollo-rules` | option | no | — | Server-owned Apollo rule directory; enables the authenticated detection workbench. |
 | `--minerva-custody-public-key` | option | no | — | File holding a hex-encoded Ed25519 custody verification public key (not a secret); enables Minerva ledger signature verification in the Web UI. |
+| `--trusted-proxy` | option | no | — | IP or CIDR of a reverse proxy in front of the Web UI; repeatable. Its X-Forwarded-For then identifies who is signing in. Without it, everyone behind the proxy shares one sign-in limit. |
 | `--ssl-certfile` | option | no | — | — |
 | `--ssl-keyfile` | option | no | — | — |
 
@@ -1852,6 +1885,7 @@ Serve the native Themis web control plane (browser UI over the same core).
 | `--incidents-directory` | option | no | — | Directory of core.Incident JSON documents (olympus minerva triage output); enables the dashboard incidents-by-status widget for an incidents:read identity (read-only producer artifacts). |
 | `--apollo-rules` | option | no | — | Server-owned Apollo rule directory; enables the authenticated detection workbench. |
 | `--minerva-custody-public-key` | option | no | — | File holding a hex-encoded Ed25519 custody verification public key (not a secret); enables Minerva ledger signature verification in the Web UI. |
+| `--trusted-proxy` | option | no | — | IP or CIDR of a reverse proxy in front of the Web UI; repeatable. Its X-Forwarded-For then identifies who is signing in. Without it, everyone behind the proxy shares one sign-in limit. |
 | `--ssl-certfile` | option | no | — | — |
 | `--ssl-keyfile` | option | no | — | — |
 

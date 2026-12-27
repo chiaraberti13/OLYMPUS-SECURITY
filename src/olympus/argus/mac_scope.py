@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from olympus.core.scope_fields import check_scope_fields
+
 _NON_HEX = re.compile(r"[^0-9A-Fa-f]")
 
 
@@ -80,6 +82,11 @@ def load_mac_scope(path: Path) -> MacScope:
 
     if not isinstance(raw, dict):
         raise MacScopeError(f"MAC scope file {path} must contain a JSON object")
+    try:
+        check_scope_fields(raw)
+    except ValueError as exc:
+        raise MacScopeError(f"MAC scope file {path}: {exc}") from exc
+
     if "engagement" not in raw or "allowed_ouis" not in raw:
         raise MacScopeError(f"MAC scope file {path} must define 'engagement' and 'allowed_ouis'")
     allowed = _parse_ouis(raw["allowed_ouis"], "allowed_ouis", path)

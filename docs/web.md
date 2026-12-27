@@ -146,6 +146,31 @@ invalidates every session. Revocation and expiry of the underlying identity take
 effect immediately: each request re-resolves the identity from the register, so
 a revoked credential cannot ride an already-issued cookie.
 
+### Sign-in limits
+
+Ten failed sign-ins a minute from one origin (an IPv4 address or an IPv6 `/64`)
+are refused with `429` and a `Retry-After` header until the window passes.
+Successful sign-ins are not counted, and one origin's failures never lock out
+another. Past 300 failures a minute across the server, any origin that has
+already failed waits as well; an origin without failures can still sign in.
+
+Behind a reverse proxy every request comes from the proxy's own address, so
+everyone would share one limit. Declare the proxy to tell people apart:
+
+```bash
+olympus themis web --trusted-proxy 10.0.0.1
+```
+
+`X-Forwarded-For` and `X-Forwarded-Proto` are read only from a declared proxy,
+because any client can send them. The proxy must append the client address to
+`X-Forwarded-For`; anything to its left is ignored.
+
+### Request limits
+
+Submissions use the identity's own `rate_limit_per_minute`. Page views and
+exports have a separate budget, five times larger, so browsing never uses up
+submissions. Cancelling a job is never limited. The counters are per process.
+
 ## CSRF, headers and Content-Security-Policy
 
 Every state-changing form (`/jobs`, `/jobs/{id}/cancel`) carries a synchroniser
@@ -161,7 +186,10 @@ connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'
 ```
 
 — plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
-`Referrer-Policy: no-referrer` and `Cache-Control: no-store`. The one stylesheet
+`Referrer-Policy: no-referrer`, `Cache-Control: no-store` and a
+`Permissions-Policy` that turns off camera, microphone, location and similar
+features. Over HTTPS, except on `localhost`, `Strict-Transport-Security` is sent
+for one year. The one stylesheet
 and the one progressive-enhancement script are same-origin static files, so the
 policy needs no `'unsafe-inline'`. The request body is bounded to 64 KiB exactly
 as on the API.

@@ -6,9 +6,9 @@
 
 🇬🇧 [English](#english) · 🇮🇹 [Italiano](#italiano)
 
-Free, open-source software under the [MIT licence](../LICENSE). See "Warnings, responsibility and licence" below.
+Free, open-source software under the [GPL-3.0-only licence](../LICENSE). See "Warnings, responsibility and licence" below.
 
-Software libero e gratuito, licenza [MIT](../LICENSE). Vedi «Avvertenze, responsabilità e licenza» qui sotto.
+Software libero e gratuito, licenza [GPL-3.0-only](../LICENSE). Vedi «Avvertenze, responsabilità e licenza» qui sotto.
 
 ---
 
@@ -62,12 +62,12 @@ knowing anything.
 > credentials — anyone who clicks a phishing simulation only sees a training page. These are
 > **verification** tools, not attack tools.
 
-> **Free, open-source software.** Olympus is distributed under the **MIT licence** (full text
-> in [`LICENSE`](../LICENSE)). In plain terms:
-> - You may **use, study, modify and redistribute it freely**, including in a commercial
->   project, as long as you keep the copyright notice and licence in the code.
-> - There's no obligation to share your modifications (unlike copyleft licences such as the
->   GPL): you can keep them private if you want.
+> **Free, open-source software.** Olympus is distributed under the **GPL-3.0-only licence** (full
+> text in [`LICENSE`](../LICENSE)). In plain terms:
+> - You may **use, study, modify and redistribute it**, including commercially.
+> - If you distribute Olympus or a modified version, you must do so **under the same licence**
+>   and make the corresponding source code available to whoever receives it.
+> - Changes you make for your own use and never distribute can stay private.
 > - It is provided **as-is, with no warranty** (neither of working correctly nor of fitness for
 >   any particular purpose). See `LICENSE` for the full legal text, which takes precedence over
 >   this summary if the two ever conflict.
@@ -436,12 +436,12 @@ senza dover già sapere nulla.
 > credenziali reali — chi clicca su una simulazione di phishing vede solo una pagina di
 > training. Sono strumenti di **verifica**, non di attacco.
 
-> **Software libero e gratuito.** Olympus è distribuito sotto licenza **MIT** (testo completo
-> in [`LICENSE`](../LICENSE)). In pratica, in parole semplici:
-> - Puoi **usarlo, studiarlo, modificarlo e ridistribuirlo liberamente**, anche in un progetto
->   commerciale, a patto di mantenere l'avviso di copyright e la licenza nel codice.
-> - Non c'è obbligo di condividere le tue modifiche (a differenza di licenze come la GPL): puoi
->   tenerle private se vuoi.
+> **Software libero e gratuito.** Olympus è distribuito sotto licenza **GPL-3.0-only** (testo
+> completo in [`LICENSE`](../LICENSE)). In pratica, in parole semplici:
+> - Puoi **usarlo, studiarlo, modificarlo e ridistribuirlo**, anche a fini commerciali.
+> - Se distribuisci Olympus o una versione modificata, devi farlo **con la stessa licenza** e
+>   rendere disponibile il codice sorgente corrispondente a chi la riceve.
+> - Le modifiche che fai per uso personale e non distribuisci possono restare private.
 > - È fornito **così com'è, senza alcuna garanzia** (né di funzionamento, né di idoneità a uno
 >   scopo particolare). Vedi `LICENSE` per il testo legale completo, che prevale su questo
 >   riassunto in caso di conflitto.

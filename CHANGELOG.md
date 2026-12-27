@@ -11,6 +11,32 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Security — scope exclusions and sign-in (SEC-7, SEC-8, SEC-9, SEC-10)
+
+- **Scope exclusions (SEC-10):** Helios and Artemis now enforce `excluded_networks`;
+  both ignored it, so an excluded address inside an allowed network was authorized.
+  A misspelled or non-list `allowed_*`/`excluded_*` field is refused by Argus, Helios
+  and Artemis instead of being skipped. Files with other descriptive fields still load.
+- **Sign-in (SEC-7):** failed sign-ins are limited per origin. Previously 60 attempts a
+  minute from anyone locked every operator out. `--trusted-proxy` identifies clients
+  behind a declared reverse proxy.
+- **Web responses (SEC-9):** `Permissions-Policy` on every response, HSTS over HTTPS and
+  a separate per-identity limit on reads.
+- **Supply chain (SEC-8):** CI audits every installable extra, workflow actions are
+  pinned to commit SHAs and Dependabot proposes updates. CVE-2026-137940 (Pillow, no
+  fix available, code path unused) is waived until 2027-02-25.
+
+### Added
+
+- **`olympus scope` (CLI-2):** `init` writes a checked scope file for any module,
+  `validate` checks one offline and `list` shows a working example for each.
+
+### Changed
+
+- An invalid or missing Themis scope file exits `2` (usage) with a plain message; it
+  exited `6` and printed Python validation records.
+- `docs/reference.md` states the actual licence, GPL-3.0-only; it described MIT.
+
 ### Fixed — repository analysis of 2026-12-27
 
 - **Themis Web (SEC-6):** signing out now revokes the session on the server. A copied

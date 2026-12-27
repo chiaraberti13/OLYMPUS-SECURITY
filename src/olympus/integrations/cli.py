@@ -518,6 +518,13 @@ def themis_web(
         help="File holding a hex-encoded Ed25519 custody verification public key "
         "(not a secret); enables Minerva ledger signature verification in the Web UI.",
     ),
+    trusted_proxy: list[str] = typer.Option(
+        [],
+        "--trusted-proxy",
+        help="IP or CIDR of a reverse proxy in front of the Web UI; repeatable. Its "
+        "X-Forwarded-For then identifies who is signing in. Without it, everyone "
+        "behind the proxy shares one sign-in limit.",
+    ),
     ssl_certfile: str = typer.Option("", "--ssl-certfile"),
     ssl_keyfile: str = typer.Option("", "--ssl-keyfile"),
 ) -> None:
@@ -610,6 +617,7 @@ def themis_web(
                     else None
                 ),
                 max_concurrent_requests=max_concurrent_requests,
+                trusted_proxies=tuple(trusted_proxy),
             )
         )
     except (ImportError, OSError, ValueError, RuntimeError) as exc:
@@ -2889,7 +2897,11 @@ def themis_run(
 
     from olympus.core.execution import AuthorizationRequiredError, CancellationRequested
     from olympus.themis import config as themis_config
-    from olympus.themis.application import ThemisApplicationService, ThemisRunRequest
+    from olympus.themis.application import (
+        ThemisApplicationService,
+        ThemisRunRequest,
+        ThemisScopeError,
+    )
     from olympus.themis.config import ThemisConfigError
     from olympus.themis.registry import UnknownScannerError, implemented
     from olympus.themis.sandbox import SandboxError
@@ -3033,6 +3045,13 @@ def themis_run(
     except SandboxError as exc:
         typer.echo(f"olympus: scanner isolation refused: {exc}", err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
+    except ThemisScopeError as exc:
+        typer.echo(safe_terminal_text(f"olympus: {exc}"), err=True)
+        typer.echo(
+            "olympus: create a valid file with: olympus scope init themis --allow <host>",
+            err=True,
+        )
+        raise typer.Exit(code=ExitCode.USAGE) from exc
     except (ThemisConfigError, OSError, TimeoutError, ValueError) as exc:
         typer.echo(f"olympus: Themis execution error: {exc}", err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc

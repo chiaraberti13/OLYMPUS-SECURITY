@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from olympus.core.scope_fields import check_scope_fields
+
 
 class AccountScopeError(Exception):
     """Raised when the scope file is missing, unreadable or malformed."""
@@ -68,6 +70,11 @@ def load_account_scope(path: Path) -> AccountScope:
 
     if not isinstance(raw, dict):
         raise AccountScopeError(f"account scope file {path} must contain a JSON object")
+
+    try:
+        check_scope_fields(raw)
+    except ValueError as exc:
+        raise AccountScopeError(f"account scope file {path}: {exc}") from exc
 
     try:
         engagement = str(raw["engagement"])

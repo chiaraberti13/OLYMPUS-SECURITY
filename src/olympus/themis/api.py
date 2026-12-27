@@ -105,6 +105,7 @@ from olympus.themis.jobs import (
 )
 from olympus.themis.oidc import OidcError, OidcVerifier
 from olympus.themis.persistence import resolve_job_store
+from olympus.themis.web_boundary import parse_trusted_proxies
 from olympus.vulcan.correlate import CorrelationsDocument, correlations_document
 from olympus.vulcan.explain import FindingExplanationDocument, explain_finding
 
@@ -227,8 +228,13 @@ class ApiSettings:
     #: Bound in-flight ASGI requests across API/Web processes sharing this job
     #: database; excess work is rejected rather than queued without bounds.
     max_concurrent_requests: int = DEFAULT_MAX_CONCURRENT_REQUESTS
+    #: Reverse proxies (IP or CIDR) whose ``X-Forwarded-For``/``-Proto`` the Web UI
+    #: may believe when throttling sign-ins. Empty by default: the headers are
+    #: ignored, because any client can send them.
+    trusted_proxies: tuple[str, ...] = ()
 
     def validate(self) -> None:
+        parse_trusted_proxies(self.trusted_proxies)
         if (
             isinstance(self.max_concurrent_requests, bool)
             or not isinstance(self.max_concurrent_requests, int)

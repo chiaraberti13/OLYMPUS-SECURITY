@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from olympus.core.scope_fields import check_scope_fields
+
 _IpNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
@@ -70,6 +72,11 @@ def load_ip_scope(path: Path) -> IpScope:
 
     if not isinstance(raw, dict):
         raise IpScopeError(f"IP scope file {path} must contain a JSON object")
+    try:
+        check_scope_fields(raw)
+    except ValueError as exc:
+        raise IpScopeError(f"IP scope file {path}: {exc}") from exc
+
     if "engagement" not in raw or "allowed_networks" not in raw:
         raise IpScopeError(f"IP scope file {path} must define 'engagement' and 'allowed_networks'")
 

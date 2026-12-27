@@ -40,22 +40,24 @@ Gravità: **A** alta, **M** media, **B** bassa. «Corretto» indica una correzio
 | 1 | A | CI di `main` rossa a ogni push completato dopo `f96a3e6` (28 novembre): ancora non riconosciuta, sito documentale non rigenerato, due righe oltre il limite, un file non formattato | `CI-1` · corretto |
 | 2 | A | Un cookie copiato restava valido dopo il logout: la richiesta a `/jobs` rispondeva 200 fino alla scadenza di otto ore | `SEC-6` · corretto |
 | 3 | A | Con la chiave predefinita (`capabilities:read`) il login portava a un errore 403 il cui unico pulsante riportava allo stesso errore | `WEB-10` · corretto |
-| 4 | A | 60 tentativi di login errati al minuto, da chiunque, bloccano l'accesso a tutti: il limite è unico per l'intero server | `SEC-7` |
-| 5 | A | L'audit delle dipendenze in CI copre solo il nucleo. FastAPI, Jinja2, PyJWT e ReportLab restano fuori; l'audit completo locale segnala Pillow 13.0.0 (CVE-2026-137940, senza versione corretta) | `SEC-8` |
+| 4 | A | 60 tentativi di login errati al minuto, da chiunque, bloccano l'accesso a tutti: il limite è unico per l'intero server | `SEC-7` · corretto |
+| 5 | A | L'audit delle dipendenze in CI copre solo il nucleo. FastAPI, Jinja2, PyJWT e ReportLab restano fuori; l'audit completo locale segnala Pillow 13.0.0 (CVE-2026-137940, senza versione corretta) | `SEC-8` · corretto; deroga fino al 25 febbraio 2027 |
 | 6 | A | Web UI senza catalogo di traduzione: 31 template in inglese. Demo pubblica solo in italiano, collegata anche dal README inglese | `I18N-1`, `DEMO-4` |
 | 7 | A | Menu piatto di 22 voci, mostrate anche a chi non ha i permessi per aprirle | `WEB-11` |
 | 8 | M | Un errore di rete in Argus usciva con codice 4 (autorizzazione mancante) invece di 6 (fallito) in sei comandi, più uno di Themis | `CLI-1` · corretto |
-| 9 | M | Lo `scope.json` del README era rifiutato da `themis run`, con un errore Python grezzo e codice 6 invece di 2 | `DOCS-6` · README corretto; `CLI-2` |
+| 9 | M | Lo `scope.json` del README era rifiutato da `themis run`, con un errore Python grezzo e codice 6 invece di 2 | `DOCS-6`, `CLI-2` · corretto |
 | 10 | M | README italiano senza codice 4 e senza tabella di maturità, quindi senza lo «zero production-ready»; Nemesis, Engagements ed Engines assenti in entrambe le lingue | `DOCS-6` · corretto |
 | 11 | M | Regole di `main` assenti (API: nessun ruleset), mentre `SEC-4.1` risultava completata | `SEC-4.1` · riaperta |
 | 12 | M | Sito documentale dichiarato bilingue, ma ogni pagina ha una sola lingua; nove guide italiane sono pubblicate come inglesi, con pronuncia errata negli screen reader | `DOCS-3` · riaperta |
-| 13 | M | Azioni GitHub richiamate per tag o branch mobile, comprese quelle che firmano e pubblicano | `SEC-8` |
+| 13 | M | Azioni GitHub richiamate per tag o branch mobile, comprese quelle che firmano e pubblicano | `SEC-8` · corretto |
 | 14 | M | Pagine demo senza landmark principale, descrizione e anteprima social; tabella strumenti e roadmap escono dallo schermo a 375 px | `DEMO-4`, `DOCS-3` |
 | 15 | B | `color-scheme` dichiara un tema chiaro che la Web UI non possiede | `WEB-12` |
 | 16 | B | `DET-1` e l'export GraphML di `OSINT-4` erano già presenti nel codice ma segnati come da iniziare | Ciclo J · corretto |
 | 17 | B | Una connessione SQLite restava aperta a ogni avvio del limitatore di concorrenza | `QA-5` · corretto in parte |
 | 18 | B | Circa 1,4 secondi per mostrare `olympus --help` | `PERF-2` |
 | 19 | M | Tre guide online si aprivano mostrando codice HTML, il riferimento della roadmap esponeva le ancore come testo e due collegamenti davano errore 404 | `DOCS-3` · corretto |
+| 20 | A | Helios e Artemis ignoravano `excluded_networks`: un indirizzo escluso, ma dentro una rete autorizzata, veniva autorizzato. Argus ignorava le esclusioni scritte con un errore di battitura | `SEC-10` · corretto |
+| 21 | M | La guida `reference` dichiarava la licenza MIT e l'assenza di obblighi di condivisione; la licenza reale è GPL-3.0-only | `DOCS-6` · corretto |
 
 **Limiti dell'analisi.** La demo pubblicata è stata verificata online: le pagine corrispondono ai file del repository e i collegamenti interni funzionano, tranne i due corretti al punto 19. I lookup verso Internet non sono stati provati, perché la rete di questo ambiente è limitata. Non sono state eseguite prove con screen reader, scansioni in laboratorio o la suite di mutazione. L'analisi non equivale a un penetration test indipendente.
 
@@ -66,14 +68,16 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 | Ondata | Obiettivo per chi usa Olympus | Voci | Si chiude quando |
 |---|---|---|---|
 | **0 · Verità** | Ciò che il repository dichiara corrisponde ai fatti | `CI-1`, `SEC-6`, `CLI-1`, `WEB-10`, `DOCS-6` | CI verde sul commit pubblicato |
-| **1 · Sicurezza e primo utilizzo** | Accesso affidabile e primo comando riuscito | `SEC-7`, `SEC-8`, `CLI-2`, `SEC-9` | Nessun riscontro A o M di sicurezza aperto; percorso del README eseguito in CI |
+| **1 · Sicurezza e primo utilizzo** | Accesso affidabile e primo comando riuscito | `SEC-7`, `SEC-8`, `CLI-2`, `SEC-9`, `SEC-10` | Nessun riscontro A o M di sicurezza aperto, salvo `SEC-4.1` (ondata 5); percorso del README eseguito in CI |
 | **2 · Esperienza** | Una sola interfaccia, chiara, in italiano e inglese | `WEB-11`, `WEB-12`, `I18N-1`, `DEMO-4`, `DOCS-3`, poi `WEB-5`, `WEB-6`, `WEB-7`, `WEB-8`, `QA-2` | Percorso da login a report completato in due lingue, a 375 e 1280 px |
 | **3 · Nucleo** | Esecuzioni lunghe affidabili e codice mantenibile | `ARCH-5`, `API-3`, `ARCH-2`, `ARCH-4`, `TOOLS-4.2`, `TOOLS-4.3`, `TOOLS-4.6`, `TOOLS-5`, `EXPL-1`, `VAL-1`, `PERF-1`, `PERF-2`, `QA-5`, `DOCS-5` | Criteri delle voci soddisfatti in CI |
 | **4 · Prove reali** | Capacità dimostrate, non solo implementate | `QA-3`, `TOOLS-2`, `TOOLS-3`, `SEC-3`, `RED-1`, `RED-2`, `RED-3`, `BLUE-2`, `BLUE-3`, `PURPLE-1`, `VAL-2`, `VAL-3` | Evidenze firmate da laboratorio autorizzato |
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
-**Prima attività da riprendere:** `SEC-7`, poi `SEC-8` e `CLI-2`. Sono indipendenti fra loro e non richiedono accessi esterni.
+**Avanzamento:** le voci dell'ondata 1 sono implementate; l'ondata si chiude con la CI verde sul commit pubblicato.
+
+**Prima attività da riprendere:** `WEB-11`, poi `WEB-12` e `I18N-1`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -83,15 +87,16 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 
 | ID | Stato · Priorità | Stima e dipendenze | Lavoro e criterio di chiusura | Test |
 |---|---|---|---|---|
-| **CI-1** | FEATURE_DONE · P0 | S | Riportare `main` in verde: ancore HTML esplicite riconosciute dal controllo dei link, sito rigenerato, lint e formato corretti. Evidenza: run `ci` 52149944292 su `8568e70`, superati tutti i job tranne uno macOS (Python 3.11) ancora in coda alla registrazione; diventa DONE con il run completo. | `test_doc_links.py`, `test_docs_site.py`, Ruff |
+| **CI-1** | FEATURE_DONE · P0 | S | Riportare `main` in verde: ancore HTML esplicite riconosciute dal controllo dei link, sito rigenerato, lint e formato corretti. Evidenza: run `ci` 52149944292 su `8568e70`, superati tutti i job tranne uno macOS annullato da GitHub per mancanza di macchine; diventa DONE con un run completo verde. | `test_doc_links.py`, `test_docs_site.py`, Ruff |
 | **SEC-6** | FEATURE_DONE · P0 | S | Il logout revoca la sessione sul server e non tocca quelle degli altri utenti. Limite: registro per processo, come il segreto che firma i cookie. | `test_logout_revokes_the_session_server_side_and_leaves_others_signed_in` |
 | **CLI-1** | FEATURE_DONE · P1 | S | Rete o provider non raggiungibili escono con 6; il codice 4 resta riservato all'autorizzazione mancante. | Test CLI di `dns`, `whois`, `web`, `myip` |
 | **WEB-10** | FEATURE_DONE · P1 | S | Dopo il login ogni identità con `capabilities:read` arriva a una pagina utilizzabile. | `test_sign_in_with_the_default_scope_lands_on_a_usable_page` |
 | **DOCS-6** | FEATURE_DONE · P1 | S | README allineati fra loro e al codice: moduli mancanti, codici di uscita, maturità, scope di Themis, stato della CI. | Controllo dei link; comando `--simulate` del README eseguito |
-| **SEC-7** | TODO · P1 | S | Limitare i tentativi di login per origine e contare solo quelli falliti, con un tetto globale separato che non escluda chi ha una chiave valida. Dietro un proxy, usare l'indirizzo reale solo se il proxy è dichiarato fidato. | 60 errori da un'origine non bloccano l'altra; header falsificato ignorato |
-| **SEC-8** | TODO · P1 | M | Audit di tutti gli extra distribuiti (`api`, `report`, `observability`); valutazione di CVE-2026-137940 con deroga a scadenza o rimozione; azioni GitHub fissate per SHA; aggiornamenti automatici delle dipendenze. | La CI fallisce con un extra vulnerabile; test che rifiuta azioni non fissate |
-| **SEC-9** | TODO · P2 | S, con `SEC-7` | Header HSTS (solo su HTTPS) e Permissions-Policy; limite di frequenza anche sulle letture costose. L'annullamento dei job resta sempre possibile. | Test sugli header e sul limite |
-| **CLI-2** | TODO · P1 | M | Un comando `olympus scope init` e `scope validate` che crea e verifica lo scope per ogni modulo. Gli errori indicano campo e correzione in linguaggio semplice, con codice 2. I contratti esistenti restano leggibili. | Percorso del README eseguito in CI in una cartella pulita |
+| **SEC-7** | FEATURE_DONE · P1 | S | Tentativi falliti limitati per origine (10 al minuto), accessi riusciti non contati, soglia globale che rallenta solo chi ha già fallito. L'indirizzo reale dietro un proxy si usa solo con `--trusted-proxy`. Limite: contatori per processo. | `test_themis_web_boundary.py`: 60 errori da un'origine non bloccano l'altra; header falsificato ignorato |
+| **SEC-8** | FEATURE_DONE · P1 | M | Audit in CI di tutti gli extra distribuiti; azioni GitHub fissate per SHA (il generatore SLSA accetta solo un tag); Dependabot attivo; attribuzione dell'icona Font Awesome. CVE-2026-137940 in deroga fino al 25 febbraio 2027, perché il codice vulnerabile non viene usato. | `test_supply_chain_pins.py`; job `pip-audit` |
+| **SEC-9** | FEATURE_DONE · P2 | S | HSTS solo su HTTPS e mai su `localhost`, Permissions-Policy su ogni risposta, limite separato per le letture. L'annullamento dei job resta sempre possibile. | `test_themis_web_boundary.py` |
+| **SEC-10** | FEATURE_DONE · P0 | S | Un'esclusione prevale sempre su un permesso in Helios e Artemis; un campo `allowed_*` o `excluded_*` sconosciuto o non in forma di elenco blocca il comando invece di essere ignorato. | `test_scopes.py`, sezione SEC-10 |
+| **CLI-2** | FEATURE_DONE · P1 | M | `olympus scope init`, `validate` e `list` per i nove formati di scope; errori con campo, correzione ed esempio, codice 2. I file esistenti restano leggibili. | `test_scopes.py`: i comandi di scope e simulazione dei due README eseguiti in una cartella vuota |
 | **WEB-11** | TODO · P1 | M | Menu raggruppato per compito (Panoramica, Valutazioni, Risultati, Analisi, Amministrazione), filtrato per permessi, richiudibile su telefono e usabile da tastiera. Al massimo sette voci di primo livello; intestazione entro 64 px a 375 px. | Test browser a 320, 375 e 1280 px; axe; test dei permessi |
 | **WEB-12** | TODO · P1 | M, con `WEB-11` | Applicare il [design system](DESIGN_SYSTEM.md) alla Web UI: token unici, tema chiaro e scuro reali, un solo marchio per Web, documentazione e demo, moduli a tutta larghezza utile, etichette di stato leggibili al posto dei codici interni. | Test che vieta colori fuori dai token; contrasto automatico; screenshot nei due temi |
 | **I18N-1** | TODO · P1 | L, dopo `WEB-11` | Catalogo IT/EN centralizzato con scelta della lingua e fallback, prima per la Web e poi per TUI e messaggi CLI. Assorbe la parte residua di `WEB-9`. I contratti JSON non vengono tradotti. | Parità delle chiavi; nessuna stringa fissa nei template; test browser nelle due lingue |
@@ -630,7 +635,15 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **Verifiche eseguite:** Ruff, formato, mypy strict, catalogo dei contratti, suite locale e 65 test nel browser con Chromium. Cinque test della sandbox e uno del runner non possono riuscire in questo ambiente, perché l'interprete si trova in una cartella non leggibile dall'utente isolato; in CI risultavano superati su `b408c85`.
 - **In CI su `8568e70`:** superati mutazione, container, copertura, gitleaks, pip-audit, CodeQL e pytest su Python 3.11–3.14.
 - **Demo online:** 16 pagine confrontate con il repository, identiche; 60 collegamenti interni provati.
-- **Ripresa:** `SEC-7`.
+- **Ripresa:** ondata 1.
+
+### 27 dicembre 2026 — ondata 1
+
+- **Fatto:** `SEC-7`, `SEC-8`, `SEC-9`, `CLI-2` e `SEC-10`, emersa durante la lettura dei contratti di scope.
+- **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale con test nel browser (restano i sei test della sandbox impossibili in questo ambiente), audit dei 56 pacchetti distribuiti.
+- **CI su `8568e70`:** conclusa in rosso. GitHub ha annullato il job macOS Python 3.11 dopo 15 minuti senza una macchina disponibile e il controllo riepilogativo è fallito di conseguenza; tutti gli altri job erano superati.
+- **Differito:** gli aggiornamenti proposti da Dependabot vanno valutati uno per uno; la deroga su Pillow va rimossa appena esiste una versione corretta.
+- **Ripresa:** `WEB-11`.
 
 ---
 

@@ -32,6 +32,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -142,6 +143,14 @@ from olympus.themis.jobs import (
     ThemisJob,
 )
 from olympus.themis.persistence import resolve_job_store
+from olympus.themis.web_boundary import (
+    READ_BUDGET_FACTOR,
+    LoginThrottle,
+    apply_security_headers,
+    client_origin,
+    is_https,
+    parse_trusted_proxies,
+)
 from olympus.vulcan.aggregate import (
     AggregationError,
     asset_breakdown,
@@ -767,6 +776,8 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     scope_root = settings.scope_directory.resolve()
     registers = _RegisterSource(settings)
     limiter = RateLimiter()
+    login_throttle = LoginThrottle()
+    trusted_proxies = parse_trusted_proxies(settings.trusted_proxies)
     concurrency = RequestConcurrencyGate(settings.database, settings.max_concurrent_requests)
     # A per-process secret: restarting the server invalidates every session,
     # which is the safe default. It never leaves the process.
@@ -855,6 +866,8 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         if session is None:
             raise _Redirect("/login")
         request.state.identity_id = session.identity_id
+        if request.method in {"GET", "HEAD"}:
+            _spend(session, f"read:{session.identity_id}", READ_BUDGET_FACTOR)
         return session
 
     def _dashboard_session(request: Request) -> WebSession:
@@ -1141,14 +1154,33 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         if supplied is None or not hmac.compare_digest(supplied, _csrf_token(session.nonce)):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="invalid CSRF token")
 
-    def _rate_limit(session: WebSession) -> None:
+    def _spend(session: WebSession, bucket: str, factor: int = 1) -> None:
         identity = registers.current().find(session.identity_id)
         limit = identity.rate_limit_per_minute if identity is not None else 60
-        if limiter.check(session.identity_id, limit) is not None:
+        wait = limiter.check(bucket, limit * factor)
+        if wait is not None:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="rate limit exceeded for this identity",
+                headers={"Retry-After": str(max(1, math.ceil(wait)))},
             )
+
+    def _rate_limit(session: WebSession) -> None:
+        _spend(session, session.identity_id)
+
+    def _harden(request: Request, response: Response) -> Response:
+        peer = request.client.host if request.client is not None else None
+        apply_security_headers(
+            response.headers,
+            https=is_https(
+                request.url.scheme,
+                peer,
+                request.headers.get("x-forwarded-proto"),
+                trusted_proxies,
+            ),
+            hostname=request.url.hostname,
+        )
+        return response
 
     @app.exception_handler(_Redirect)
     async def _redirect_handler(request: Request, exc: _Redirect) -> Response:
@@ -1203,24 +1235,21 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             except ValueError:
                 too_large = True
             if too_large:
-                return JSONResponse(status_code=413, content={"detail": "request body too large"})
+                return _harden(
+                    request,
+                    JSONResponse(status_code=413, content={"detail": "request body too large"}),
+                )
         bounded = bytearray()
         async for chunk in request.stream():
             if len(bounded) + len(chunk) > MAX_REQUEST_BYTES:
-                return JSONResponse(status_code=413, content={"detail": "request body too large"})
+                return _harden(
+                    request,
+                    JSONResponse(status_code=413, content={"detail": "request body too large"}),
+                )
             bounded.extend(chunk)
         request._body = bytes(bounded)
 
-        response = await call_next(request)
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
-            "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-        )
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers.setdefault("Cache-Control", "no-store")
-        return response
+        return _harden(request, await call_next(request))
 
     @app.middleware("http")
     async def concurrency_boundary(
@@ -1245,22 +1274,13 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                         metadata={"identity": "anonymous", "status": 503},
                     ),
                 )
-            return JSONResponse(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content={"detail": "Themis Web concurrency limit reached"},
-                headers={
-                    "Retry-After": "1",
-                    "X-Request-ID": request_id,
-                    "Cache-Control": "no-store",
-                    "X-Content-Type-Options": "nosniff",
-                    "X-Frame-Options": "DENY",
-                    "Referrer-Policy": "no-referrer",
-                    "Content-Security-Policy": (
-                        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
-                        "connect-src 'self'; form-action 'self'; base-uri 'none'; "
-                        "frame-ancestors 'none'"
-                    ),
-                },
+            return _harden(
+                request,
+                JSONResponse(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    content={"detail": "Themis Web concurrency limit reached"},
+                    headers={"Retry-After": "1", "X-Request-ID": request_id},
+                ),
             )
         heartbeat = asyncio.create_task(_renew_request_lease(concurrency, lease))
         try:
@@ -1292,14 +1312,18 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     async def _http_error(request: Request, exc: StarletteHTTPException) -> Response:
         detail = exc.detail if isinstance(exc.detail, str) and exc.detail else "Request refused."
         if not _wants_html(request):
-            return JSONResponse({"detail": detail}, status_code=exc.status_code)
+            return JSONResponse(
+                {"detail": detail}, status_code=exc.status_code, headers=exc.headers
+            )
         title = _ERROR_TITLES.get(exc.status_code, "Something went wrong")
-        return _page(
+        page = _page(
             request,
             "error.html",
             {"status_code": exc.status_code, "title": title, "message": _safe(detail)},
             code=exc.status_code,
         )
+        page.headers.update(exc.headers or {})
+        return page
 
     @app.exception_handler(Exception)
     async def _unhandled_error(request: Request, exc: Exception) -> Response:
@@ -1307,12 +1331,18 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         del exc
         message = "An unexpected error occurred. The request was not completed."
         if not _wants_html(request):
-            return JSONResponse({"detail": "internal server error"}, status_code=500)
-        return _page(
+            return _harden(
+                request, JSONResponse({"detail": "internal server error"}, status_code=500)
+            )
+        # This handler runs outside the middleware stack, so it hardens its own response.
+        return _harden(
             request,
-            "error.html",
-            {"status_code": 500, "title": "Something went wrong", "message": message},
-            code=500,
+            _page(
+                request,
+                "error.html",
+                {"status_code": 500, "title": "Something went wrong", "message": message},
+                code=500,
+            ),
         )
 
     @app.get("/health", include_in_schema=False)
@@ -1330,14 +1360,24 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         request: Request,
         api_key: Annotated[str, Form()],
     ) -> Response:
-        # Throttle credential guessing with a shared bucket before any check.
-        if limiter.check("web:login", 60) is not None:
-            return _page(
+        # Only failures count, per origin: other people's mistakes never lock out
+        # somebody holding a valid credential.
+        origin = client_origin(
+            request.client.host if request.client is not None else None,
+            ",".join(request.headers.getlist("x-forwarded-for")),
+            trusted_proxies,
+        )
+        wait = login_throttle.retry_after(origin)
+        if wait is not None:
+            refused = _page(
                 request, "login.html", {"error": "Too many attempts; wait a minute."}, code=429
             )
+            refused.headers["Retry-After"] = str(max(1, math.ceil(wait)))
+            return refused
         try:
             identity = registers.current().authenticate(api_key)
         except IdentityError:
+            login_throttle.record_failure(origin)
             return _page(request, "login.html", {"error": "Invalid credential."}, code=401)
         token, _ = _mint_session_cookie(identity.identity_id)
         response = RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)

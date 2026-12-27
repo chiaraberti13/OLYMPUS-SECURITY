@@ -41,6 +41,10 @@ _JOB_ID_RE = re.compile(r"^THEMIS-[A-F0-9]{32}$")
 _MANIFEST_SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 
 
+class ThemisScopeError(ValueError):
+    """Raised when the scope file is missing, unreadable or breaks its contract."""
+
+
 class ThemisScope(BaseModel):
     """Exact host/domain/CIDR engagement scope for native Themis scans."""
 
@@ -271,16 +275,41 @@ def load_scope(path: Path, *, max_bytes: int = DEFAULT_MAX_SCOPE_BYTES) -> Themi
     try:
         raw = json.loads(read_regular_text(path, max_bytes=max_bytes, label="Themis scope"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"invalid Themis scope JSON: {exc.msg}") from exc
+        raise ThemisScopeError(
+            f"invalid Themis scope JSON: {exc.msg} (line {exc.lineno}, column {exc.colno})"
+        ) from exc
+    except FileNotFoundError as exc:
+        raise ThemisScopeError(f"Themis scope file not found: {path}") from exc
+    except (OSError, ValueError) as exc:
+        raise ThemisScopeError(f"Themis scope file could not be read: {exc}") from exc
     if not isinstance(raw, dict):
-        raise ValueError("Themis scope must be a JSON object")
-    candidate = migrate_document(raw, schema_name="olympus.themis-scope", current_version="1.0.0")
-    validate_contract_header(candidate, schema_name="olympus.themis-scope")
+        raise ThemisScopeError("Themis scope must be a JSON object")
+    try:
+        candidate = migrate_document(
+            raw, schema_name="olympus.themis-scope", current_version="1.0.0"
+        )
+        validate_contract_header(candidate, schema_name="olympus.themis-scope")
+    except ValueError as exc:
+        raise ThemisScopeError(f"invalid Themis scope: {exc}") from exc
     try:
         return ThemisScope.model_validate(candidate).nonempty()
     except ValidationError as exc:
-        details = exc.errors(include_input=False, include_url=False)
-        raise ValueError(f"invalid Themis scope contract: {details}") from exc
+        raise ThemisScopeError(f"invalid Themis scope: {_scope_problems(exc)}") from exc
+    except ValueError as exc:
+        raise ThemisScopeError(str(exc)) from exc
+
+
+def _scope_problems(exc: ValidationError) -> str:
+    """Name each wrong field in plain words, in place of Pydantic's error records."""
+    problems = []
+    for item in exc.errors(include_input=False, include_url=False):
+        field_name = str(item["loc"][0]) if item["loc"] else "document"
+        if item["type"] == "extra_forbidden":
+            problems.append(f"field '{field_name}' is not part of a Themis scope")
+        else:
+            message = str(item["msg"]).removeprefix("Value error, ")
+            problems.append(f"field '{field_name}': {message}")
+    return "; ".join(problems)
 
 
 def export_result(result: ScanResult, output: Path) -> None:

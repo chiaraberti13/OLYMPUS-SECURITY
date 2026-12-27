@@ -36,6 +36,7 @@ from olympus.metis.cli import app as metis_app
 from olympus.minerva.cli import app as minerva_app
 from olympus.nemesis.cli import app as nemesis_app
 from olympus.proteus.cli import app as proteus_app
+from olympus.scopes.cli import app as scope_app
 from olympus.vulcan.cli import app as vulcan_app
 
 app = typer.Typer(
@@ -552,6 +553,7 @@ app.add_typer(core_app, name="core")
 app.add_typer(config_app, name="config")
 app.add_typer(policy_app, name="policy")
 app.add_typer(engagement_app, name="engagement")
+app.add_typer(scope_app, name="scope")
 app.add_typer(argus_app, name="argus")
 app.add_typer(athena_app, name="athena")
 app.add_typer(helios_app, name="helios")

@@ -135,9 +135,8 @@ Every network-active command needs a scope file naming the domains you are
 authorized to touch:
 
 ```bash
-cat > scope.json <<'JSON'
-{ "engagement": "demo-2026", "allowed_domains": ["example.com"] }
-JSON
+olympus scope init argus --allow example.com --output scope.json
+olympus scope validate scope.json
 ```
 
 Passive recon with Argus (writes a `core.Asset`/`core.Finding` bundle):
@@ -211,8 +210,9 @@ is configured). Widening this matrix further is tracked in
 
 - **Scope files** (JSON) authorize targets per engagement:
   `{"engagement": "...", "allowed_domains": [...], "excluded_domains": [...]}`.
-  Argus IP/phone/account scopes use their own keys — see
-  [`examples/input/`](examples/input).
+  Each module has its own keys: `olympus scope list` shows them with a working
+  example, `olympus scope init` writes the file and `olympus scope validate`
+  checks it. An exclusion always wins over a permission.
 - **`olympus.toml`** (optional) sets shared HTTP defaults and redaction-first
   observability (`none`, authenticated Prometheus, or OTLP); resolution order is
   `OLYMPUS_CONFIG` → `./olympus.toml` → `~/.olympus.toml`.
@@ -352,10 +352,7 @@ table cannot quietly drift; see [`docs/scanner-maturity.md`](docs/scanner-maturi
 > is rejected here. Create one with the hosts you are authorized to scan:
 >
 > ```bash
-> cat > themis-scope.json <<'JSON'
-> { "schema_name": "olympus.themis-scope", "schema_version": "1.0.0",
->   "allowed_hosts": ["example.com"], "allowed_cidrs": [] }
-> JSON
+> olympus scope init themis --allow example.com --output themis-scope.json
 > olympus themis run nmap --target example.com --scope themis-scope.json --simulate
 > ```
 

@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from olympus.core.execution import StructuredAuditRecord, append_structured_audit
+from olympus.core.scope_fields import check_scope_fields
 
 #: An engagement authorizes a bounded port set; refuse an unbounded one.
 MAX_ALLOWED_PORTS = 1024
@@ -57,19 +58,46 @@ def _parse_allowed_ports(payload: Any) -> frozenset[int] | None:
     return frozenset(ports)
 
 
-def enforce_scope(target: str, scope_path: Path, log_path: Path) -> ScopeDecision:
-    """Return the authorized target decision, or block and audit the request."""
+@dataclass(frozen=True)
+class HeliosScope:
+    """The networks and ports one engagement authorizes, minus its exclusions."""
+
+    allowed: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
+    excluded: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
+    allowed_ports: frozenset[int] | None
+
+
+def load_scope(scope_path: Path) -> HeliosScope:
+    """Read and validate a Helios scope file."""
     try:
         payload: Any = json.loads(scope_path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ScopeError("scope file must contain a JSON object")
+        check_scope_fields(payload)
+        if "allowed_networks" not in payload:
+            raise ScopeError("scope file must define 'allowed_networks'")
+        allowed, excluded = (
+            tuple(ipaddress.ip_network(item, strict=False) for item in payload.get(name, []))
+            for name in ("allowed_networks", "excluded_networks")
+        )
+    except ScopeError:
+        raise
+    except (OSError, TypeError, ValueError) as exc:
+        raise ScopeError(f"invalid scope file: {exc}") from exc
+    return HeliosScope(allowed, excluded, _parse_allowed_ports(payload))
+
+
+def enforce_scope(target: str, scope_path: Path, log_path: Path) -> ScopeDecision:
+    """Return the authorized target decision, or block and audit the request."""
+    scope = load_scope(scope_path)
+    try:
         address = ipaddress.ip_address(target)
-        networks = [
-            ipaddress.ip_network(item, strict=False) for item in payload["allowed_networks"]
-        ]
-    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
-        raise ScopeError(f"invalid scope or target: {exc}") from exc
-    allowed_ports = _parse_allowed_ports(payload)
-    if any(address in network for network in networks):
-        return ScopeDecision(address, allowed_ports)
+    except ValueError as exc:
+        raise ScopeError(f"invalid target: {exc}") from exc
+    # An exclusion always wins over a permission that covers the same address.
+    ruled_out = any(address in network for network in scope.excluded)
+    if not ruled_out and any(address in network for network in scope.allowed):
+        return ScopeDecision(address, scope.allowed_ports)
     append_structured_audit(
         log_path,
         StructuredAuditRecord(
@@ -78,7 +106,7 @@ def enforce_scope(target: str, scope_path: Path, log_path: Path) -> ScopeDecisio
             action="helios.scope",
             outcome="blocked",
             target=str(address),
-            metadata={"reason": "address_not_allowed"},
+            metadata={"reason": "address_excluded" if ruled_out else "address_not_allowed"},
         ),
     )
     raise OutOfScopeError(str(address))

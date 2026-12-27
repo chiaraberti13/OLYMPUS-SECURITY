@@ -45,6 +45,7 @@ from olympus.themis.adapters.whatweb import WhatwebAdapter
 from olympus.themis.application import (
     ThemisApplicationService,
     ThemisRunRequest,
+    ThemisScopeError,
     load_scope,
 )
 from olympus.themis.base import NotAuthorizedError, ParseError, ScannerAdapter, _evidence
@@ -857,7 +858,7 @@ def test_application_authorizes_before_scope_and_protects_paths(tmp_path: Path) 
         )
     link = tmp_path / "scope-link.json"
     link.symlink_to(scope)
-    with pytest.raises(OSError, match="symlink"):
+    with pytest.raises(ThemisScopeError, match="symlink"):
         load_scope(link)
     with pytest.raises(ValueError, match="byte limit"):
         load_scope(scope, max_bytes=5)

@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 from uuid import uuid4
 
 from olympus.core.execution import StructuredAuditRecord, append_structured_audit
+from olympus.core.scope_fields import check_scope_fields
 
 
 class ScopeError(ValueError):
@@ -88,20 +89,61 @@ def _path_allowed(path: str, prefixes: list[str]) -> bool:
     )
 
 
+def _load_payload(scope_path: Path) -> dict[str, Any]:
+    try:
+        payload: Any = json.loads(scope_path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ScopeError("scope file must contain a JSON object")
+        check_scope_fields(payload)
+    except ScopeError:
+        raise
+    except (OSError, ValueError) as exc:
+        raise ScopeError(f"invalid scope file: {exc}") from exc
+    return payload
+
+
+def _url_rules(payload: dict[str, Any]) -> tuple[set[str], list[str]]:
+    """Return the authorized origins and the normalized path prefixes."""
+    try:
+        origins = {_canonicalize(origin).origin for origin in payload["allowed_origins"]}
+        raw_prefixes = payload.get("allowed_path_prefixes", ["/"])
+        if not all(isinstance(prefix, str) and prefix.startswith("/") for prefix in raw_prefixes):
+            raise ScopeError("allowed_path_prefixes must be absolute paths")
+        return origins, [posixpath.normpath(unquote(prefix)) for prefix in raw_prefixes]
+    except KeyError as exc:
+        raise ScopeError("scope file must define 'allowed_origins'") from exc
+    except TypeError as exc:
+        raise ScopeError(f"invalid scope file: {exc}") from exc
+
+
+def _address_rules(
+    payload: dict[str, Any],
+) -> tuple[list[ipaddress.IPv4Network | ipaddress.IPv6Network], ...]:
+    """Return the authorized and the excluded networks."""
+    if "allowed_ip_networks" not in payload:
+        raise ScopeError("invalid address scope: scope file must define 'allowed_ip_networks'")
+    try:
+        return tuple(
+            [ipaddress.ip_network(value, strict=False) for value in payload.get(name, [])]
+            for name in ("allowed_ip_networks", "excluded_networks")
+        )
+    except (TypeError, ValueError) as exc:
+        raise ScopeError(f"invalid address scope: {exc}") from exc
+
+
+def validate_scope_file(scope_path: Path) -> None:
+    """Check every rule of a scope file without contacting or naming a target."""
+    payload = _load_payload(scope_path)
+    origins, _ = _url_rules(payload)
+    networks, _ = _address_rules(payload)
+    if not origins or not networks:
+        raise ScopeError("allowed_origins and allowed_ip_networks must not be empty")
+
+
 def enforce_scope(target: str, scope_path: Path, log_path: Path) -> ScopedUrl:
     """Authorize a URL or block and append a query-free JSON audit record."""
     scoped_target = _canonicalize(target)
-    try:
-        payload: Any = json.loads(scope_path.read_text(encoding="utf-8"))
-        origins = {_canonicalize(origin).origin for origin in payload["allowed_origins"]}
-        raw_prefixes = payload.get("allowed_path_prefixes", ["/"])
-        if not isinstance(raw_prefixes, list) or not all(
-            isinstance(prefix, str) and prefix.startswith("/") for prefix in raw_prefixes
-        ):
-            raise ScopeError("allowed_path_prefixes must be absolute paths")
-        prefixes = [posixpath.normpath(unquote(prefix)) for prefix in raw_prefixes]
-    except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
-        raise ScopeError(f"invalid scope file: {exc}") from exc
+    origins, prefixes = _url_rules(_load_payload(scope_path))
     if scoped_target.origin in origins and _path_allowed(scoped_target.path, prefixes):
         return scoped_target
     safe_target = f"{scoped_target.origin}{scoped_target.path}"
@@ -118,18 +160,16 @@ def enforce_address_scope(
     """Require every resolved address to be explicitly covered by a scope CIDR."""
     if not addresses:
         raise ScopeError("DNS resolution returned no addresses")
+    networks, excluded = _address_rules(_load_payload(scope_path))
     try:
-        payload: Any = json.loads(scope_path.read_text(encoding="utf-8"))
-        networks = [
-            ipaddress.ip_network(value, strict=False) for value in payload["allowed_ip_networks"]
-        ]
         parsed_addresses = [ipaddress.ip_address(value) for value in addresses]
-    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+    except ValueError as exc:
         raise ScopeError(f"invalid address scope: {exc}") from exc
     denied = [
         address
         for address in parsed_addresses
-        if not any(address in network for network in networks)
+        if any(address in network for network in excluded)
+        or not any(address in network for network in networks)
     ]
     if denied:
         safe_target = f"{scoped_url.origin}{scoped_url.path}"

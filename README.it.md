@@ -135,9 +135,8 @@ Ogni comando attivo in rete richiede un file di scope che nomina i domini che
 sei autorizzato a toccare:
 
 ```bash
-cat > scope.json <<'JSON'
-{ "engagement": "demo-2026", "allowed_domains": ["example.com"] }
-JSON
+olympus scope init argus --allow example.com --output scope.json
+olympus scope validate scope.json
 ```
 
 Recon passivo con Argus (scrive un bundle `core.Asset`/`core.Finding`):
@@ -190,8 +189,9 @@ Un'esecuzione parziale non viene mai riportata come pulita; vedi
 
 - **File di scope** (JSON) autorizzano i bersagli per ingaggio:
   `{"engagement": "...", "allowed_domains": [...], "excluded_domains": [...]}`.
-  Gli scope IP/telefono/account di Argus usano chiavi proprie — vedi
-  [`examples/input/`](examples/input).
+  Ogni modulo ha chiavi proprie: `olympus scope list` le mostra con un esempio
+  funzionante, `olympus scope init` scrive il file e `olympus scope validate` lo
+  controlla. Un'esclusione prevale sempre su un permesso.
 - **`olympus.toml`** (opzionale) imposta i default HTTP condivisi e
   l'osservabilità con redazione preventiva (`none`, Prometheus autenticato o
   OTLP); l'ordine di
@@ -306,10 +306,7 @@ stato di ogni motore; vedi [maturità degli scanner](docs/scanner-maturity.md).
 > a scansionare:
 >
 > ```bash
-> cat > themis-scope.json <<'JSON'
-> { "schema_name": "olympus.themis-scope", "schema_version": "1.0.0",
->   "allowed_hosts": ["example.com"], "allowed_cidrs": [] }
-> JSON
+> olympus scope init themis --allow example.com --output themis-scope.json
 > olympus themis run nmap --target example.com --scope themis-scope.json --simulate
 > ```
 
