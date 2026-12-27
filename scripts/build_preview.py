@@ -14,8 +14,9 @@ verbatim. Run ``python scripts/build_preview.py`` to (re)generate it, or
 ``--check`` to verify the committed output is current (a drift gate, like the CLI
 reference and scanner matrix).
 
-Nothing here is a live result: every page carries an explicit preview banner, and
-the data is fictitious.
+Nothing here is a live result: every page carries one explicit notice, and the data
+is fictitious. The English pages are at the root and the Italian ones under ``it/``;
+each page links to the same page in the other language.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from olympus.athena.application.profiles import get_profile
 from olympus.athena.application.profiles import profiles as scan_profiles
 from olympus.athena.domain.contracts import Target
 from olympus.core.enums import AssetType, FindingStatus, Severity, Source
+from olympus.core.i18n import current_language, tr, use_language
 from olympus.core.models import Asset, Finding
 from olympus.integrations.scanners import REGISTRY
 from olympus.integrations.suite_catalog import catalog_document
@@ -66,13 +68,29 @@ _FIXTURES = _ROOT / "tests" / "fixtures"
 #: drift gate would otherwise fail on the clock alone).
 _GENERATED = datetime(2026, 1, 1, tzinfo=UTC)
 
-_BANNER = (
-    "Anteprima statica · uso didattico e test autorizzati · nessuna esecuzione, "
-    "nessun target reale · dati sintetici. Le scansioni reali girano solo nel "
-    "backend Olympus, contro target autorizzati, mai su questo sito."
-)
+_SITE = "https://olympus-security-phi.vercel.app"
+
+
+def _t(english: str, italian: str) -> str:
+    """Return the text of the language being generated."""
+    return italian if current_language() == "it" else english
+
 
 _STYLE = BASE_STYLE + (
+    ".skip-link:not(:focus){position:absolute;clip-path:inset(50%)}"
+    "h1{font-size:1.9rem;margin:1.5rem 0 .5rem}.lead{font-size:1.1rem}"
+    ".bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;"
+    "gap:.5rem}nav a[aria-current]{font-weight:700;color:var(--ink)}"
+    "nav.more{font-size:.9rem;margin-top:-.75rem}"
+    ".scroll{overflow-x:auto}.scroll td:first-child{min-width:10rem}"
+    "pre{white-space:pre-wrap;overflow-wrap:anywhere}.scroll:focus-visible{outline-offset:-2px}"
+    ".cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;"
+    "padding:0;list-style:none}.cards li{background:var(--surface);padding:.9rem 1.1rem;"
+    "border:1px solid var(--stroke);border-radius:var(--radius-card)}"
+    ".cards strong{display:block}"
+    ".cta{display:inline-block;padding:.6rem 1.2rem;border-radius:var(--radius-control);"
+    "background:var(--primary);color:var(--on-primary);font-weight:600;"
+    "text-decoration:none;margin-right:.75rem}"
     ".banner{background:var(--warn-soft);border:1px solid var(--warn);"
     "border-radius:var(--radius-control);padding:.6rem .9rem;margin:1rem 0;font-size:.9rem}"
     ".pill{display:inline-block;padding:.05rem .6rem;border-radius:var(--radius-pill);"
@@ -96,96 +114,283 @@ _CSP = (
 )
 
 
-def _page(title: str, body: str) -> str:
-    """Wrap a body fragment in a complete, escaped, CSP-constrained HTML document."""
-    return (
-        "<!doctype html><html lang='it'><head><meta charset='utf-8'>"
-        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-        f'<meta http-equiv="Content-Security-Policy" content="{_CSP}">'
-        f"<title>{html.escape(title)}</title>"
-        f"{ICON_LINK}<style>{_STYLE}</style></head><body>"
-        f"<header><p class='brand'>{BRAND}</p>"
-        "<nav><a href='index.html'>Panoramica</a>"
-        "<a href='dashboard.html'>Dashboard</a><a href='tools.html'>Strumenti</a>"
-        "<a href='demo.html'>Demo guidata</a><a href='report.html'>Report di esempio</a>"
-        "<a href='apollo.html'>Apollo</a>"
-        "<a href='metis.html'>Metis</a>"
-        "<a href='minerva.html'>Minerva</a>"
-        "<a href='athena.html'>Athena</a>"
-        "<a href='argus.html'>Argus</a>"
-        "<a href='artemis.html'>Artemis</a>"
-        "<a href='attack.html'>Associazioni ATT&amp;CK</a>"
-        "<a href='https://github.com/chiaraberti13/OLYMPUS-SECURITY'>Codice</a></nav>"
-        f"<div class='banner'>{html.escape(_BANNER)}</div></header>"
-        f"{body}"
-        "<footer>Anteprima generata da <code>scripts/build_preview.py</code> · "
-        f"{_GENERATED.strftime('%Y-%m-%d')} · contenuti sintetici, nessun dato reale.</footer>"
-        "</body></html>"
+# Same-origin script only on the demo page; the data is inline JSON (never executed).
+_DEMO_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src data:; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+
+
+#: Pages of the main navigation, then the module samples: (file, English, Italian).
+_MAIN_NAV = (
+    ("index.html", "Overview", "Panoramica"),
+    ("demo.html", "Guided demo", "Demo guidata"),
+    ("dashboard.html", "Dashboard", "Dashboard"),
+    ("report.html", "Sample report", "Report di esempio"),
+    ("tools.html", "Tools", "Strumenti"),
+)
+_MODULE_NAV = (
+    ("argus.html", "Argus", "Argus"),
+    ("artemis.html", "Artemis", "Artemis"),
+    ("athena.html", "Athena", "Athena"),
+    ("apollo.html", "Apollo", "Apollo"),
+    ("metis.html", "Metis", "Metis"),
+    ("minerva.html", "Minerva", "Minerva"),
+    ("attack.html", "ATT&CK", "ATT&CK"),
+)
+
+
+def _href(name: str) -> str:
+    """Return a link that also works at ``/it``, where Vercel serves ``it/index.html``."""
+    return f"../it/{name}" if current_language() == "it" else name
+
+
+def _url(name: str, language: str) -> str:
+    """Return the public address: the host drops ``index`` and ``.html``."""
+    path = "/".join(
+        part
+        for part in ("it" if language == "it" else "", name.removesuffix(".html"))
+        if part and part != "index"
     )
+    return f"{_SITE}/{path}"
+
+
+def _nav_links(entries: tuple[tuple[str, str, str], ...], current: str) -> str:
+    return "".join(
+        f"<a href='{_href(name)}'{' aria-current=page' if name == current else ''}>"
+        f"{html.escape(_t(english, italian))}</a>"
+        for name, english, italian in entries
+    )
+
+
+def _table(table: str) -> str:
+    """Let a wide table scroll inside the page, also from the keyboard."""
+    label = html.escape(_t("Table, scrolls sideways", "Tabella, scorre in orizzontale"))
+    return f"<div class='scroll' role='region' aria-label='{label}' tabindex='0'>{table}</div>"
+
+
+def _page(name: str, title: str, description: str, body: str, *, script: str = "") -> str:
+    """Wrap a body fragment in a complete, escaped, CSP-constrained HTML document."""
+    language = current_language()
+    full_title = html.escape(title if "Olympus" in title else f"{title} · Olympus Security")
+    summary = html.escape(description)
+    alternates = "".join(
+        f"<link rel='alternate' hreflang='{code}' href='{_url(name, target)}'>"
+        for code, target in (("en", "en"), ("it", "it"), ("x-default", "en"))
+    )
+    other = (
+        f"<a href='../{name}' lang='en' hreflang='en'>English</a>"
+        if language == "it"
+        else f"<a href='it/{name}' lang='it' hreflang='it'>Italiano</a>"
+    )
+    docs = "../docs/index.html" if language == "it" else "docs/index.html"
+    notice = _t(
+        "Static demo with synthetic data. Nothing runs here and no real target is contacted: "
+        "real assessments run only on your own Olympus server, against authorised targets.",
+        "Demo statica con dati sintetici. Qui non viene eseguito nulla e nessun bersaglio reale "
+        "viene contattato: le valutazioni reali girano solo sul tuo server Olympus, contro "
+        "bersagli autorizzati.",
+    )
+    csp = _DEMO_CSP if script else _CSP
+    return (
+        f"<!doctype html><html lang='{language}'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
+        f"<title>{full_title}</title><meta name='description' content='{summary}'>"
+        f"<link rel='canonical' href='{_url(name, language)}'>{alternates}"
+        "<meta property='og:type' content='website'>"
+        "<meta property='og:site_name' content='Olympus Security'>"
+        f"<meta property='og:locale' content='{_t('en_GB', 'it_IT')}'>"
+        f"<meta property='og:title' content='{full_title}'>"
+        f"<meta property='og:description' content='{summary}'>"
+        f"<meta property='og:url' content='{_url(name, language)}'>"
+        f"<meta property='og:image' content='{_SITE}/social-{language}.png'>"
+        "<meta property='og:image:width' content='1200'>"
+        "<meta property='og:image:height' content='630'>"
+        f"<meta property='og:image:alt' content='{_t(*TAGLINE)}'>"
+        "<meta name='twitter:card' content='summary_large_image'>"
+        f"{ICON_LINK}<style>{_STYLE}</style></head><body>"
+        f"<a class='skip-link' href='#main'>{_t('Skip to content', 'Vai al contenuto')}</a>"
+        f"<header><div class='bar'><p class='brand'>{BRAND}</p>{other}</div>"
+        f"<nav aria-label='{_t('Main', 'Principale')}'>{_nav_links(_MAIN_NAV, name)}"
+        f"<a href='{docs}'>{_t('Documentation', 'Documentazione')}</a>"
+        f"<a href='https://github.com/chiaraberti13/OLYMPUS-SECURITY'>{_t('Code', 'Codice')}</a>"
+        f"</nav><nav class='more' aria-label='{_t('Module samples', 'Esempi per modulo')}'>"
+        f"{_nav_links(_MODULE_NAV, name)}</nav></header>"
+        f"<main id='main' tabindex='-1'><h1>{html.escape(title)}</h1>"
+        f"<p class='banner' role='note'>{html.escape(notice)}</p>{body}</main>"
+        f"<footer>{_t('Generated by', 'Generata da')} <code>scripts/build_preview.py</code> · "
+        f"{_GENERATED.strftime('%Y-%m-%d')} · {_t('GPL-3.0-only licence', 'licenza GPL-3.0-only')}"
+        f"</footer>{script}</body></html>"
+    )
+
+
+#: Also the text of the social preview image.
+TAGLINE = (
+    "Authorised security assessments, from first check to report",
+    "Valutazioni di sicurezza autorizzate, dal primo controllo al report",
+)
 
 
 def _index_html() -> str:
-    catalog = catalog_document()
-    coverage = cast("dict[str, int]", catalog["coverage"])
-    rows = "".join(
-        f"<tr><td><span class='pill {html.escape(state)}'>{html.escape(state)}</span></td>"
-        f"<td>{count}</td></tr>"
-        for state, count in sorted(coverage.items())
+    coverage = cast("dict[str, int]", catalog_document()["coverage"])
+    covered = coverage.get("present", 0)
+    total = sum(coverage.values())
+    audience = (
+        (
+            _t("Security testers", "Chi esegue i test"),
+            _t(
+                "Run scanners only inside a registered scope and collect results in one format.",
+                "Avvia gli scanner solo dentro un ambito registrato e raccogli i risultati in un "
+                "unico formato.",
+            ),
+        ),
+        (
+            _t("Defenders", "Chi difende"),
+            _t(
+                "Test detection rules, extract indicators and keep evidence with a verifiable "
+                "custody record.",
+                "Prova le regole di rilevamento, estrai indicatori e conserva le evidenze con un "
+                "registro di custodia verificabile.",
+            ),
+        ),
+        (
+            _t("Whoever must decide", "Chi deve decidere"),
+            _t(
+                "Read a report ordered by risk that also says what was not checked.",
+                "Leggi un report in ordine di rischio che dice anche che cosa non è stato "
+                "controllato.",
+            ),
+        ),
+    )
+    cards = "".join(
+        f"<li><strong>{html.escape(who)}</strong>{html.escape(what)}</li>" for who, what in audience
+    )
+    steps = _t(
+        "<li><strong>Authorise.</strong> A registered scope states which targets may be "
+        "assessed.</li><li><strong>Assess.</strong> Only what the scope allows can start; "
+        "everything else is refused and recorded.</li><li><strong>Understand.</strong> Findings "
+        "are merged, ranked by risk and linked to their evidence.</li>"
+        "<li><strong>Report.</strong> The same data becomes a report for people or a file for "
+        "other tools.</li>",
+        "<li><strong>Autorizza.</strong> Un ambito registrato indica quali bersagli si possono "
+        "valutare.</li><li><strong>Valuta.</strong> Parte solo ciò che l'ambito consente; il "
+        "resto viene rifiutato e registrato.</li><li><strong>Capisci.</strong> I finding sono "
+        "uniti, ordinati per rischio e collegati alle evidenze.</li>"
+        "<li><strong>Riferisci.</strong> Gli stessi dati diventano un report per le persone o un "
+        "file per altri strumenti.</li>",
     )
     body = (
-        "<p>Olympus è una piattaforma Red/Blue/Purple Team sicura e verificabile. "
-        "Questa è un'<strong>anteprima statica</strong> degli strumenti e del formato "
-        "dei risultati: utile per vedere cosa fa la suite, senza eseguire nulla.</p>"
-        "<h2>Copertura delle capability della suite</h2>"
-        "<p>Stato dichiarato in modo onesto e derivato dal codice "
-        "(<code>olympus catalog</code>), non asserito.</p>"
-        f"<table><tr><th>Stato</th><th>Capability</th></tr>{rows}</table>"
-        "<p><a href='tools.html'>Vedi il dettaglio degli strumenti →</a></p>"
-        "<h2>Cosa gira, e dove</h2>"
-        "<p>Le scansioni reali (orchestrazione job, SSE live, subprocess degli scanner) "
-        "girano esclusivamente nel <strong>backend Olympus</strong> su un host con disco "
-        "persistente; questo sito statico mostra solo le anteprime e il formato dei "
-        "deliverable.</p>"
+        "<p class='lead'>"
+        + _t(
+            "Olympus Security brings scanning, detection, investigation and reporting into one "
+            "open source tool. It is for people who test or defend systems they are authorised "
+            "to assess.",
+            "Olympus Security riunisce scansione, rilevamento, indagine e report in un solo "
+            "strumento open source. È pensato per chi verifica o difende sistemi che è "
+            "autorizzato a valutare.",
+        )
+        + f"</p><p><a class='cta' href='{_href('demo.html')}'>"
+        + _t("Try the guided demo", "Prova la demo guidata")
+        + f"</a> <a href='{_href('report.html')}'>"
+        + _t("See a sample report", "Guarda un report di esempio")
+        + f"</a></p><h2>{_t('Who it is for', 'A chi serve')}</h2><ul class='cards'>{cards}</ul>"
+        f"<h2>{_t('How it works', 'Come funziona')}</h2><ol>{steps}</ol>"
+        f"<h2>{_t('What is ready today', 'Che cosa è pronto oggi')}</h2><p>"
+        + _t(
+            f"{covered} of {total} planned capabilities are backed by tests in the repository. "
+            "The list also shows what is only simulated or still missing.",
+            f"{covered} capacità previste su {total} sono dimostrate da test nel repository. "
+            "L'elenco mostra anche ciò che è solo simulato o ancora mancante.",
+        )
+        + f" <a href='{_href('tools.html')}'>"
+        + _t("See all tools", "Vedi tutti gli strumenti")
+        + "</a></p>"
     )
-    return _page("OLYMPUS-SECURITY — Anteprima", body)
+    return _page(
+        "index.html",
+        _t(*TAGLINE),
+        _t(
+            "Olympus Security is an open source tool for people who test or defend systems they "
+            "are authorised to assess: scope, scanning, detection, evidence and reports.",
+            "Olympus Security è uno strumento open source per chi verifica o difende sistemi che "
+            "è autorizzato a valutare: ambito, scansioni, rilevamento, evidenze e report.",
+        ),
+        body,
+    )
+
+
+_COVERAGE = {
+    "present": ("ready", "pronta"),
+    "simulated": ("simulated", "simulata"),
+    "missing": ("missing", "mancante"),
+}
+
+
+def _pill(state: str) -> str:
+    return f"<span class='pill {html.escape(state)}'>{_t(*_COVERAGE[state])}</span>"
 
 
 def _tools_html() -> str:
-    catalog = catalog_document()
-    capabilities = cast("list[dict[str, object]]", catalog["capabilities"])
+    capabilities = cast("list[dict[str, object]]", catalog_document()["capabilities"])
     cap_rows = []
     for cap in capabilities:
-        state = str(cap["coverage"])
-        engines = ", ".join(str(e) for e in cap.get("engines", [])) or "—"
-        modules = ", ".join(str(m) for m in cap.get("modules", [])) or "—"
-        note = html.escape(str(cap.get("note") or ""))
+        engines = ", ".join(str(e) for e in cast("list[str]", cap["engines"])) or "—"
+        modules = ", ".join(str(m).capitalize() for m in cast("list[str]", cap["modules"])) or "—"
+        note = html.escape(tr(str(cap["note"]))) if cap["note"] else ""
         cap_rows.append(
-            f"<tr><td><strong>{html.escape(str(cap['title']))}</strong><br>"
-            f"<small>{html.escape(str(cap['summary']))}</small>"
+            f"<tr><td><strong>{html.escape(tr(str(cap['title'])))}</strong><br>"
+            f"<small>{html.escape(tr(str(cap['summary'])))}</small>"
             + (f"<br><small>{note}</small>" if note else "")
-            + f"</td><td><span class='pill {html.escape(state)}'>{html.escape(state)}</span></td>"
+            + f"</td><td>{_pill(str(cap['coverage']))}</td>"
             f"<td>{html.escape(modules)}</td><td>{html.escape(engines)}</td></tr>"
         )
     scanner_rows = "".join(
         f"<tr><td>{html.escape(spec.name)}</td><td>{html.escape(spec.category)}</td>"
-        f"<td>{html.escape(spec.purpose)}</td><td>{html.escape(spec.licence)}</td></tr>"
+        f"<td>{html.escape(tr(spec.purpose))}</td><td>{html.escape(spec.licence)}</td></tr>"
         for spec in sorted(REGISTRY, key=lambda s: (s.category, s.name))
     )
-    body = (
-        "<h2>Capability della suite</h2>"
-        "<p>Ogni capacità è mappata sui moduli ed engine Olympus che la realizzano, "
-        "con lo stato di copertura (<span class='pill present'>present</span> = "
-        "fornita e provata, <span class='pill simulated'>simulated</span> = adapter "
-        "non ancora provato, <span class='pill missing'>missing</span> = non coperta).</p>"
-        "<table><tr><th>Capability</th><th>Stato</th><th>Moduli</th><th>Engine</th></tr>"
+    capability_table = _table(
+        f"<table><tr><th>{_t('Capability', 'Capacità')}</th><th>{_t('Status', 'Stato')}</th>"
+        f"<th>{_t('Modules', 'Moduli')}</th><th>{_t('Engines', 'Motori')}</th></tr>"
         f"{''.join(cap_rows)}</table>"
-        f"<h2>Catalogo scanner ({len(REGISTRY)})</h2>"
-        "<p>Gli engine integrabili e la loro finalità. Catalogato non significa "
-        "pronto: la maturità reale è nel ledger del progetto.</p>"
-        "<table><tr><th>Nome</th><th>Categoria</th><th>Finalità</th><th>Licenza</th></tr>"
+    )
+    scanner_table = _table(
+        f"<table><tr><th>{_t('Name', 'Nome')}</th><th>{_t('Category', 'Categoria')}</th>"
+        f"<th>{_t('Purpose', 'Finalità')}</th><th>{_t('Licence', 'Licenza')}</th></tr>"
         f"{scanner_rows}</table>"
     )
-    return _page("OLYMPUS-SECURITY — Strumenti", body)
+    legend = _t(
+        f"{_pill('present')} is delivered and proven, {_pill('simulated')} has an adapter that "
+        f"is not proven yet, {_pill('missing')} is not covered.",
+        f"{_pill('present')} è fornita e dimostrata, {_pill('simulated')} ha un adapter non "
+        f"ancora provato, {_pill('missing')} non è coperta.",
+    )
+    body = (
+        f"<h2>{_t('Capabilities', 'Capacità')}</h2><p>"
+        + _t(
+            "The status of each capability is derived from the code and its tests.",
+            "Lo stato di ogni capacità è ricavato dal codice e dai suoi test.",
+        )
+        + f" {legend}</p>{capability_table}"
+        f"<h2>{_t('Scanner catalogue', 'Catalogo degli scanner')} ({len(REGISTRY)})</h2><p>"
+        + _t(
+            "Engines Olympus knows about. Being listed does not mean being ready to run.",
+            "I motori che Olympus conosce. Essere nell'elenco non significa essere pronti all'uso.",
+        )
+        + f"</p>{scanner_table}"
+    )
+    return _page(
+        "tools.html",
+        _t("Tools", "Strumenti"),
+        _t(
+            "What Olympus Security can do today, what is only simulated and what is missing, "
+            "with the scanners it knows about.",
+            "Che cosa sa fare oggi Olympus Security, che cosa è solo simulato e che cosa manca, "
+            "con gli scanner che conosce.",
+        ),
+        body,
+    )
 
 
 def _sample_findings() -> tuple[list[Asset], list[Finding]]:
@@ -201,20 +406,36 @@ def _sample_findings() -> tuple[list[Asset], list[Finding]]:
             finding_id="FND-DEMO-1",
             asset_id="AST-DEMO-1",
             source=Source.THEMIS,
-            title="TLS: deprecated protocol enabled (demo)",
+            title=_t(
+                "TLS: deprecated protocol enabled (demo)", "TLS: protocollo obsoleto attivo (demo)"
+            ),
             severity=Severity.HIGH,
-            description="The demo host accepts a deprecated TLS protocol version.",
-            remediation="Disable legacy TLS versions and prefer TLS 1.3.",
+            description=_t(
+                "The demo host accepts a deprecated TLS protocol version.",
+                "L'host di demo accetta una versione obsoleta del protocollo TLS.",
+            ),
+            remediation=_t(
+                "Disable legacy TLS versions and prefer TLS 1.3.",
+                "Disattiva le versioni obsolete e preferisci TLS 1.3.",
+            ),
             status=FindingStatus.NEW,
         ),
         Finding(
             finding_id="FND-DEMO-2",
             asset_id="AST-DEMO-1",
             source=Source.ARTEMIS,
-            title="Missing security headers (demo)",
+            title=_t(
+                "Missing security headers (demo)", "Intestazioni di sicurezza mancanti (demo)"
+            ),
             severity=Severity.LOW,
-            description="Content-Security-Policy and HSTS are not set on the demo app.",
-            remediation="Add a restrictive CSP and enable HSTS.",
+            description=_t(
+                "Content-Security-Policy and HSTS are not set on the demo app.",
+                "L'applicazione di demo non imposta Content-Security-Policy e HSTS.",
+            ),
+            remediation=_t(
+                "Add a restrictive CSP and enable HSTS.",
+                "Aggiungi una CSP restrittiva e attiva HSTS.",
+            ),
             status=FindingStatus.NEW,
         ),
     ]
@@ -224,7 +445,11 @@ def _sample_findings() -> tuple[list[Asset], list[Finding]]:
 def _report_html() -> str:
     assets, findings = _sample_findings()
     report = build_report_model(
-        "Demo engagement (synthetic)", assets, findings, [], generated_at=_GENERATED
+        _t("Demo engagement (synthetic)", "Ingaggio di demo (sintetico)"),
+        assets,
+        findings,
+        [],
+        generated_at=_GENERATED,
     )
     # render_report_html already produces a complete, escaped, CSP-constrained
     # document; it is the real report format, shown here on fictitious data.
@@ -238,13 +463,6 @@ def _report_html() -> str:
 
 _DEMO_DOMAIN = "olympusdemocorp.example"
 _DEMO_HOST = "127.0.0.1"
-_DEMO_BANNER = "DEMO — nessuna esecuzione, dati sintetici"
-
-# Same-origin script only on the demo page; the data is inline JSON (never executed).
-_DEMO_CSP = (
-    "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src data:; "
-    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-)
 
 _DEMO_JS = """\
 "use strict";
@@ -257,7 +475,7 @@ _DEMO_JS = """\
   root.classList.add("js");
   function setState(stage, state) {
     stage.setAttribute("data-state", state);
-    stage.querySelector(".state").textContent = state;
+    stage.querySelector(".state").textContent = root.getAttribute("data-" + state);
   }
   function reset() {
     stages.forEach(function (s) { setState(s, "queued"); });
@@ -290,7 +508,7 @@ _DEMO_JS = """\
 _DEMO_STYLE = (
     ".stage{background:var(--surface);border:1px solid var(--stroke);"
     "border-radius:var(--radius-card);padding:.6rem .9rem;margin:.8rem 0}"
-    ".stage h3{margin:.1rem 0}"
+    "#demo{padding:0;list-style:none}.stage h2{margin:.1rem 0;font-size:1.15rem}"
     ".state{font-weight:600}"
     "#demo.js .stage[data-state=queued] .out,#demo.js .stage[data-state=running] .out{display:none}"
     "#demo.js .stage[data-state=running]{border-color:var(--warn)}"
@@ -300,7 +518,7 @@ _DEMO_STYLE = (
 )
 
 
-def _demo_stages() -> tuple[list[tuple[str, str, str, str]], list[Finding], list[Asset]]:
+def _demo_stages() -> tuple[list[tuple[str, str, str]], list[Finding], list[Asset]]:
     """Run the real parsers over recorded fixtures; return stage rows + findings."""
     crt = (_FIXTURES / "argus" / "crtsh.json").read_text(encoding="utf-8")
     names = parse_crtsh_response(_DEMO_DOMAIN, crt)
@@ -314,37 +532,45 @@ def _demo_stages() -> tuple[list[tuple[str, str, str, str]], list[Finding], list
         source=Source.THEMIS,
     )
     findings = [f.model_copy(update={"asset_id": asset.asset_id}) for f in parsed]
-    by_severity: dict[str, int] = {}
-    for finding in findings:
-        by_severity[finding.severity.value] = by_severity.get(finding.severity.value, 0) + 1
-    enrich = "\\n".join(f"{k}: {v}" for k, v in sorted(by_severity.items())) or "nessun finding"
-    nmap_spec = next(spec for spec in REGISTRY if spec.name == "nmap")
+    severities = severity_breakdown(findings)
     rows = [
         (
-            "recon",
-            f"Argus · CT passiva · {_DEMO_DOMAIN}",
-            f"fixture tests/fixtures/argus/crtsh.json → {len(names)} nomi in scope\\n"
-            + "\\n".join(names),
-            "Fixture registrata; nessuna query a crt.sh.",
+            _t("Discover names", "Trova i nomi"),
+            _t(
+                f"Argus reads a recorded Certificate Transparency reply for {_DEMO_DOMAIN}, a "
+                "reserved domain, and keeps the names in scope.",
+                f"Argus legge una risposta registrata di Certificate Transparency per "
+                f"{_DEMO_DOMAIN}, un dominio riservato, e tiene i nomi in ambito.",
+            ),
+            "\n".join(names),
         ),
         (
-            "scan",
-            f"Themis · nmap · lab Mars locale ({_DEMO_HOST}:9090)",
-            "fixture tests/fixtures/themis/live/nmap_open.xml → "
-            + "\\n".join(f"[{f.severity.value}] {f.title}" for f in findings),
-            "Output registrato da un lab autorizzato; nessun processo avviato.",
+            _t("Scan the host", "Analizza l'host"),
+            _t(
+                "Themis parses an nmap result recorded in an authorised local lab.",
+                "Themis interpreta un risultato di nmap registrato in un laboratorio locale "
+                "autorizzato.",
+            ),
+            "\n".join(f"[{tr(f.severity.value)}] {f.title}" for f in findings),
         ),
         (
-            "enrich",
-            f"Core · classificazione ({nmap_spec.name}: {nmap_spec.purpose})",
-            "Finding per severità:\\n" + enrich,
-            "Maturità reale delle capability: vedi pagina Strumenti.",
+            _t("Rank by risk", "Ordina per rischio"),
+            _t(
+                "The findings are merged and counted by severity.",
+                "I finding vengono uniti e contati per gravità.",
+            ),
+            "\n".join(
+                f"{tr(level.capitalize())}: {count}" for level, count in severities.items() if count
+            )
+            or _t("No findings", "Nessun finding"),
         ),
         (
-            "report",
-            "Vulcan · report HTML reale",
-            f"{len(findings)} finding renderizzati dal renderer reale.",
-            "Apri il report generato: demo-report.html",
+            _t("Write the report", "Scrivi il report"),
+            _t(
+                "Vulcan turns the same data into the final report.",
+                "Vulcan trasforma gli stessi dati nel report finale.",
+            ),
+            _t(f"Findings in the report: {len(findings)}", f"Finding nel report: {len(findings)}"),
         ),
     ]
     return rows, findings, [asset]
@@ -352,136 +578,218 @@ def _demo_stages() -> tuple[list[tuple[str, str, str, str]], list[Finding], list
 
 def _demo_html() -> str:
     rows, _, _ = _demo_stages()
+    done = _t("Done", "Completato")
     stages = "".join(
-        f"<section class='stage' data-state='succeeded'><h3>{i}. {html.escape(name)} — "
-        f"<span class='state'>succeeded</span></h3><p>{html.escape(label)}</p>"
-        f"<div class='out'><pre>{html.escape(out)}</pre><small>{html.escape(note)}</small>"
-        + ("<p><a href='demo-report.html'>Apri il report →</a></p>" if name == "report" else "")
-        + "</div></section>"
-        for i, (name, label, out, note) in enumerate(rows, 1)
+        f"<li class='stage' data-state='succeeded'><h2>{i}. {html.escape(name)} — "
+        f"<span class='state'>{done}</span></h2><p>{html.escape(label)}</p>"
+        f"<div class='out'><pre>{html.escape(out)}</pre></div></li>"
+        for i, (name, label, out) in enumerate(rows, 1)
     )
     body = (
-        f"<style>{_DEMO_STYLE}</style>"
-        f"<div class='banner' role='status'><strong>{html.escape(_DEMO_BANNER)}</strong></div>"
-        "<h2>Demo guidata: recon → scan → enrich → report</h2>"
-        "<p>Premi il pulsante per vedere un job <em>simulato</em> avanzare "
-        "(<code>queued → running → succeeded</code>). Gli output sono "
-        "<strong>pre-registrati</strong> dalle fixture del repository e analizzati dai "
-        "parser reali; non viene eseguito nulla e non esistono target reali. Senza "
-        "JavaScript la pagina mostra direttamente tutti gli esiti.</p>"
-        f"<p>Target d'esempio: <code>{_DEMO_DOMAIN}</code> (dominio riservato) e il lab "
-        "locale Mars (<code>labs/mars/</code>).</p>"
-        "<button id='demo-start' type='button'>Avvia scan demo</button>"
-        "<p id='demo-done' hidden role='status'>Job demo completato (simulato).</p>"
-        f"<div id='demo'>{stages}</div>"
+        f"<style>{_DEMO_STYLE}</style><p class='lead'>"
+        + _t(
+            "Follow one assessment from the first name to the final report. The outputs were "
+            "recorded in advance and are read by the real Olympus parsers.",
+            "Segui una valutazione dal primo nome al report finale. Gli output sono stati "
+            "registrati in precedenza e vengono letti dagli analizzatori reali di Olympus.",
+        )
+        + "</p><p><button id='demo-start' type='button'>"
+        + _t("Play the demo", "Avvia la demo")
+        + f"</button></p><ol id='demo' data-queued='{_t('Waiting', 'In attesa')}' "
+        f"data-running='{_t('Running', 'In corso')}' data-succeeded='{done}'>{stages}</ol>"
+        "<p id='demo-done' hidden role='status'>"
+        + _t("Demo completed.", "Demo completata.")
+        + f"</p><p><a class='cta' href='{_href('demo-report.html')}'>"
+        + _t("Open the report", "Apri il report")
+        + "</a></p>"
     )
-    return (
-        _page("OLYMPUS-SECURITY — Demo guidata", body)
-        .replace(f'content="{_CSP}"', f'content="{_DEMO_CSP}"')
-        .replace("</body>", "<script src='demo.js'></script></body>")
+    source = "../demo.js" if current_language() == "it" else "demo.js"
+    return _page(
+        "demo.html",
+        _t("Guided demo", "Demo guidata"),
+        _t(
+            "Follow an Olympus Security assessment in four steps, from discovery to report, on "
+            "recorded data.",
+            "Segui una valutazione di Olympus Security in quattro passaggi, dalla ricerca al "
+            "report, su dati registrati.",
+        ),
+        body,
+        script=f"<script src='{source}'></script>",
     )
 
 
 def _demo_report_html() -> str:
     _, findings, assets = _demo_stages()
     report = build_report_model(
-        "Demo engagement (fixture)", assets, findings, [], generated_at=_GENERATED
+        _t("Demo engagement (fixture)", "Ingaggio di demo (dati registrati)"),
+        assets,
+        findings,
+        [],
+        generated_at=_GENERATED,
     )
     return render_report_html(report)
+
+
+def _sample_page(
+    name: str, title: str, lead: str, route: str, sample: str, table: str, note: str = ""
+) -> str:
+    """One module page: what it does, a sample made by the real engine, where to find it."""
+    live = _t(
+        f"On your own server this workbench is at <code>{route}</code>, where you analyse your "
+        "own data.",
+        f"Sul tuo server questo strumento si trova in <code>{route}</code>, dove analizzi i tuoi "
+        "dati.",
+    )
+    body = (
+        f"<p class='lead'>{html.escape(lead)}</p>{sample}{_table(table)}"
+        + (f"<p>{note}</p>" if note else "")
+        + f"<p>{live}</p>"
+    )
+    return _page(name, title, lead, body)
+
+
+def _head(*labels: str) -> str:
+    return (
+        "<tr>" + "".join(f"<th scope='col'>{html.escape(label)}</th>" for label in labels) + "</tr>"
+    )
 
 
 def _attack_html() -> str:
     finding = Finding(
         finding_id="FND-2026-00001",
-        title="SQL injection — esempio sintetico",
+        title=_t("SQL injection — synthetic example", "SQL injection — esempio sintetico"),
         asset_id="AST-2026-00001",
         severity=Severity.HIGH,
         source=Source.ARTEMIS,
         cwe=["CWE-89"],
     )
     overlays = associate_all([finding])
-    counts = technique_counts(overlays)
     rows = "".join(
         "<tr>"
         f"<td>{html.escape(item.technique)}</td><td>{html.escape(item.name)}</td>"
-        f"<td>{html.escape(item.tactic)}</td><td>{html.escape(item.confidence.value)}</td>"
-        f"<td>{html.escape(item.rationale)}</td></tr>"
+        f"<td>{html.escape(item.tactic)}</td>"
+        f"<td>{html.escape(tr(item.confidence.value.capitalize()))}</td>"
+        f"<td>{html.escape(tr(item.rationale))}</td></tr>"
         for overlay in overlays
         for item in overlay.associations
     )
-    return _page(
-        "OLYMPUS-SECURITY — Associazioni ATT&CK",
-        "<h2>Associazioni ATT&amp;CK dei finding</h2>"
-        f"<p>DEMO · dati sintetici · mappa CWE versione {ATTACK_MAP_VERSION}. "
-        "La Web UI operativa espone questa analisi in <code>/findings/attack</code>, "
-        "con accesso autenticato, evidenze e download ATT&amp;CK Navigator.</p>"
-        "<p>Le associazioni automatiche non dimostrano attacchi avvenuti né copertura "
-        "difensiva. L'assenza di una mappatura non implica assenza di rischio.</p>"
-        f"<p>Esempio: {html.escape(finding.title)} · {len(counts)} tecnica distinta.</p>"
-        "<table><caption>Esempio derivato dal motore Vulcan, senza esecuzioni di rete</caption>"
-        "<tr><th>Tecnica</th><th>Nome</th><th>Tattica</th><th>Confidenza</th>"
-        f"<th>Provenienza automatica</th></tr>{rows}</table>",
+    return _sample_page(
+        "attack.html",
+        _t("ATT&CK associations", "Associazioni ATT&CK"),
+        _t(
+            "Vulcan links each finding to the MITRE ATT&CK techniques its weakness could support, "
+            "and shows why.",
+            "Vulcan collega ogni finding alle tecniche MITRE ATT&CK che la sua debolezza potrebbe "
+            "favorire, e ne mostra il motivo.",
+        ),
+        "/findings/attack",
+        f"<p>{_t('Sample finding', 'Finding di esempio')}: {html.escape(finding.title)}</p>",
+        f"<table><caption>{_t('CWE map version', 'Versione della mappa CWE')} "
+        f"{ATTACK_MAP_VERSION}</caption>"
+        + _head(
+            _t("Technique", "Tecnica"),
+            _t("Name", "Nome"),
+            _t("Tactic", "Tattica"),
+            _t("Confidence", "Confidenza"),
+            _t("Reason", "Motivo"),
+        )
+        + f"{rows}</table>",
+        _t(
+            "An automatic association does not prove that an attack happened or that it would be "
+            "detected. A finding without a match is not free of risk.",
+            "Un'associazione automatica non dimostra che un attacco sia avvenuto né che verrebbe "
+            "rilevato. Un finding senza corrispondenze non è privo di rischio.",
+        ),
     )
 
 
 def _apollo_html() -> str:
-    """Render the bundled Sysmon rule pack as an honest static preview."""
+    """Render the bundled Sysmon rule pack."""
     rules = ApolloApplicationService().list_rules(_ROOT / "examples" / "input" / "apollo-sysmon")
     rows = "".join(
         "<tr>"
         f"<td><code>{html.escape(rule.rule_id)}</code></td>"
-        f"<td>{html.escape(rule.title)}</td>"
+        f"<td lang='en'>{html.escape(rule.title)}</td>"
         f"<td><code>{html.escape(rule.event_type)}</code></td>"
-        f"<td>{html.escape(rule.severity.value)}</td>"
+        f"<td>{html.escape(tr(rule.severity.value.capitalize()))}</td>"
         f"<td>{html.escape(', '.join(rule.mitre_attack) or '—')}</td></tr>"
         for rule in rules
     )
-    return _page(
-        "OLYMPUS-SECURITY — Apollo",
-        "<h2>Apollo detection workbench</h2>"
-        "<p>Questa pagina statica mostra il rule pack Sysmon incluso nel repository. "
-        "La Web UI operativa espone <code>/apollo</code>: accetta eventi "
-        "<code>olympus.event</code> normalizzati oppure access log HTTP, Zeek JSON e "
-        "Windows/Sysmon JSON; segnala righe scartate e input incompleti. "
-        "Applica le regole sul backend "
-        "e restituisce alert deterministici. Qui non è possibile inviare dati e non "
-        "viene eseguita alcuna raccolta o chiamata di rete.</p>"
-        f"<table><caption>{len(rules)} regole validate dal loader Apollo reale</caption>"
-        "<tr><th>ID</th><th>Titolo</th><th>Tipo evento</th><th>Severità</th>"
-        f"<th>ATT&amp;CK</th></tr>{rows}</table>",
+    return _sample_page(
+        "apollo.html",
+        _t("Apollo: detection rules", "Apollo: regole di rilevamento"),
+        _t(
+            "Apollo applies detection rules to your logs and shows which event triggered each "
+            "alert. These are the Windows rules included in the repository.",
+            "Apollo applica regole di rilevamento ai tuoi registri e mostra quale evento ha "
+            "generato ogni avviso. Queste sono le regole per Windows incluse nel repository.",
+        ),
+        "/apollo",
+        "",
+        "<table><caption>"
+        + _t(
+            f"{len(rules)} rules validated by the Apollo loader",
+            f"{len(rules)} regole validate dal caricatore di Apollo",
+        )
+        + "</caption>"
+        + _head(
+            "ID",
+            _t("Title", "Titolo"),
+            _t("Event type", "Tipo di evento"),
+            _t("Severity", "Gravità"),
+            "ATT&CK",
+        )
+        + f"{rows}</table>",
     )
 
 
 def _minerva_html() -> str:
     """Verify the bundled example custody ledger with the real engine and show it."""
-    ledger = _ROOT / "examples" / "output" / "minerva-custody.json"
-    inspection = inspect_ledger(ledger)
+    inspection = inspect_ledger(_ROOT / "examples" / "output" / "minerva-custody.json")
     rows = "".join(
         "<tr>"
         f"<td>{item.sequence}</td>"
         f"<td><code>{html.escape(item.evidence_id)}</code></td>"
-        f"<td>{html.escape(item.action.value)}</td>"
+        f"<td>{html.escape(tr(item.action.value.capitalize()))}</td>"
         f"<td>{html.escape(item.actor)}</td>"
-        f"<td>{html.escape(item.occurred_at.isoformat())}</td>"
+        f"<td>{html.escape(item.occurred_at.strftime('%Y-%m-%d %H:%M UTC'))}</td>"
         f"<td><code>{html.escape(item.entry_hash[:16])}…</code></td></tr>"
         for item in inspection.entries
     )
-    signed = "sì" if inspection.signed else "no"
-    return _page(
-        "OLYMPUS-SECURITY — Minerva",
-        "<h2>Verifica catena di custodia Minerva</h2>"
-        "<p>Questa pagina statica verifica il ledger di custodia d'esempio incluso nel "
-        "repository con il motore reale <code>inspect_ledger</code>: la catena di hash "
-        "è stata validata offline. La Web UI operativa espone <code>/minerva</code>, dove "
-        "si incolla un documento <code>olympus.custody</code> e se ne verifica l'integrità "
-        "(e la firma Ed25519, quando il server è configurato con la chiave pubblica). "
-        "Qui non è possibile inviare dati e non viene eseguita alcuna chiamata di rete.</p>"
-        f"<p>Schema <code>olympus.custody {html.escape(inspection.schema_version)}</code> · "
-        f"{len(inspection.entries)} voci · firmato: {signed} · "
-        "catena verificata dal motore Minerva.</p>"
-        "<table><caption>Catena di custodia d'esempio, verificata offline</caption>"
-        "<tr><th>#</th><th>Reperto</th><th>Azione</th><th>Attore</th><th>Quando (UTC)</th>"
-        f"<th>Hash voce</th></tr>{rows}</table>",
+    signature = (
+        _t("The ledger is signed.", "Il registro è firmato.")
+        if inspection.signed
+        else _t(
+            "The ledger is not signed: an intact chain does not say who wrote it.",
+            "Il registro non è firmato: una catena integra non dice chi l'ha scritta.",
+        )
+    )
+    return _sample_page(
+        "minerva.html",
+        _t("Minerva: evidence custody", "Minerva: custodia delle evidenze"),
+        _t(
+            "Minerva records who handled each piece of evidence and reveals any later change to "
+            "the record.",
+            "Minerva registra chi ha gestito ogni evidenza e rivela qualsiasi modifica successiva "
+            "al registro.",
+        ),
+        "/minerva",
+        f"<p>{html.escape(signature)}</p>",
+        "<table><caption>"
+        + _t(
+            f"{len(inspection.entries)} entries, chain verified by the Minerva engine",
+            f"{len(inspection.entries)} voci, catena verificata dal motore Minerva",
+        )
+        + "</caption>"
+        + _head(
+            "N.",
+            _t("Evidence", "Evidenza"),
+            _t("Action", "Azione"),
+            _t("Who", "Chi"),
+            _t("When", "Quando"),
+            _t("Entry hash", "Hash della voce"),
+        )
+        + f"{rows}</table>",
     )
 
 
@@ -501,38 +809,42 @@ def _metis_html() -> str:
         f"<td>{html.escape(item.value)}</td></tr>"
         for item in result.indicators
     )
-    return _page(
-        "OLYMPUS-SECURITY — Metis",
-        "<h2>Metis CTI extraction workbench</h2>"
-        "<p>Questa pagina statica mostra l'estrazione reale e offline di "
-        "indicatori di compromissione dal testo di esempio qui sotto, prodotta dallo "
-        "stesso motore <code>olympus.metis.extraction</code>. La Web UI operativa espone "
-        "<code>/metis</code>: accetta testo libero, bundle <code>STIX 2.1</code> o eventi "
-        "<code>MISP</code>, normalizza gli IOC ed elenca gli elementi scartati con la "
-        "motivazione. Qui non è possibile inviare dati e non viene eseguita alcuna "
-        "raccolta o chiamata di rete.</p>"
-        f"<pre>{html.escape(_METIS_SAMPLE)}</pre>"
+    return _sample_page(
+        "metis.html",
+        _t("Metis: threat indicators", "Metis: indicatori di minaccia"),
+        _t(
+            "Metis finds addresses, domains, hashes and vulnerability codes in a threat report "
+            "and turns them into a clean list.",
+            "Metis trova indirizzi, domini, hash e codici di vulnerabilità in un report sulle "
+            "minacce e li trasforma in un elenco ordinato.",
+        ),
+        "/metis",
+        f"<h2>{_t('Sample text', 'Testo di esempio')}</h2>"
+        f"<pre lang='en'>{html.escape(_METIS_SAMPLE)}</pre>",
         "<table><caption>"
-        f"{len(result.indicators)} indicatori estratti dal motore Metis reale</caption>"
-        "<tr><th>Tipo</th><th>Valore</th></tr>"
-        f"{rows}</table>",
+        + _t(
+            f"{len(result.indicators)} indicators extracted by the Metis engine",
+            f"{len(result.indicators)} indicatori estratti dal motore Metis",
+        )
+        + "</caption>"
+        + _head(_t("Type", "Tipo"), _t("Value", "Valore"))
+        + f"{rows}</table>",
     )
 
 
 def _athena_html() -> str:
     """List the real scan profiles and build a sample plan with the real engine."""
-    profile_rows = "".join(
+    rows = "".join(
         "<tr>"
         f"<td><code>{html.escape(profile.profile_id)}</code></td>"
-        f"<td>{html.escape(profile.title)}</td>"
+        f"<td>{html.escape(tr(profile.title))}</td>"
         f"<td>{html.escape(', '.join(profile.adapters))}</td>"
-        f"<td>{'probing attivo' if profile.active else 'passivo'}</td></tr>"
+        f"<td>{_t('active', 'attivo') if profile.active else _t('passive', 'passivo')}</td></tr>"
         for profile in scan_profiles()
     )
     # A synthetic, explicitly-authorized engagement against a fictitious lab
     # domain. The plan is generated by the real engine; nothing is executed.
-    light = get_profile("light")
-    plan = light.build_plan(
+    plan = get_profile("light").build_plan(
         engagement_id="DEMO-ENG-2026",
         approval_reference="DEMO-RoE-2026",
         targets=(Target(kind="domain", value="app.acme.lab.invalid"),),
@@ -541,29 +853,30 @@ def _athena_html() -> str:
         confirmed=True,
         report_formats=("json", "markdown"),
     )
-    return _page(
-        "OLYMPUS-SECURITY — Athena",
-        "<h2>Athena assessment planner</h2>"
-        "<p>Questa pagina statica elenca i profili di scansione reali ed esibisce un "
-        "piano d'esempio generato offline dallo stesso motore "
-        "<code>olympus.athena</code>. Un profilo sceglie quali adapter registrati "
-        "eseguire e con quali limiti sicuri; non porta con sé alcun target. La Web UI "
-        "operativa espone <code>/athena</code>: si scelgono profilo, target autorizzati, "
-        "scope e riferimento di autorizzazione e si ottiene un piano firmabile "
-        "(<code>olympus.athena.plan</code>) da eseguire con <code>olympus athena run</code>. "
-        "La costruzione del piano è deterministica e offline: qui non si esegue alcuna "
-        "scansione e non è possibile inviare dati.</p>"
-        "<table><caption>Profili di scansione reali</caption>"
-        "<tr><th>ID</th><th>Titolo</th><th>Adapter</th><th>Tipo</th></tr>"
-        f"{profile_rows}</table>"
-        "<h3>Piano d'esempio (profilo light, target di laboratorio fittizio)</h3>"
-        f"<p>Engagement <code>{html.escape(plan.engagement_id)}</code> · "
-        f"adapter <code>{html.escape(', '.join(plan.adapters))}</code> · "
-        f"autorizzato: {'sì' if plan.authorization.confirmed else 'no'}</p>"
-        f"<p>Digest piano <code>{html.escape(plan.digest())}</code><br>"
-        f"Digest scope <code>{html.escape(plan.scope_digest())}</code></p>"
-        "<p class='banner'>Target <code>app.acme.lab.invalid</code> fittizio di "
-        "laboratorio: dominio non risolvibile, nessun bersaglio reale.</p>",
+    sample = (
+        f"<h2>{_t('Sample plan', 'Piano di esempio')}</h2><ul>"
+        f"<li>{_t('Engagement', 'Ingaggio')}: <code>{html.escape(plan.engagement_id)}</code></li>"
+        f"<li>{_t('Target', 'Bersaglio')}: <code>app.acme.lab.invalid</code></li>"
+        f"<li>{_t('Tools', 'Strumenti')}: <code>{html.escape(', '.join(plan.adapters))}</code></li>"
+        f"<li>{_t('Plan digest', 'Impronta del piano')}: <code>{html.escape(plan.digest())}</code>"
+        f"</li><li>{_t('Scope digest', 'Impronta di ambito')}: "
+        f"<code>{html.escape(plan.scope_digest())}</code></li></ul>"
+        f"<h2>{_t('Profiles', 'Profili')}</h2>"
+    )
+    return _sample_page(
+        "athena.html",
+        _t("Athena: assessment plans", "Athena: piani di valutazione"),
+        _t(
+            "Athena prepares a plan that states targets, tools and limits before anything starts. "
+            "Its digest shows whether the plan was changed afterwards.",
+            "Athena prepara un piano con bersagli, strumenti e limiti prima di avviare qualsiasi "
+            "cosa. La sua impronta rivela se il piano è stato modificato dopo.",
+        ),
+        "/athena",
+        sample,
+        "<table>"
+        + _head("ID", _t("Title", "Titolo"), _t("Tools", "Strumenti"), _t("Type", "Tipo"))
+        + f"{rows}</table>",
     )
 
 
@@ -573,7 +886,8 @@ _ARGUS_CT_SAMPLE = json.dumps(
         {"name_value": "*.api.acme.lab.invalid"},
         {"name_value": "vpn.acme.lab.invalid"},
         {"name_value": "unrelated.example"},
-    ]
+    ],
+    indent=2,
 )
 
 
@@ -581,20 +895,26 @@ def _argus_html() -> str:
     """Extract subdomains from a synthetic CT export with the real Argus core."""
     subdomains = parse_crtsh_response("acme.lab.invalid", _ARGUS_CT_SAMPLE)
     rows = "".join(f"<tr><td><code>{html.escape(name)}</code></td></tr>" for name in subdomains)
-    return _page(
-        "OLYMPUS-SECURITY — Argus",
-        "<h2>Argus — sottodomini da Certificate Transparency</h2>"
-        "<p>Questa pagina statica mostra l'estrazione reale e offline dei sottodomini "
-        "da un export Certificate Transparency sintetico (formato crt.sh "
-        "<code>?output=json</code>), prodotta dallo stesso motore "
-        "<code>olympus.argus.ct.parse_crtsh_response</code>. La Web UI operativa espone "
-        "<code>/argus</code>: si incolla la risposta crt.sh di un dominio e si ottengono "
-        "i soli nomi in-dominio, normalizzati, deduplicati e ordinati. Nessuna query CT "
-        "viene inviata: qui non è possibile inviare dati e non c'è accesso di rete.</p>"
-        f"<pre>{html.escape(_ARGUS_CT_SAMPLE)}</pre>"
-        f"<table><caption>{len(subdomains)} sottodomini in-dominio estratti dal motore Argus "
-        "reale (dominio di laboratorio fittizio <code>acme.lab.invalid</code>)</caption>"
-        f"<tr><th>Sottodominio</th></tr>{rows}</table>",
+    return _sample_page(
+        "argus.html",
+        _t("Argus: public names", "Argus: nomi pubblici"),
+        _t(
+            "Argus finds the subdomains of an organisation in public certificate registers, "
+            "without contacting its servers.",
+            "Argus trova i sottodomini di un'organizzazione nei registri pubblici dei "
+            "certificati, senza contattare i suoi server.",
+        ),
+        "/argus",
+        f"<h2>{_t('Sample certificate register', 'Registro di esempio')}</h2>"
+        f"<pre>{html.escape(_ARGUS_CT_SAMPLE)}</pre>",
+        "<table><caption>"
+        + _t(
+            f"{len(subdomains)} names inside acme.lab.invalid; the unrelated one is discarded",
+            f"{len(subdomains)} nomi dentro acme.lab.invalid; quello estraneo viene scartato",
+        )
+        + "</caption>"
+        + _head(_t("Subdomain", "Sottodominio"))
+        + f"{rows}</table>",
     )
 
 
@@ -621,20 +941,30 @@ def _artemis_html() -> str:
         f"<td>{html.escape(fp.evidence)}</td></tr>"
         for fp in fingerprints
     )
-    return _page(
-        "OLYMPUS-SECURITY — Artemis",
-        "<h2>Artemis — fingerprint passivo della risposta</h2>"
-        "<p>Questa pagina statica mostra il fingerprinting reale e offline di una "
-        "risposta HTTP sintetica, prodotto dallo stesso motore "
-        "<code>olympus.artemis.fingerprint.fingerprint_response</code>. La Web UI "
-        "operativa espone <code>/artemis</code>: si incolla una risposta già acquisita "
-        "(status, header e body opzionale) e si ottengono le tecnologie rilevate. "
-        "Nessuna richiesta viene inviata: è una corrispondenza passiva, mai una sonda "
-        "attiva; qui non è possibile inviare dati e non c'è accesso di rete.</p>"
-        f"<table><caption>{len(fingerprints)} tecnologie rilevate dal motore Artemis reale "
-        "(risposta sintetica <code>app.acme.lab.invalid</code>)</caption>"
-        "<tr><th>Prodotto</th><th>Versione</th><th>Categoria</th><th>Evidenza</th></tr>"
-        f"{rows}</table>",
+    return _sample_page(
+        "artemis.html",
+        _t("Artemis: web technologies", "Artemis: tecnologie Web"),
+        _t(
+            "Artemis recognises the products behind a website from a reply you already have, and "
+            "shows the detail that gave each one away.",
+            "Artemis riconosce i prodotti dietro un sito da una risposta che possiedi già, e "
+            "mostra il dettaglio che ha rivelato ciascuno.",
+        ),
+        "/artemis",
+        "",
+        "<table><caption>"
+        + _t(
+            f"{len(fingerprints)} products recognised in a synthetic reply",
+            f"{len(fingerprints)} prodotti riconosciuti in una risposta sintetica",
+        )
+        + "</caption>"
+        + _head(
+            _t("Product", "Prodotto"),
+            _t("Version", "Versione"),
+            _t("Category", "Categoria"),
+            _t("Evidence", "Evidenza"),
+        )
+        + f"{rows}</table>",
     )
 
 
@@ -690,9 +1020,12 @@ def _dashboard_findings() -> list[Finding]:
             finding_id="FND-DEMO-10",
             asset_id="AST-DEMO-1",
             source=Source.ARTEMIS,
-            title="SQL injection in search (demo)",
+            title=_t("SQL injection in search (demo)", "SQL injection nella ricerca (demo)"),
             severity=Severity.CRITICAL,
-            description="Synthetic finding for the demo dashboard.",
+            description=_t(
+                "Synthetic finding for the demo dashboard.",
+                "Finding sintetico per la dashboard di demo.",
+            ),
             cwe=["CWE-89"],
             status=FindingStatus.NEW,
         ),
@@ -700,9 +1033,12 @@ def _dashboard_findings() -> list[Finding]:
             finding_id="FND-DEMO-11",
             asset_id="AST-DEMO-1",
             source=Source.THEMIS,
-            title="OS command injection (demo)",
+            title=_t("OS command injection (demo)", "Iniezione di comandi di sistema (demo)"),
             severity=Severity.HIGH,
-            description="Synthetic finding for the demo dashboard.",
+            description=_t(
+                "Synthetic finding for the demo dashboard.",
+                "Finding sintetico per la dashboard di demo.",
+            ),
             cwe=["CWE-78"],
             status=FindingStatus.NEW,
         ),
@@ -710,9 +1046,14 @@ def _dashboard_findings() -> list[Finding]:
             finding_id="FND-DEMO-12",
             asset_id="AST-DEMO-1",
             source=Source.ARTEMIS,
-            title="Missing security headers (demo)",
+            title=_t(
+                "Missing security headers (demo)", "Intestazioni di sicurezza mancanti (demo)"
+            ),
             severity=Severity.LOW,
-            description="Synthetic finding for the demo dashboard.",
+            description=_t(
+                "Synthetic finding for the demo dashboard.",
+                "Finding sintetico per la dashboard di demo.",
+            ),
             status=FindingStatus.NEW,
         ),
     ]
@@ -725,67 +1066,67 @@ def _dashboard_html() -> str:
     overlays = associate_all(findings)
     tactics = tactic_counts(overlays)
     techniques = technique_counts(overlays)
-    sev_rows = "".join(
-        f"<tr><td>{level}</td><td>{severities[level]}</td></tr>"
-        for level in ("critical", "high", "medium", "low", "info")
-    )
+    levels = [(level, tr(level.capitalize()), severities[level]) for level in _SEVERITY_BAR_CLASS]
     tactic_order = sorted(tactics.items(), key=lambda item: (-item[1], item[0]))
-    tactic_rows = "".join(
-        f"<tr><td>{html.escape(tactic)}</td><td>{count}</td></tr>" for tactic, count in tactic_order
-    )
-    severity_levels = ("critical", "high", "medium", "low", "info")
+    by_severity = _t("Findings by severity", "Finding per gravità")
+    by_tactic = _t("ATT&CK techniques by tactic", "Tecniche ATT&CK per tattica")
+    count = _t("Count", "Numero")
     severity_chart = _bar_chart(
-        [(level, severities[level], _SEVERITY_BAR_CLASS[level]) for level in severity_levels],
-        aria="Findings per severità: "
-        + ", ".join(f"{level} {severities[level]}" for level in severity_levels),
+        [(label, value, _SEVERITY_BAR_CLASS[level]) for level, label, value in levels],
+        aria=f"{by_severity}: " + ", ".join(f"{label} {value}" for _, label, value in levels),
     )
     tactic_chart = _bar_chart(
-        [(tactic, count, "bar-mag") for tactic, count in tactic_order],
-        aria="Copertura ATT&CK per tattica: "
-        + (", ".join(f"{tactic} {count}" for tactic, count in tactic_order) or "nessuna"),
+        [(tactic, value, "bar-mag") for tactic, value in tactic_order],
+        aria=f"{by_tactic}: " + ", ".join(f"{tactic} {value}" for tactic, value in tactic_order),
     )
-    # Fictitious job-state summary, clearly labelled: the static demo runs no jobs.
-    job_rows = "".join(
-        f"<tr><td>{state}</td><td>{count}</td></tr>"
-        for state, count in (("succeeded", 7), ("running", 1), ("queued", 2), ("failed", 0))
+
+    def counts(rows: list[tuple[str, int]], first: str) -> str:
+        cells = "".join(f"<tr><td>{html.escape(k)}</td><td>{v}</td></tr>" for k, v in rows)
+        return f"<table>{_head(first, count)}{cells}</table>"
+
+    # Fictitious job-state summary: the static demo runs no jobs.
+    jobs = [
+        (tr("Completed"), 7),
+        (tr("Running"), 1),
+        (tr("Queued"), 2),
+        (tr("Failed"), 0),
+    ]
+    body = (
+        "<p class='lead'>"
+        + _t(
+            "What an analyst sees after signing in: work in progress, risk by severity and the "
+            "techniques the findings relate to.",
+            "Che cosa vede un analista dopo l'accesso: lavori in corso, rischio per gravità e "
+            "tecniche collegate ai finding.",
+        )
+        + f"</p><h2>{by_severity}</h2>{severity_chart}"
+        + counts([(label, value) for _, label, value in levels], _t("Severity", "Gravità"))
+        + f"<h2>{html.escape(by_tactic)}</h2><p>"
+        + _t(
+            f"{len(techniques)} techniques across {len(tactics)} tactics, map version "
+            f"{ATTACK_MAP_VERSION}. The links are automatic: they are not verified attacks.",
+            f"{len(techniques)} tecniche su {len(tactics)} tattiche, mappa versione "
+            f"{ATTACK_MAP_VERSION}. I collegamenti sono automatici: non sono attacchi verificati.",
+        )
+        + f"</p>{tactic_chart}"
+        + counts(tactic_order, _t("Tactic", "Tattica"))
+        + f"<h2>{_t('Jobs', 'Job')}</h2><p>"
+        + _t("Illustrative numbers.", "Numeri illustrativi.")
+        + "</p>"
+        + counts(jobs, _t("Status", "Stato"))
+        + f"<p>Olympus <code>{html.escape(__version__)}</code></p>"
     )
     return _page(
-        "OLYMPUS-SECURITY — Dashboard (demo)",
-        "<h2>Dashboard operativa (anteprima)</h2>"
-        "<p>Questa pagina riproduce la dashboard operativa di OLYMPUS "
-        "(<code>/</code> nella Web UI) con dati sintetici etichettati. I riepiloghi "
-        "per severità e la copertura ATT&amp;CK per tattica sono prodotti dai motori "
-        "reali (<code>olympus.vulcan.aggregate.severity_breakdown</code> e "
-        "<code>olympus.vulcan.attack.tactic_counts</code>); i conteggi dei job sono "
-        "illustrativi, perché la demo statica non esegue alcun job.</p>"
-        "<h3>Percorsi di verifica su dati sintetici</h3>"
-        "<ul><li><a href='attack.html'>Esamina le associazioni ATT&amp;CK</a>, poi "
-        "<a href='apollo.html'>confronta regole ed eventi di esempio in Apollo</a>.</li>"
-        "<li><a href='demo-report.html'>Leggi il report di esempio</a>, poi "
-        "<a href='minerva.html'>verifica un registro di custodia di esempio in Minerva</a>. "
-        "Le due fixture sono indipendenti.</li></ul>"
-        "<h3>Stato sistema</h3>"
-        f"<p>Olympus <code>{html.escape(__version__)}</code> · "
-        f"mappa ATT&amp;CK <code>{html.escape(ATTACK_MAP_VERSION)}</code> · "
-        f"{len(techniques)} tecniche distinte su {len(tactics)} tattiche.</p>"
-        "<h3>Job (illustrativo)</h3>"
-        "<table><caption>Conteggi job sintetici — nessuna esecuzione reale</caption>"
-        f"<tr><th>Stato</th><th>Conteggio</th></tr>{job_rows}</table>"
-        "<h3>Findings per severità</h3>"
-        f"{severity_chart}"
-        f"<table><caption>{len(findings)} findings sintetici aggregati dal motore reale"
-        f"</caption><tr><th>Severità</th><th>Conteggio</th></tr>{sev_rows}</table>"
-        "<h3>Copertura ATT&amp;CK per tattica</h3>"
-        f"{tactic_chart}"
-        "<table><caption>Tecniche distinte per tattica dal motore ATT&amp;CK reale</caption>"
-        f"<tr><th>Tattica</th><th>Tecniche</th></tr>{tactic_rows}</table>"
-        "<p class='banner'>Associazioni automatiche CWE→ATT&amp;CK, non attacchi "
-        "verificati né copertura di detection; dati sintetici a scopo dimostrativo.</p>",
+        "dashboard.html",
+        "Dashboard",
+        _t(
+            "A sample of the Olympus Security dashboard built by the real engines on synthetic "
+            "data.",
+            "Un esempio della dashboard di Olympus Security, creato dai motori reali su dati "
+            "sintetici.",
+        ),
+        body,
     )
-
-
-def _demo_js() -> str:
-    return _DEMO_JS
 
 
 _PAGES = {
@@ -795,7 +1136,6 @@ _PAGES = {
     "report.html": _report_html,
     "demo.html": _demo_html,
     "demo-report.html": _demo_report_html,
-    "demo.js": _demo_js,
     "attack.html": _attack_html,
     "apollo.html": _apollo_html,
     "metis.html": _metis_html,
@@ -807,7 +1147,14 @@ _PAGES = {
 
 
 def _render_all() -> dict[str, str]:
-    return {name: build() for name, build in _PAGES.items()}
+    pages = {}
+    for language, folder in (("en", ""), ("it", "it/")):
+        with use_language(language):
+            for name, build in _PAGES.items():
+                if name.endswith(".html"):
+                    pages[folder + name] = build()
+    pages["demo.js"] = _DEMO_JS
+    return pages
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -836,7 +1183,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"public/ is current ({len(pages)} pages).")
         return 0
 
-    _PUBLIC.mkdir(parents=True, exist_ok=True)
+    (_PUBLIC / "it").mkdir(parents=True, exist_ok=True)
     for name, content in pages.items():
         (_PUBLIC / name).write_text(content, encoding="utf-8")
     print(f"Wrote {len(pages)} page(s) to {_PUBLIC}.")

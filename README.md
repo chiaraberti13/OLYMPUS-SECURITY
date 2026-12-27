@@ -445,7 +445,7 @@ document, never executing a scan; the **Argus** Certificate Transparency workben
 from a pasted crt.sh JSON export offline; and the **Artemis** response-fingerprint
 workbench (`/artemis`, `POST /api/v1/artemis/fingerprint`) that passively matches a
 captured HTTP response against the curated technology signatures. See
-[`docs/web.md`](docs/web.md).
+the [Web user guide](docs/web-guide.md) and the [technical reference](docs/web.md).
 
 For multi-user deployments the API also accepts offline-verified OIDC bearer
 tokens with a pinned issuer, audience and local JWKS (`--oidc-issuer`,

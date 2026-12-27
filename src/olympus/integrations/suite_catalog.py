@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from olympus.core.i18n import msg
 from olympus.integrations.maturity import Maturity, at_least, rank, record_for
 from olympus.integrations.scanners import REGISTRY
 
@@ -72,8 +73,8 @@ class SuiteCapability:
 SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
     SuiteCapability(
         capability_id="website-scanner",
-        title="Website Vulnerability Scanner",
-        summary="Crawl and test a web application for injection, XSS and misconfiguration.",
+        title=msg("Website Vulnerability Scanner"),
+        summary=msg("Crawl and test a web application for injection, XSS and misconfiguration."),
         modules=("themis", "artemis"),
         engines=(
             "nuclei",
@@ -88,29 +89,31 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
             "katana",
             "httpx",
         ),
-        note="API-backed engines (zap, burp, acunetix) are catalogued only, not yet adapted.",
+        note=msg("API-backed engines (zap, burp, acunetix) are catalogued only, not yet adapted."),
     ),
     SuiteCapability(
         capability_id="network-scanner",
-        title="Network Vulnerability Scanner",
-        summary="Authenticated network vulnerability scanning across hosts and services.",
+        title=msg("Network Vulnerability Scanner"),
+        summary=msg("Authenticated network vulnerability scanning across hosts and services."),
         modules=("themis",),
         engines=("nessus", "openvas"),
-        note="Open-/closed-source network vulnerability engines are catalogued but not adapted; "
-        "port and service discovery is delivered separately by the port scanner (nmap).",
+        note=msg(
+            "Open-/closed-source network vulnerability engines are catalogued but not adapted; "
+            "port and service discovery is delivered separately by the port scanner (nmap)."
+        ),
     ),
     SuiteCapability(
         capability_id="ssl-scanner",
-        title="SSL/TLS Scanner",
-        summary="Assess TLS protocols, ciphers and certificate issues on a host.",
+        title=msg("SSL/TLS Scanner"),
+        summary=msg("Assess TLS protocols, ciphers and certificate issues on a host."),
         modules=("themis",),
         engines=("testssl",),
-        note="testssl parser is proven against recorded output; no authorized live run yet.",
+        note=msg("testssl parser is proven against recorded output; no authorized live run yet."),
     ),
     SuiteCapability(
         capability_id="cms-scanner",
-        title="CMS Scanner",
-        summary="Detect CMS-specific vulnerabilities (e.g. WordPress plugins/themes).",
+        title=msg("CMS Scanner"),
+        summary=msg("Detect CMS-specific vulnerabilities (e.g. WordPress plugins/themes)."),
         modules=("artemis", "themis"),
         engines=("wpscan",),
         native=(
@@ -121,22 +124,24 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
                 "tests/unit/test_artemis_cms.py",
             ),
         ),
-        note="CMS + version detection and version-based advisory matching are native and "
-        "tested (Artemis, from one authorized response, against an operator-supplied feed — "
-        "a version-in-range inference, not confirmed exploitation). Live plugin/theme "
-        "enumeration (wpscan) is catalogued only.",
+        note=msg(
+            "CMS + version detection and version-based advisory matching are native and "
+            "tested (Artemis, from one authorized response, against an operator-supplied feed — "
+            "a version-in-range inference, not confirmed exploitation). Live plugin/theme "
+            "enumeration (wpscan) is catalogued only."
+        ),
     ),
     SuiteCapability(
         capability_id="port-scanner",
-        title="Port Scanner",
-        summary="Discover open ports and services on in-scope hosts.",
+        title=msg("Port Scanner"),
+        summary=msg("Discover open ports and services on in-scope hosts."),
         modules=("themis",),
         engines=("nmap",),
     ),
     SuiteCapability(
         capability_id="subdomain-finder",
-        title="Subdomain Finder",
-        summary="Enumerate subdomains of an in-scope domain from passive sources.",
+        title=msg("Subdomain Finder"),
+        summary=msg("Enumerate subdomains of an in-scope domain from passive sources."),
         modules=("argus", "themis"),
         engines=("subfinder",),
         native=(
@@ -146,12 +151,14 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
                 "tests/unit/test_argus_ct.py",
             ),
         ),
-        note="Passive CT discovery is native and tested; subfinder is catalogued but not adapted.",
+        note=msg(
+            "Passive CT discovery is native and tested; subfinder is catalogued but not adapted."
+        ),
     ),
     SuiteCapability(
         capability_id="domain-finder",
-        title="Domain / DNS Finder",
-        summary="Resolve DNS records and registration data for an in-scope domain.",
+        title=msg("Domain / DNS Finder"),
+        summary=msg("Resolve DNS records and registration data for an in-scope domain."),
         modules=("argus",),
         native=(
             NativeCapability(
@@ -164,8 +171,8 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
     ),
     SuiteCapability(
         capability_id="password-auditor",
-        title="Password Auditor",
-        summary="Test services for weak, default or reused credentials.",
+        title=msg("Password Auditor"),
+        summary=msg("Test services for weak, default or reused credentials."),
         modules=("nemesis",),
         native=(
             NativeCapability(
@@ -175,8 +182,11 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
                 "tests/unit/test_nemesis.py",
             ),
         ),
-        note="Offline credential auditing is native and tested (policy, known-password list, "
-        "reuse). Nemesis never attacks a live service; online credential testing is out of scope.",
+        note=msg(
+            "Offline credential auditing is native and tested (policy, known-password list, "
+            "reuse). Nemesis never attacks a live service; online credential testing is out of "
+            "scope."
+        ),
     ),
 )
 

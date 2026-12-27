@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ finding_id if finding_id else "Finding" }} · Olympus{% endblock %}
+{% block title %}{{ finding_id if finding_id else _("Finding") }} · Olympus{% endblock %}
 {% block content %}
 {% if not configured %}
 <section class="card">
-  <h1>Findings</h1>
-  <p class="muted">No findings directory is configured on this server.</p>
+  <h1>{{ _("Findings") }}</h1>
+  <p class="muted">{{ _("No findings directory is configured on this server.") }}</p>
 </section>
 {% elif error %}
 <section class="card">
-  <h1>Finding</h1>
-  <p class="alert" role="alert">Findings could not be read: {{ error }}</p>
+  <h1>{{ _("Finding") }}</h1>
+  <p class="alert" role="alert">{% trans trimmed error=error|t %}Findings could not be read: {{ error }}{% endtrans %}</p>
 </section>
 {% else %}
 <section class="card">
@@ -27,39 +27,39 @@
 </section>
 
 <section class="card">
-  <h2>Lifecycle</h2>
+  <h2>{{ _("Lifecycle") }}</h2>
   {% if not lifecycle_enabled %}
   <p class="muted">
-    This finding is read-only: no lifecycle store is configured
-    (<code>--findings-storage</code>), so triage decisions cannot be recorded here.
+    {% trans trimmed %}This finding is read-only: no lifecycle store is configured
+    (<code>--findings-storage</code>), so triage decisions cannot be recorded here.{% endtrans %}
   </p>
   {% elif not can_transition %}
-  <p class="muted">Your session is not granted the <code>findings:write</code> scope.</p>
+  <p class="muted">{% trans trimmed %}Your session is not granted the <code>findings:write</code> scope.{% endtrans %}</p>
   {% elif transitions %}
   <form method="post" action="/findings/{{ finding_id }}/transition">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="target">Move to</label>
+    <label for="target">{{ _("Move to") }}</label>
     <select id="target" name="target" required>
       {% for option in transitions %}
       <option value="{{ option.value }}">{{ option.label }}</option>
       {% endfor %}
     </select>
-    <label for="reason">Reason <span class="muted">(required to accept a risk or mark a false positive)</span></label>
+    <label for="reason">{{ _("Reason") }} <span class="muted">{{ _("(required to accept a risk or mark a false positive)") }}</span></label>
     <input id="reason" name="reason" type="text" maxlength="2000"
-           placeholder="why this decision was made">
-    <label for="retest_evidence">Retest evidence <span class="muted">(required to close: an olympus.evidence custody id or SHA-256 digest)</span></label>
+           placeholder="{{ _('why this decision was made') }}">
+    <label for="retest_evidence">{{ _("Retest evidence") }} <span class="muted">{{ _("(required to close: an olympus.evidence custody id or SHA-256 digest)") }}</span></label>
     <input id="retest_evidence" name="retest_evidence" type="text" maxlength="200"
-           placeholder="EVD-2026-00001 or a SHA-256 digest">
-    <button type="submit">Record transition</button>
+           placeholder="EVD-2026-00001">
+    <button type="submit">{{ _("Record transition") }}</button>
   </form>
   {% else %}
-  <p class="muted">No further transitions are allowed from <strong>{{ status_label }}</strong>.</p>
+  <p class="muted">{% trans trimmed status_label=status_label|t %}No further transitions are allowed from <strong>{{ status_label }}</strong>.{% endtrans %}</p>
   {% endif %}
 
   {% if history %}
-  <h3>History</h3>
-  <div class="table-wrap" role="region" aria-label="Finding history" tabindex="0"><table>
-    <thead><tr><th scope="col">When</th><th scope="col">From</th><th scope="col">To</th><th scope="col">By</th><th scope="col">Reason</th><th scope="col">Retest evidence</th></tr></thead>
+  <h3>{{ _("History") }}</h3>
+  <div class="table-wrap" role="region" aria-label="{{ _('Finding history') }}" tabindex="0"><table>
+    <thead><tr><th scope="col">{{ _("When") }}</th><th scope="col">{{ _("From") }}</th><th scope="col">{{ _("To") }}</th><th scope="col">{{ _("By") }}</th><th scope="col">{{ _("Reason") }}</th><th scope="col">{{ _("Retest evidence") }}</th></tr></thead>
     <tbody>
       {% for record in history %}
       <tr>
@@ -77,26 +77,26 @@
 </section>
 
 <section class="card">
-  <h2>Evidence</h2>
-  <p class="muted">Chain-of-custody signature: {{ custody_signature }}</p>
+  <h2>{{ _("Evidence") }}</h2>
+  <p class="muted">{% trans trimmed custody_signature=custody_signature|t %}Chain-of-custody signature: {{ custody_signature }}{% endtrans %}</p>
   {% if evidence_rows %}
-  <div class="table-wrap" role="region" aria-label="Finding evidence" tabindex="0"><table>
-    <thead><tr><th scope="col">Kind</th><th scope="col">Reference</th><th scope="col">Type</th><th scope="col">Digest</th><th scope="col">Custody</th><th scope="col">Integrity</th></tr></thead>
+  <div class="table-wrap" role="region" aria-label="{{ _('Finding evidence') }}" tabindex="0"><table>
+    <thead><tr><th scope="col">{{ _("Kind") }}</th><th scope="col">{{ _("Reference") }}</th><th scope="col">{{ _("Type") }}</th><th scope="col">{{ _("Digest") }}</th><th scope="col">{{ _("Custody") }}</th><th scope="col">{{ _("Integrity") }}</th></tr></thead>
     <tbody>
       {% for row in evidence_rows %}
       <tr>
         <td>{{ row.kind | label }}</td>
         <td class="target">{{ row.reference }}</td>
-        <td>{{ row.type }}</td>
+        <td>{{ row.type | label }}</td>
         <td class="target">{{ row.digest }}</td>
         <td>{{ row.custody }}</td>
-        <td>{{ row.integrity }}</td>
+        <td>{{ row.integrity | label }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted">This finding carries no evidence references.</p>
+  <p class="muted">{{ _("This finding carries no evidence references.") }}</p>
   {% endif %}
 </section>
 {% endif %}

@@ -28,6 +28,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
+from olympus.core.i18n import msg
 from olympus.metis.models import Indicator, IndicatorType
 
 STIX_SPEC_VERSION = "2.1"
@@ -224,19 +225,19 @@ def bundle_to_indicators(text: str) -> ParsedBundle:
                 remember(ParsedIndicator(IndicatorType.CVE, cve.upper()))
             else:
                 skipped.append(
-                    SkippedPattern(name or "<vulnerability>", "no CVE id on vulnerability")
+                    SkippedPattern(name or "<vulnerability>", msg("no CVE id on vulnerability"))
                 )
             continue
         if kind != "indicator":
             continue
         pattern = item.get("pattern")
         if item.get("pattern_type") not in (None, "stix") or not isinstance(pattern, str):
-            skipped.append(SkippedPattern(str(pattern), "non-STIX pattern_type"))
+            skipped.append(SkippedPattern(str(pattern), msg("non-STIX pattern_type")))
             continue
         parsed = _parse_pattern(pattern)
         if parsed is None:
             skipped.append(
-                SkippedPattern(pattern, "compound or unmapped pattern (not a simple equality)")
+                SkippedPattern(pattern, msg("compound or unmapped pattern (not a simple equality)"))
             )
             continue
         remember(parsed)

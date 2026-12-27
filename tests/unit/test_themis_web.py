@@ -1810,7 +1810,7 @@ def test_finding_detail_shows_lifecycle_and_evidence(tmp_path: Path) -> None:
     assert "Lifecycle" in page.text
     assert "Evidence" in page.text
     # A structured reference with no ledger wired in is honestly "no custody".
-    assert "no-custody" in page.text
+    assert "No custody" in page.text
     # The inline, non-structured reference is redacted (SEC-H), never raw script.
     assert "<script>" not in page.text
 

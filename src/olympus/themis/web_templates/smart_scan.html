@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Smart Scan · Olympus{% endblock %}
+{% block title %}{{ _("Smart Scan") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Smart Scan</h1>
+  <h1>{{ _("Smart Scan") }}</h1>
   <p class="muted">
-    Describe the goal and Olympus <strong>proposes</strong> an ordered pipeline
+    {% trans trimmed %}Describe the goal and Olympus <strong>proposes</strong> an ordered pipeline
     you can read before anything runs. Nothing is queued here: each step hands
     off to the same preview, scope gate and authorization check as a normal
     assessment. The proposal is deterministic — the same inputs always produce
-    the same plan.
+    the same plan.{% endtrans %}
   </p>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-  {% if engagement_store_unavailable %}<p class="alert" role="alert">The configured engagement store is unavailable; engagement scope choices cannot be verified. Check the store before submitting.</p>{% endif %}
+  {% if engagement_store_unavailable %}<p class="alert" role="alert">{{ _("The configured engagement store is unavailable; engagement scope choices cannot be verified. Check the store before submitting.") }}</p>{% endif %}
 
   <form method="post" action="/assessments/smart/plan">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-    <label for="objective">Objective</label>
+    <label for="objective">{{ _("Objective") }}</label>
     <select id="objective" name="objective" required>
       {% for objective in objectives %}
       <option value="{{ objective.value }}" data-summary="{{ objective.summary }}"
@@ -28,9 +28,9 @@
     <p class="muted" id="objective-hint"></p>
 
     {% if engagements %}
-    <label for="engagement_id">Engagement{% if not manifest_required %} (optional){% endif %}</label>
+    <label for="engagement_id">{{ _("Engagement") }}{% if not manifest_required %} {{ _("(optional)") }}{% endif %}</label>
     <select id="engagement_id" name="engagement_id">
-      <option value="">— none —</option>
+      <option value="">{{ _("— none —") }}</option>
       {% for engagement in engagements %}
       <option value="{{ engagement.engagement_id }}"
               {% if form.engagement_id == engagement.engagement_id %}selected{% endif %}>
@@ -39,18 +39,17 @@
       {% endfor %}
     </select>
     <p class="muted">
-      With an engagement chosen, a target outside its authorized scope yields a
-      plan with no steps — Smart Scan never proposes a branch out of scope.
+      {{ _("With an engagement chosen, a target outside its authorized scope yields a plan with no steps — Smart Scan never proposes a branch out of scope.") }}
     </p>
     {% endif %}
 
     <div class="form-grid">
       <div class="wide">
-        <label for="target">Target</label>
+        <label for="target">{{ _("Target") }}</label>
         <input id="target" name="target" value="{{ form.target or '' }}" maxlength="2048" required>
       </div>
       <div>
-        <label for="target_kind">Target kind</label>
+        <label for="target_kind">{{ _("Target kind") }}</label>
         <select id="target_kind" name="target_kind">
           {% for kind in ("host", "domain", "url") %}
           <option value="{{ kind }}" {% if form.target_kind == kind %}selected{% endif %}>{{ kind | label }}</option>
@@ -58,12 +57,12 @@
         </select>
       </div>
       <div>
-        <label for="scope_id">Registered scope</label>
+        <label for="scope_id">{{ _("Registered scope") }}</label>
         <input id="scope_id" name="scope_id" value="{{ form.scope_id or '' }}"
                pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,127}" required>
       </div>
       <div>
-        <label for="max_risk">Risk ceiling</label>
+        <label for="max_risk">{{ _("Risk ceiling") }}</label>
         <select id="max_risk" name="max_risk">
           {% for level in risk_levels %}
           <option value="{{ level.value }}"
@@ -76,45 +75,42 @@
     </div>
 
     <p class="muted">
-      A tool louder than the ceiling is dropped from the plan with a reason.
+      {% trans trimmed %}A tool louder than the ceiling is dropped from the plan with a reason.
       Intrusive techniques are only ever proposed when you choose
-      <em>Intrusive</em> here explicitly.
+      <em>Intrusive</em> here explicitly.{% endtrans %}
     </p>
 
-    <button type="submit">Propose pipeline</button>
+    <button type="submit">{{ _("Propose pipeline") }}</button>
   </form>
 </section>
 
 {% if plan %}
 <section class="card">
-  <h2>Proposed pipeline</h2>
+  <h2>{{ _("Proposed pipeline") }}</h2>
   <p class="muted">{{ plan.objective_summary }}</p>
   <dl class="preview">
-    <dt>Target</dt>
+    <dt>{{ _("Target") }}</dt>
     <dd><code>{{ plan.target_display }}</code> <span class="muted">({{ plan.target_kind }})</span></dd>
-    <dt>Registered scope</dt>
+    <dt>{{ _("Registered scope") }}</dt>
     <dd><code>{{ plan.scope_id }}</code></dd>
     {% if plan.engagement_id %}
-    <dt>Engagement</dt>
+    <dt>{{ _("Engagement") }}</dt>
     <dd><code>{{ plan.engagement_id }}</code>{% if plan.engagement_name %} — {{ plan.engagement_name }}{% endif %}</dd>
     {% endif %}
-    <dt>Risk ceiling</dt>
+    <dt>{{ _("Risk ceiling") }}</dt>
     <dd>{{ plan.max_risk_label }}</dd>
-    <dt>Plan digest</dt>
+    <dt>{{ _("Plan digest") }}</dt>
     <dd><code>{{ plan.digest }}</code>
-      <br><span class="muted">Reproducible: the same inputs always produce this digest.</span></dd>
+      <br><span class="muted">{{ _("Reproducible: the same inputs always produce this digest.") }}</span></dd>
   </dl>
 
   {% if not plan.in_scope %}
   <p class="alert" role="alert">
-    The target is outside the selected engagement's authorized scope. No step is
-    proposed. Choose a target inside the engagement or a different engagement.
+    {{ _("The target is outside the selected engagement's authorized scope. No step is proposed. Choose a target inside the engagement or a different engagement.") }}
   </p>
   {% elif plan.stages %}
   <p class="muted">
-    Nothing runs until you prepare and launch each step. Steps run in order so
-    later, louder stages act on a mapped surface. Each step opens the normal
-    preview where you review and authorize it.
+    {{ _("Nothing runs until you prepare and launch each step. Steps run in order so later, louder stages act on a mapped surface. Each step opens the normal preview where you review and authorize it.") }}
   </p>
   <ol class="pipeline">
     {% for stage in plan.stages %}
@@ -135,20 +131,20 @@
         {% if plan.engagement_id %}
         <input type="hidden" name="engagement_id" value="{{ plan.engagement_id }}">
         {% endif %}
-        <button type="submit">Prepare step {{ stage.order }}</button>
+        <button type="submit">{% trans trimmed order=stage.order %}Prepare step {{ order }}{% endtrans %}</button>
       </form>
     </li>
     {% endfor %}
   </ol>
   {% else %}
   <p class="alert" role="alert">
-    No step for this objective can run on this host at the chosen risk ceiling.
-    See the <a href="/tools">Tools</a> page for what is missing.
+    {% trans trimmed %}No step for this objective can run on this host at the chosen risk ceiling.
+    See the <a href="/tools">Tools</a> page for what is missing.{% endtrans %}
   </p>
   {% endif %}
 
   {% if plan.excluded %}
-  <h3>Not proposed</h3>
+  <h3>{{ _("Not proposed") }}</h3>
   <ul class="plain">
     {% for dropped in plan.excluded %}
     <li><strong>{{ dropped.activity }}</strong> — {{ dropped.reason }}</li>

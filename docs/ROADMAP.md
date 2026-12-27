@@ -1,4 +1,3 @@
-<!-- lang: it -->
 
 # 🏛️ OLYMPUS-SECURITY — Roadmap
 
@@ -75,9 +74,9 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
-**Avanzamento:** le voci dell'ondata 1 sono implementate; l'ondata si chiude con la CI verde sul commit pubblicato.
+**Avanzamento:** ondate 0 e 1 implementate, in attesa di una CI interamente verde. Ondata 2: pubblicati `WEB-11`, `WEB-12`, `DEMO-4`, `DOCS-3` e la parte Web di `I18N-1`.
 
-**Prima attività da riprendere:** `WEB-11`, poi `WEB-12` e `I18N-1`. Non richiedono accessi esterni.
+**Prima attività da riprendere:** `WEB-5` (finding e report dalla pagina del job), poi `WEB-6`, `WEB-7`, `WEB-8`, `QA-2` e il residuo di `I18N-1`. Non richiedono accessi esterni.
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -99,8 +98,8 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 | **CLI-2** | FEATURE_DONE · P1 | M | `olympus scope init`, `validate` e `list` per i nove formati di scope; errori con campo, correzione ed esempio, codice 2. I file esistenti restano leggibili. | `test_scopes.py`: i comandi di scope e simulazione dei due README eseguiti in una cartella vuota |
 | **WEB-11** | FEATURE_DONE · P1 | M | Menu in cinque gruppi per compito più l'uscita, filtrato per permessi, richiudibile su telefono e usabile da tastiera. Intestazione di 56 px. | `test_web_design.py`; test browser del menu a 320, 375, 1040 e 1280 px; axe su tutte le pagine |
 | **WEB-12** | FEATURE_DONE · P1 | M | Colori definiti in un solo file (`tokens.css`), condiviso da Web UI, documentazione e demo; tema chiaro e scuro; marchio unico; moduli a tutta larghezza; nomi leggibili al posto dei codici. | `test_web_design.py`: nessun colore fuori dai token, contrasto calcolato nei due temi; axe in entrambi i temi |
-| **I18N-1** | TODO · P1 | L, dopo `WEB-11` | Catalogo IT/EN centralizzato con scelta della lingua e fallback, prima per la Web e poi per TUI e messaggi CLI. Assorbe la parte residua di `WEB-9`. I contratti JSON non vengono tradotti. | Parità delle chiavi; nessuna stringa fissa nei template; test browser nelle due lingue |
-| **DEMO-4** | TODO · P1 | M, con `WEB-12` | Demo pubblica in italiano e inglese, con ogni README che apre la propria lingua; landmark, descrizione, anteprima social, un solo avviso, nessun superamento dello schermo a 375 px. Il testo iniziale spiega a chi serve Olympus e cosa fa. | Test del generatore; test browser sulle pagine statiche |
+| **I18N-1** | PARTIAL · P1 | L | Web e report esportati in italiano e inglese: catalogo unico `locales/it.json` con l'inglese come ripiego, lingua del browser alla prima visita, pulsante e cookie, API ed esportazioni per programmi invariate. **Residuo:** interfaccia da terminale e messaggi CLI. | `test_i18n.py` (parità, segnaposto, nessuna frase fissa nei template); `test_web_language.py`; percorso da login a report e axe nelle due lingue |
+| **DEMO-4** | FEATURE_DONE · P1 | M | Demo in inglese su `/` e in italiano su `/it`; ogni README apre la propria lingua; punto di riferimento principale, descrizione, anteprima social e un solo avviso per pagina; tabelle scorrevoli a 375 px; pagina iniziale su a chi serve Olympus e come funziona. | `test_build_preview.py`: struttura uguale nelle due lingue, collegamenti risolti come li serve il sito; `test_static_site_browser.py`: axe e larghezza a 375 e 1280 px |
 | **DOCS-5** | TODO · P2 | M | README sotto le 200 righe, con i dettagli spostati nelle guide; archiviazione di `upgrade.md` e dei registri storici; date e stati superati rimossi; guide d'uso principali in due lingue. | Controllo dei link; elenco delle guide bilingui verificato da test |
 | **ARCH-5** | TODO · P2 | L, dopo `WEB-11` | Dividere `create_web_app` in router per area e separare i comandi di `integrations/cli.py`, senza cambiare URL, contratti o permessi. | Suite Web invariata; inventario delle rotte identico |
 | **PERF-2** | TODO · P3 | S | Caricare i moduli solo quando servono: `olympus --help` sotto 0,7 secondi sulla stessa macchina. | Misura prima e dopo; budget in CI |
@@ -403,7 +402,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 
 - [x] **DOCS-1** — README IT/EN, docs per modulo, CLI reference generata, disclaimer d'uso · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
 - [x] **DOCS-2** — Guide Web UI per ogni tool; documentazione API completa; guida deploy split + Vercel · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
-- [ ] **DOCS-3** — Sito doc statico bilingue (Pages/Vercel) dalla stessa fonte `docs/` — **In corso**, riaperta: il sito esiste, ma ogni pagina ha una sola lingua. Residuo: lingua dichiarata correttamente per ogni pagina, coppie IT/EN delle guide principali, nessun superamento dello schermo a 375 px · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
+- [x] **DOCS-3** — Sito doc statico bilingue (Pages/Vercel) dalla stessa fonte `docs/` — **FEATURE_DONE**: lingua riconosciuta e dichiarata per ogni pagina e per i passaggi nell'altra lingua; installazione, configurazione, terminale e guida Web in italiano e inglese; nessun superamento a 375 px sulle pagine controllate. Corretto l'indice online, i cui collegamenti davano 404. Le altre guide principali in due lingue restano in `DOCS-5` · [Dettagli](ROADMAP-REFERENCE.md#15-documentazione-e-localizzazione)
 
 **Completato quando:** I criteri DEPLOY, DEMO e DOCS sono soddisfatti, con separazione esplicita tra demo e live.
 
@@ -644,6 +643,14 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **CI su `8568e70`:** conclusa in rosso. GitHub ha annullato il job macOS Python 3.11 dopo 15 minuti senza una macchina disponibile e il controllo riepilogativo è fallito di conseguenza; tutti gli altri job erano superati.
 - **Differito:** gli aggiornamenti proposti da Dependabot vanno valutati uno per uno; la deroga su Pillow va rimossa appena esiste una versione corretta.
 - **Ripresa:** `WEB-11`.
+
+### 27 dicembre 2026 — ondata 2
+
+- **Fatto:** `WEB-11`, `WEB-12`, `DEMO-4`, `DOCS-3` e la parte Web di `I18N-1`, report esportati compresi.
+- **Difetti trovati dai nuovi test:** stato e gravità non tradotti nel dettaglio di un finding; collegamenti dell'indice documentale interrotti online, perché il controllo precedente non simulava l'indirizzo senza barra finale.
+- **Verifiche eseguite:** Ruff, formato, mypy strict, suite locale completa (restano i sei test della sandbox impossibili in questo ambiente), axe su tutte le pagine Web e della demo nelle due lingue.
+- **CI su `d18eff4` e `fce5f22`:** in rosso. GitHub ha annullato job macOS rimasti 15 minuti senza una macchina, e il job Windows che dipende da loro è fallito di conseguenza; il controllo delle protezioni di `main` fallisce come previsto finché `SEC-4.1` è aperta.
+- **Limite:** le traduzioni sono state riviste dal team simulato, non da un traduttore esterno.
 
 ---
 

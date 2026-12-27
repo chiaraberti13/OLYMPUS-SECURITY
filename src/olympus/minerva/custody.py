@@ -31,6 +31,7 @@ from olympus.core.fileio import (
     read_regular_bytes,
     read_regular_text,
 )
+from olympus.core.i18n import msg
 from olympus.core.models import Evidence
 from olympus.core.secrets import SecretProvider, resolve_secret
 from olympus.minerva.provenance import AcquisitionProvenance as AcquisitionProvenance
@@ -308,15 +309,19 @@ def verify_signature(
     """
     if signature.entry_count != len(entries):
         raise CustodyIntegrityError(
-            f"signature commits to {signature.entry_count} entries but the ledger has "
-            f"{len(entries)} (a truncation or an inserted entry)"
+            msg(
+                "signature commits to %(entry_count)s entries but the ledger has %(entries)s (a"
+                " truncation or an inserted entry)",
+                entry_count=signature.entry_count,
+                entries=len(entries),
+            )
         )
     if signature.head_hash != entries[-1].entry_hash:
-        raise CustodyIntegrityError("signature head_hash does not match the ledger head")
+        raise CustodyIntegrityError(msg("signature head_hash does not match the ledger head"))
     expected = _compute_signature(key, len(entries), entries[-1].entry_hash, schema_version)
     if not hmac.compare_digest(expected, signature.value):
         raise CustodyIntegrityError(
-            "custody signature mismatch: wrong key or the ledger was rewritten"
+            msg("custody signature mismatch: wrong key or the ledger was rewritten")
         )
 
 
@@ -367,15 +372,19 @@ def verify_ed25519_signature(
     """
     if signature.entry_count != len(entries):
         raise CustodyIntegrityError(
-            f"signature commits to {signature.entry_count} entries but the ledger has "
-            f"{len(entries)} (a truncation or an inserted entry)"
+            msg(
+                "signature commits to %(entry_count)s entries but the ledger has %(entries)s (a"
+                " truncation or an inserted entry)",
+                entry_count=signature.entry_count,
+                entries=len(entries),
+            )
         )
     if signature.head_hash != entries[-1].entry_hash:
-        raise CustodyIntegrityError("signature head_hash does not match the ledger head")
+        raise CustodyIntegrityError(msg("signature head_hash does not match the ledger head"))
     anchor = public_key.public_bytes_raw().hex()
     if not hmac.compare_digest(anchor, signature.public_key):
         raise CustodyIntegrityError(
-            "custody signature public key does not match the expected signer"
+            msg("custody signature public key does not match the expected signer")
         )
     try:
         public_key.verify(
@@ -384,7 +393,7 @@ def verify_ed25519_signature(
         )
     except InvalidSignature as exc:
         raise CustodyIntegrityError(
-            "custody Ed25519 signature mismatch: wrong key or the ledger was rewritten"
+            msg("custody Ed25519 signature mismatch: wrong key or the ledger was rewritten")
         ) from exc
 
 
@@ -441,9 +450,11 @@ def verify_entries(
     """Validate ordering, timestamps, hashes, digests and per-evidence state."""
     _validate_entry_limit(max_entries)
     if not entries:
-        raise CustodyIntegrityError("custody ledger must contain at least one entry")
+        raise CustodyIntegrityError(msg("custody ledger must contain at least one entry"))
     if len(entries) > max_entries:
-        raise CustodyIntegrityError(f"custody ledger exceeds the {max_entries} entry limit")
+        raise CustodyIntegrityError(
+            msg("custody ledger exceeds the %(max_entries)s entry limit", max_entries=max_entries)
+        )
     previous_hash = GENESIS_HASH
     previous_time: datetime | None = None
     states: dict[str, CustodyAction] = {}
@@ -462,37 +473,62 @@ def verify_entries(
             entry.acquisition,
         )
         if entry.sequence != expected_sequence:
-            raise CustodyIntegrityError("custody sequence is not contiguous")
+            raise CustodyIntegrityError(msg("custody sequence is not contiguous"))
         if entry.previous_hash != previous_hash or entry.entry_hash != expected_hash:
-            raise CustodyIntegrityError(f"custody hash mismatch at sequence {entry.sequence}")
+            raise CustodyIntegrityError(
+                msg("custody hash mismatch at sequence %(sequence)s", sequence=entry.sequence)
+            )
         if previous_time is not None and entry.occurred_at < previous_time:
-            raise CustodyIntegrityError("custody timestamps are not monotonic")
+            raise CustodyIntegrityError(msg("custody timestamps are not monotonic"))
         prior_action = states.get(entry.evidence_id)
         prior_digest = digests.get(entry.evidence_id)
         if prior_digest is not None and prior_digest != entry.evidence_sha256:
             raise CustodyIntegrityError(
-                f"evidence digest changed for {entry.evidence_id} at sequence {entry.sequence}"
+                msg(
+                    "evidence digest changed for %(evidence_id)s at sequence %(sequence)s",
+                    evidence_id=entry.evidence_id,
+                    sequence=entry.sequence,
+                )
             )
         if prior_action is None and entry.action is not CustodyAction.COLLECTED:
             raise CustodyIntegrityError(
-                f"first custody action for {entry.evidence_id} must be collected"
+                msg(
+                    "first custody action for %(evidence_id)s must be collected",
+                    evidence_id=entry.evidence_id,
+                )
             )
         if not allow_acquisition and entry.acquisition is not None:
-            raise CustodyIntegrityError("custody 2.x entries cannot contain acquisition provenance")
+            raise CustodyIntegrityError(
+                msg("custody 2.x entries cannot contain acquisition provenance")
+            )
         if prior_action is None and require_acquisition and entry.acquisition is None:
             raise CustodyIntegrityError(
-                f"first custody entry for {entry.evidence_id} requires acquisition provenance"
+                msg(
+                    "first custody entry for %(evidence_id)s requires acquisition provenance",
+                    evidence_id=entry.evidence_id,
+                )
             )
         if prior_action is not None and entry.acquisition is not None:
             raise CustodyIntegrityError(
-                f"acquisition provenance is only valid on the first entry for {entry.evidence_id}"
+                msg(
+                    "acquisition provenance is only valid on the first entry for %(evidence_id)s",
+                    evidence_id=entry.evidence_id,
+                )
             )
         if prior_action is not None and entry.action is CustodyAction.COLLECTED:
             raise CustodyIntegrityError(
-                f"evidence {entry.evidence_id} was collected more than once"
+                msg(
+                    "evidence %(evidence_id)s was collected more than once",
+                    evidence_id=entry.evidence_id,
+                )
             )
         if prior_action is CustodyAction.ARCHIVED:
-            raise CustodyIntegrityError(f"archived evidence {entry.evidence_id} cannot transition")
+            raise CustodyIntegrityError(
+                msg(
+                    "archived evidence %(evidence_id)s cannot transition",
+                    evidence_id=entry.evidence_id,
+                )
+            )
         states[entry.evidence_id] = entry.action
         digests[entry.evidence_id] = entry.evidence_sha256
         previous_hash = entry.entry_hash
@@ -507,20 +543,24 @@ def _verify_legacy_entries(
 ) -> None:
     _validate_entry_limit(max_entries)
     if not entries:
-        raise CustodyIntegrityError("custody ledger must contain at least one entry")
+        raise CustodyIntegrityError(msg("custody ledger must contain at least one entry"))
     if len(entries) > max_entries:
-        raise CustodyIntegrityError(f"custody ledger exceeds the {max_entries} entry limit")
+        raise CustodyIntegrityError(
+            msg("custody ledger exceeds the %(max_entries)s entry limit", max_entries=max_entries)
+        )
     previous_hash = GENESIS_HASH
     previous_time: datetime | None = None
     for expected_sequence, entry in enumerate(entries, 1):
         if progress_check is not None:
             progress_check()
         if entry.sequence != expected_sequence:
-            raise CustodyIntegrityError("custody sequence is not contiguous")
+            raise CustodyIntegrityError(msg("custody sequence is not contiguous"))
         if entry.previous_hash != previous_hash or entry.entry_hash != _legacy_entry_hash(entry):
-            raise CustodyIntegrityError(f"custody hash mismatch at sequence {entry.sequence}")
+            raise CustodyIntegrityError(
+                msg("custody hash mismatch at sequence %(sequence)s", sequence=entry.sequence)
+            )
         if previous_time is not None and entry.occurred_at < previous_time:
-            raise CustodyIntegrityError("custody timestamps are not monotonic")
+            raise CustodyIntegrityError(msg("custody timestamps are not monotonic"))
         previous_hash = entry.entry_hash
         previous_time = entry.occurred_at
 
@@ -547,7 +587,7 @@ def inspect_ledger(
     if not path.exists():
         if missing_ok:
             return LedgerInspection((), CUSTODY_SCHEMA_VERSION, True)
-        raise CustodyIntegrityError(f"custody ledger does not exist: {path}")
+        raise CustodyIntegrityError(msg("custody ledger does not exist: %(path)s", path=path))
     text = read_regular_text(path, max_bytes=max_bytes, label="custody ledger")
     return inspect_ledger_text(
         text,
@@ -578,11 +618,13 @@ def inspect_ledger_text(
     document is rejected before parsing.
     """
     if len(text.encode("utf-8")) > max_bytes:
-        raise CustodyIntegrityError(f"custody ledger exceeds the {max_bytes}-byte limit")
+        raise CustodyIntegrityError(
+            msg("custody ledger exceeds the %(max_bytes)s-byte limit", max_bytes=max_bytes)
+        )
     try:
         payload: Any = json.loads(text)
         if not isinstance(payload, dict) or payload.get("schema_name") != CUSTODY_SCHEMA_NAME:
-            raise CustodyIntegrityError("invalid custody schema_name")
+            raise CustodyIntegrityError(msg("invalid custody schema_name"))
         version = payload.get("schema_version")
         if version in {
             ED25519_SIGNED_CUSTODY_VERSION,
@@ -590,7 +632,7 @@ def inspect_ledger_text(
         }:
             ed_signed = _CustodyLedgerV2Ed25519Signed.model_validate(payload)
             if not ed_signed.entries:
-                raise CustodyIntegrityError("custody ledger must contain at least one entry")
+                raise CustodyIntegrityError(msg("custody ledger must contain at least one entry"))
             attributed = version == ED25519_SIGNED_CUSTODY_VERSION
             verify_entries(
                 ed_signed.entries,
@@ -619,7 +661,7 @@ def inspect_ledger_text(
         if version in {SIGNED_CUSTODY_VERSION, UNATTRIBUTED_SIGNED_CUSTODY_VERSION}:
             signed = _CustodyLedgerV2Signed.model_validate(payload)
             if not signed.entries:
-                raise CustodyIntegrityError("custody ledger must contain at least one entry")
+                raise CustodyIntegrityError(msg("custody ledger must contain at least one entry"))
             attributed = version == SIGNED_CUSTODY_VERSION
             verify_entries(
                 signed.entries,
@@ -643,7 +685,7 @@ def inspect_ledger_text(
         if version in {CUSTODY_SCHEMA_VERSION, UNATTRIBUTED_CUSTODY_VERSION}:
             document = _CustodyLedgerV2.model_validate(payload)
             if not document.entries:
-                raise CustodyIntegrityError("custody ledger must contain at least one entry")
+                raise CustodyIntegrityError(msg("custody ledger must contain at least one entry"))
             attributed = version == CUSTODY_SCHEMA_VERSION
             verify_entries(
                 document.entries,
@@ -656,21 +698,28 @@ def inspect_ledger_text(
         if version == LEGACY_CUSTODY_VERSION:
             legacy = _CustodyLedgerV1.model_validate(payload)
             if not legacy.entries:
-                raise CustodyIntegrityError("custody ledger must contain at least one entry")
+                raise CustodyIntegrityError(msg("custody ledger must contain at least one entry"))
             _verify_legacy_entries(
                 legacy.entries, max_entries=max_entries, progress_check=progress_check
             )
             return LedgerInspection(tuple(legacy.entries), version, False)
         raise CustodyIntegrityError(
-            f"unsupported custody version {version!r}; supported: "
-            f"{ED25519_SIGNED_CUSTODY_VERSION}, {SIGNED_CUSTODY_VERSION}, "
-            f"{CUSTODY_SCHEMA_VERSION}, legacy 2.x "
-            f"(and read-only {LEGACY_CUSTODY_VERSION})"
+            msg(
+                "unsupported custody version %(version)s; supported: "
+                "%(ed25519_signed_custody_version)s, %(signed_custody_version)s, "
+                "%(custody_schema_version)s, legacy 2.x (and read-only "
+                "%(legacy_custody_version)s)",
+                version=repr(version),
+                ed25519_signed_custody_version=ED25519_SIGNED_CUSTODY_VERSION,
+                signed_custody_version=SIGNED_CUSTODY_VERSION,
+                custody_schema_version=CUSTODY_SCHEMA_VERSION,
+                legacy_custody_version=LEGACY_CUSTODY_VERSION,
+            )
         )
     except json.JSONDecodeError as exc:
-        raise CustodyIntegrityError(f"invalid custody JSON: {exc.msg}") from exc
+        raise CustodyIntegrityError(msg("invalid custody JSON: %(msg)s", msg=exc.msg)) from exc
     except ValidationError as exc:
-        raise CustodyIntegrityError(f"invalid custody document: {exc}") from exc
+        raise CustodyIntegrityError(msg("invalid custody document: %(exc)s", exc=exc)) from exc
 
 
 def load_ledger(
@@ -734,8 +783,10 @@ def append_entry(
         )
         if not inspection.evidence_anchored:
             raise CustodyIntegrityError(
-                "legacy custody 1.0.0 is read-only because it does not anchor evidence digests; "
-                "preserve it and start a 3.0.0 ledger"
+                msg(
+                    "legacy custody 1.0.0 is read-only because it does not anchor evidence "
+                    "digests; preserve it and start a 3.0.0 ledger"
+                )
             )
         if inspection.signed and not inspection.signature_verified:
             required_env = (
@@ -749,7 +800,12 @@ def append_entry(
             )
         entries = [entry for entry in inspection.entries if isinstance(entry, CustodyEntry)]
         if len(entries) >= max_entries:
-            raise CustodyIntegrityError(f"custody ledger reached the {max_entries} entry limit")
+            raise CustodyIntegrityError(
+                msg(
+                    "custody ledger reached the %(max_entries)s entry limit",
+                    max_entries=max_entries,
+                )
+            )
         timestamp = _normalize_timestamp(occurred_at or datetime.now(UTC))
         sequence = len(entries) + 1
         previous_hash = entries[-1].entry_hash if entries else GENESIS_HASH
@@ -759,16 +815,24 @@ def append_entry(
         )
         if prior_entry is None and action is not CustodyAction.COLLECTED:
             raise CustodyIntegrityError(
-                f"first custody action for {evidence.evidence_id} must be collected"
+                msg(
+                    "first custody action for %(evidence_id)s must be collected",
+                    evidence_id=evidence.evidence_id,
+                )
             )
         if prior_entry is None and acquisition is None:
             raise CustodyIntegrityError(
-                f"first custody entry for {evidence.evidence_id} requires acquisition provenance"
+                msg(
+                    "first custody entry for %(evidence_id)s requires acquisition provenance",
+                    evidence_id=evidence.evidence_id,
+                )
             )
         if prior_entry is not None and acquisition is not None:
             raise CustodyIntegrityError(
-                "acquisition provenance is only valid on the first entry for "
-                f"{evidence.evidence_id}"
+                msg(
+                    "acquisition provenance is only valid on the first entry for %(evidence_id)s",
+                    evidence_id=evidence.evidence_id,
+                )
             )
         entry = CustodyEntry(
             sequence=sequence,
@@ -833,7 +897,10 @@ def append_entry(
         content = json.dumps(payload, indent=2, sort_keys=True) + "\n"
         if len(content.encode("utf-8")) > max_ledger_bytes:
             raise CustodyIntegrityError(
-                f"custody ledger would exceed the {max_ledger_bytes} byte limit"
+                msg(
+                    "custody ledger would exceed the %(max_ledger_bytes)s byte limit",
+                    max_ledger_bytes=max_ledger_bytes,
+                )
             )
         atomic_write_text(ledger, content, mode=0o600)
         return entry
@@ -867,7 +934,7 @@ def verify_ledger_backup(
     is a fingerprint to record separately, not a signature.
     """
     if not backup.exists() and not backup.is_symlink():
-        raise CustodyIntegrityError(f"custody ledger does not exist: {backup}")
+        raise CustodyIntegrityError(msg("custody ledger does not exist: %(backup)s", backup=backup))
     data = read_regular_bytes(backup, max_bytes=max_bytes, label="custody ledger backup")
     inspection = inspect_ledger(
         backup,
@@ -897,9 +964,9 @@ def _publish_ledger_copy(
     ed25519_public_key: Ed25519PublicKey | None,
 ) -> LedgerBackupInfo:
     if destination.is_symlink():
-        raise CustodyIntegrityError("destination must not be a symlink")
+        raise CustodyIntegrityError(msg("destination must not be a symlink"))
     if destination.exists():
-        raise CustodyIntegrityError("destination already exists; refusing to overwrite")
+        raise CustodyIntegrityError(msg("destination already exists; refusing to overwrite"))
 
     def _copy() -> None:
         info = verify_ledger_backup(
@@ -907,12 +974,12 @@ def _publish_ledger_copy(
         )
         data = read_regular_bytes(source, max_bytes=max_bytes, label="custody ledger")
         if hashlib.sha256(data).hexdigest() != info.sha256:
-            raise CustodyIntegrityError("ledger changed while it was being copied; retry")
+            raise CustodyIntegrityError(msg("ledger changed while it was being copied; retry"))
         try:
             atomic_write_bytes(destination, data, mode=0o600, overwrite=False)
         except UnsafeWriteTarget as exc:
             raise CustodyIntegrityError(
-                "destination already exists; refusing to overwrite"
+                msg("destination already exists; refusing to overwrite")
             ) from exc
 
     if lock:
@@ -975,7 +1042,7 @@ def _validate_entry_limit(max_entries: int) -> None:
 
 def _normalize_timestamp(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
-        raise CustodyIntegrityError("custody timestamp must include a timezone")
+        raise CustodyIntegrityError(msg("custody timestamp must include a timezone"))
     return value.astimezone(UTC)
 
 

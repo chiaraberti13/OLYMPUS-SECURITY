@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,13 +10,13 @@
   <script src="/static/theme.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">{{ _("Skip to content") }}</a>
   <header class="topbar">
     <a class="brand" href="/"><img src="/static/mark.svg" width="28" height="28" alt=""> <span>Olympus <span class="brand-rest">Security</span></span></a>
     {% block nav %}
     {% if nav_groups %}
-    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
-    <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="primary-nav">{{ _("Menu") }}</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="{{ _('Primary') }}">
       {% for group in nav_groups %}
       {% if group.entries | length == 1 and group.entries[0].href == "/" %}
       <a href="/"{% if active_nav == "/" %} aria-current="page"{% endif %}>{{ group.label }}</a>
@@ -33,12 +33,20 @@
       {% endif %}
       {% endfor %}
       <form class="inline" method="post" action="/logout">
-        <button type="submit" class="quiet">Sign out</button>
+        <button type="submit" class="quiet">{{ _("Sign out") }}</button>
       </form>
     </nav>
     {% endif %}
     {% endblock %}
-    <button type="button" class="quiet theme-toggle" data-light="Light theme" data-dark="Dark theme" hidden>
+    <form class="inline language" method="post" action="/language">
+      <input type="hidden" name="next" value="{{ return_to }}">
+      {% if language == "it" %}
+      <button type="submit" class="quiet" name="lang" value="en" lang="en">EN<span class="visually-hidden"> – Switch to English</span></button>
+      {% else %}
+      <button type="submit" class="quiet" name="lang" value="it" lang="it">IT<span class="visually-hidden"> – Passa all’italiano</span></button>
+      {% endif %}
+    </form>
+    <button type="button" class="quiet theme-toggle" data-light="{{ _('Light theme') }}" data-dark="{{ _('Dark theme') }}" hidden>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
     </button>
   </header>
@@ -46,8 +54,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">
-    Olympus v{{ version }} · Every action follows the same authorization, scope and audit
-    rules as the command line.
+    Olympus v{{ version }} · {{ _("Every action follows the same authorization, scope and audit rules as the command line.") }}
   </footer>
   <script src="/static/shell.js"></script>
   {% block scripts %}{% endblock %}

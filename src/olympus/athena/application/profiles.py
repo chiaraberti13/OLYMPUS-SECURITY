@@ -31,6 +31,7 @@ from olympus.athena.domain.contracts import (
     ScopeReference,
     Target,
 )
+from olympus.core.i18n import msg
 
 
 class UnknownProfileError(ValueError):
@@ -114,8 +115,8 @@ class ScanProfile:
 # fetch. No active probing and no credentials, so it is safe to run first.
 _LIGHT = ScanProfile(
     profile_id="light",
-    title="Light scan",
-    summary=(
+    title=msg("Light scan"),
+    summary=msg(
         "Passive and fast: DNS/WHOIS lookups against fixed third-party services "
         "and a single unauthenticated header fetch. No active probing, no "
         "credentials."
@@ -134,8 +135,8 @@ _LIGHT = ScanProfile(
 # authorization for the engagement.
 _DEEP = ScanProfile(
     profile_id="deep",
-    title="Deep scan",
-    summary=(
+    title=msg("Deep scan"),
+    summary=msg(
         "Everything in the light profile plus the active AEGIS scan step "
         "(Themis). Active scanning must be authorized for the engagement."
     ),

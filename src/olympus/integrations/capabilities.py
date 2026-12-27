@@ -26,6 +26,7 @@ import os
 from dataclasses import dataclass
 from enum import StrEnum
 
+from olympus.core.i18n import msg
 from olympus.integrations.maturity import LADDER, Maturity, at_least, record_for
 from olympus.integrations.scanners import REGISTRY, ScannerSpec
 from olympus.themis.plugins import EntryPointLoader, discover_adapters, load_plugin_allowlist
@@ -174,7 +175,7 @@ def inventory(
             Capability(
                 name=name,
                 category="third-party plugin",
-                purpose="Allowlisted third-party scanner adapter.",
+                purpose=msg("Allowlisted third-party scanner adapter."),
                 kind="external-plugin",
                 licence="unspecified",
                 adapted=True,
@@ -183,7 +184,7 @@ def inventory(
                 missing=() if available else (adapter.binary,),
                 maturity=Maturity.CATALOG_ONLY,
                 evidence=None,
-                blocker=(
+                blocker=msg(
                     "Allowlisted plugin has no Olympus validation evidence; host readiness "
                     "does not imply production readiness."
                 ),

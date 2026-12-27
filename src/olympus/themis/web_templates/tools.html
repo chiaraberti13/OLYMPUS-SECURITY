@@ -1,73 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Tools · Olympus{% endblock %}
+{% block title %}{{ _("Tools") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Tools</h1>
+  <h1>{{ _("Tools") }}</h1>
   <p class="muted">
-    Every card below is read from the real capability inventory — the same source
+    {% trans trimmed %}Every card below is read from the real capability inventory — the same source
     the CLI (<code>olympus themis capabilities</code>) and the API
     (<code>/api/v1/capabilities</code>) use. Nothing here is a hardcoded list, so
     a tool appears <em>Ready</em> only when Olympus has adapted it <strong>and</strong>
     the engine is installed or configured on this host. Allowlisted plugins
     include package provenance; native engine versions are detected at run time
-    and are not shown here.
+    and are not shown here.{% endtrans %}
   </p>
   <div class="tiles">
-    <div class="tile"><span class="tile-value">{{ summary.catalogued }}</span><span class="tile-label">catalogued</span></div>
-    <div class="tile"><span class="tile-value">{{ summary.adapted }}</span><span class="tile-label">adapted</span></div>
-    <div class="tile"><span class="tile-value">{{ summary.available }}</span><span class="tile-label">installed / configured</span></div>
-    <div class="tile"><span class="tile-value">{{ summary.ready }}</span><span class="tile-label">ready to run</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.catalogued }}</span><span class="tile-label">{{ _("catalogued") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.adapted }}</span><span class="tile-label">{{ _("adapted") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.available }}</span><span class="tile-label">{{ _("installed / configured") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.ready }}</span><span class="tile-label">{{ _("ready to run") }}</span></div>
   </div>
 </section>
 
 <section class="card" aria-labelledby="engine-preflight-title">
-  <h2 id="engine-preflight-title">Engine preflight</h2>
+  <h2 id="engine-preflight-title">{{ _("Engine preflight") }}</h2>
   <p class="muted">
-    Run the same offline, versioned readiness gate used by the CLI and API. It
-    contacts no target. Mandatory engines always block when unavailable; an
-    explicitly selected engine is also always required.
+    {{ _("Run the same offline, versioned readiness gate used by the CLI and API. It contacts no target. Mandatory engines always block when unavailable; an explicitly selected engine is also always required.") }}
   </p>
   <form method="get" action="/tools">
     <input type="hidden" name="preflight" value="1">
-    <label for="preflight-engine">Additional engine to require</label>
+    <label for="preflight-engine">{{ _("Additional engine to require") }}</label>
     <select id="preflight-engine" name="engine">
-      <option value="">Mandatory baseline only</option>
+      <option value="">{{ _("Mandatory baseline only") }}</option>
       {% for engine in engine_options %}
       <option value="{{ engine }}"{% if engine == selected_engine %} selected{% endif %}>{{ engine }}</option>
       {% endfor %}
     </select>
     <label class="checkbox">
       <input type="checkbox" name="allow_missing" value="true"{% if allow_missing %} checked{% endif %}>
-      I accept a degraded (partial, exit 5) verdict when only an optional dependency is
-      missing. This never waives a mandatory or explicitly selected engine.
+      {{ _("I accept a degraded (partial, exit 5) verdict when only an optional dependency is missing. This never waives a mandatory or explicitly selected engine.") }}
     </label>
-    <button type="submit">Check engine readiness</button>
+    <button type="submit">{{ _("Check engine readiness") }}</button>
   </form>
 
   {% if preflight_requested %}
     {% if preflight_error %}
     <p class="alert" role="alert">{{ preflight_error }}</p>
     {% elif preflight_report.blocking %}
-    <p><span class="badge badge-bad">Blocked · exit {{ preflight_report.exit_code }}</span></p>
-    <p class="muted">No scan may start while a required engine is unavailable.</p>
+    <p><span class="badge badge-bad">{{ _("Blocked") }} · {% trans trimmed exit_code=preflight_report.exit_code %}exit {{ exit_code }}{% endtrans %}</span></p>
+    <p class="muted">{{ _("No scan may start while a required engine is unavailable.") }}</p>
     <ul>
       {% for item in preflight_report.blocking %}
-      <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
+      <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} {% trans trimmed install_command=item.install_command %}— install: <code>{{ install_command }}</code>{% endtrans %}{% endif %}</li>
       {% endfor %}
     </ul>
     {% elif preflight_report.degraded %}
-    <p><span class="badge badge-warn">Degraded · exit {{ preflight_report.exit_code }}</span></p>
-    <p class="muted">Coverage is incomplete and must never be interpreted as clean.</p>
+    <p><span class="badge badge-warn">{{ _("Degraded") }} · {% trans trimmed exit_code=preflight_report.exit_code %}exit {{ exit_code }}{% endtrans %}</span></p>
+    <p class="muted">{{ _("Coverage is incomplete and must never be interpreted as clean.") }}</p>
     <ul>
       {% for item in preflight_report.degraded %}
-      <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
+      <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} {% trans trimmed install_command=item.install_command %}— install: <code>{{ install_command }}</code>{% endtrans %}{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}
-    <p><span class="badge badge-ok">Ready · exit {{ preflight_report.exit_code }}</span></p>
-    <p class="muted">All required engines are installed and match their governed pins.</p>
+    <p><span class="badge badge-ok">{{ _("Ready") }} · {% trans trimmed exit_code=preflight_report.exit_code %}exit {{ exit_code }}{% endtrans %}</span></p>
+    <p class="muted">{{ _("All required engines are installed and match their governed pins.") }}</p>
     {% endif %}
-    <p class="muted">Required: {% if preflight_report.required %}<code>{{ preflight_report.required | join(', ') }}</code>{% else %}none{% endif %}.</p>
+    <p class="muted">{{ _("Required:") }} {% if preflight_report.required %}<code>{{ preflight_report.required | join(', ') }}</code>{% else %}{{ _("none") }}{% endif %}.</p>
   {% endif %}
 </section>
 
@@ -82,38 +79,38 @@
     <p class="tool-category">{{ tool.category }}</p>
     <p class="tool-purpose">{{ tool.purpose }}</p>
     <dl class="detail tool-detail">
-      <dt>Deployment</dt><dd>{{ tool.kind | label }}</dd>
-      <dt>Licence</dt><dd>{{ tool.licence }}</dd>
+      <dt>{{ _("Deployment") }}</dt><dd>{{ tool.kind | label }}</dd>
+      <dt>{{ _("Licence") }}</dt><dd>{{ tool.licence }}</dd>
       {% if tool.distribution %}
-      <dt>Plugin distribution</dt><dd>{{ tool.distribution }}</dd>
-      <dt>Plugin version</dt><dd>{{ tool.version }}</dd>
+      <dt>{{ _("Plugin distribution") }}</dt><dd>{{ tool.distribution }}</dd>
+      <dt>{{ _("Plugin version") }}</dt><dd>{{ tool.version }}</dd>
       {% endif %}
-      <dt>Olympus maturity</dt><dd>{{ tool.maturity | label }}</dd>
-      <dt>Adapter</dt><dd>{{ 'yes' if tool.adapted else 'no' }}</dd>
-      <dt>Installed / configured</dt><dd>{{ 'yes' if tool.available else 'no' }}</dd>
-      <dt>Runnable here</dt>
+      <dt>{{ _("Olympus maturity") }}</dt><dd>{{ tool.maturity | label }}</dd>
+      <dt>{{ _("Adapter") }}</dt><dd>{{ _("yes") if tool.adapted else _("no") }}</dd>
+      <dt>{{ _("Installed / configured") }}</dt><dd>{{ _("yes") if tool.available else _("no") }}</dd>
+      <dt>{{ _("Runnable here") }}</dt>
       <dd>
         {% if tool.ready %}
-        <span class="cap-flag cap-flag-yes">yes</span>
+        <span class="cap-flag cap-flag-yes">{{ _("yes") }}</span>
         {% else %}
-        <span class="cap-flag cap-flag-no">no</span>
+        <span class="cap-flag cap-flag-no">{{ _("no") }}</span>
         {% endif %}
       </dd>
     </dl>
     {% if tool.missing %}
     <p class="tool-missing">
-      <strong>Requires:</strong> {{ tool.missing | join(', ') }}
+      {% trans trimmed missing=tool.missing | join(', ') %}<strong>Requires:</strong> {{ missing }}{% endtrans %}
     </p>
     {% endif %}
     {% if tool.blocker %}
-    <p class="muted tool-blocker">Next step: {{ tool.blocker }}</p>
+    <p class="muted tool-blocker">{% trans trimmed blocker=tool.blocker|t %}Next step: {{ blocker }}{% endtrans %}</p>
     {% endif %}
   </article>
   {% endfor %}
 </div>
 {% else %}
 <section class="card">
-  <p class="muted">The capability inventory is empty.</p>
+  <p class="muted">{{ _("The capability inventory is empty.") }}</p>
 </section>
 {% endif %}
 {% endblock %}

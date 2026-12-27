@@ -12,6 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 from olympus.core.execution import StructuredAuditRecord, append_structured_audit
+from olympus.core.i18n import msg
 
 _LOCAL_PART = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$")
 _DOMAIN_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
@@ -35,14 +36,14 @@ def _normalize_domain(value: str) -> str:
     try:
         domain = value.strip().rstrip(".").encode("idna").decode("ascii").lower()
     except UnicodeError as exc:
-        raise ProteusScopeError(f"invalid domain: {value!r}") from exc
+        raise ProteusScopeError(msg("invalid domain: %(value)s", value=repr(value))) from exc
     labels = domain.split(".")
     if (
         len(domain) > 253
         or len(labels) < 2
         or any(not _DOMAIN_LABEL.fullmatch(label) for label in labels)
     ):
-        raise ProteusScopeError(f"invalid domain: {value!r}")
+        raise ProteusScopeError(msg("invalid domain: %(value)s", value=repr(value)))
     return domain
 
 
@@ -50,7 +51,7 @@ def normalize_email(value: str) -> str:
     """Return one conservative mailbox form suitable for scope comparison."""
     candidate = value.strip()
     if len(candidate) > 254 or candidate.count("@") != 1:
-        raise ProteusScopeError(f"invalid email address: {value!r}")
+        raise ProteusScopeError(msg("invalid email address: %(value)s", value=repr(value)))
     local, domain = candidate.rsplit("@", 1)
     if (
         not local
@@ -60,23 +61,23 @@ def normalize_email(value: str) -> str:
         or local.endswith(".")
         or ".." in local
     ):
-        raise ProteusScopeError(f"invalid email address: {value!r}")
+        raise ProteusScopeError(msg("invalid email address: %(value)s", value=repr(value)))
     return f"{local}@{_normalize_domain(domain)}"
 
 
 def normalize_landing_url(value: str) -> str:
     """Validate and canonicalize an HTTPS training URL without credentials."""
     if any(character in value for character in "\r\n\t"):
-        raise ProteusScopeError("landing URL contains control characters")
+        raise ProteusScopeError(msg("landing URL contains control characters"))
     try:
         parsed = urlsplit(value)
         port = parsed.port
     except ValueError as exc:
-        raise ProteusScopeError(f"invalid landing URL: {exc}") from exc
+        raise ProteusScopeError(msg("invalid landing URL: %(exc)s", exc=exc)) from exc
     if parsed.scheme.lower() != "https" or parsed.hostname is None:
-        raise ProteusScopeError("landing URL must be an absolute HTTPS URL")
+        raise ProteusScopeError(msg("landing URL must be an absolute HTTPS URL"))
     if parsed.username is not None or parsed.password is not None:
-        raise ProteusScopeError("landing URL must not contain credentials")
+        raise ProteusScopeError(msg("landing URL must not contain credentials"))
     hostname = _normalize_domain(parsed.hostname)
     authority = hostname if port in {None, 443} else f"{hostname}:{port}"
     return urlunsplit(("https", authority, parsed.path or "/", parsed.query, parsed.fragment))

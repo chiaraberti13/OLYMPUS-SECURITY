@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Not found · Olympus{% endblock %}
+{% block title %}{{ _("Not found") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Job not found</h1>
-  <p class="muted">No job matches <code>{{ job_id }}</code>.</p>
-  <p><a href="/jobs">Back to jobs</a></p>
+  <h1>{{ _("Job not found") }}</h1>
+  <p class="muted">{% trans trimmed job_id %}No job matches <code>{{ job_id }}</code>.{% endtrans %}</p>
+  <p><a href="/jobs">{{ _("Back to jobs") }}</a></p>
 </section>
 {% endblock %}

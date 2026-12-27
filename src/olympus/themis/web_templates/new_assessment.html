@@ -1,24 +1,21 @@
 {% extends "base.html" %}
-{% block title %}New assessment · Olympus{% endblock %}
+{% block title %}{{ _("New assessment") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>New assessment</h1>
+  <h1>{{ _("New assessment") }}</h1>
   <p class="muted">
-    A guided flow: choose an engagement and target, pick the kind of work, and
-    let Olympus pick the tool — or choose your own. The next screen previews
-    exactly what will run, with its risk level, before you authorize it. There
-    is no free-form command line.
+    {{ _("A guided flow: choose an engagement and target, pick the kind of work, and let Olympus pick the tool — or choose your own. The next screen previews exactly what will run, with its risk level, before you authorize it. There is no free-form command line.") }}
   </p>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-  {% if engagement_store_unavailable %}<p class="alert" role="alert">The configured engagement store is unavailable; engagement scope choices cannot be verified. Check the store before submitting.</p>{% endif %}
+  {% if engagement_store_unavailable %}<p class="alert" role="alert">{{ _("The configured engagement store is unavailable; engagement scope choices cannot be verified. Check the store before submitting.") }}</p>{% endif %}
 
   <form method="post" action="/assessments/preview">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
     {% if engagements %}
-    <label for="engagement_id">Engagement{% if not manifest_required %} (optional){% endif %}</label>
+    <label for="engagement_id">{{ _("Engagement") }}{% if not manifest_required %} {{ _("(optional)") }}{% endif %}</label>
     <select id="engagement_id" name="engagement_id">
-      <option value="">— none —</option>
+      <option value="">{{ _("— none —") }}</option>
       {% for engagement in engagements %}
       <option value="{{ engagement.engagement_id }}"
               {% if form.engagement_id == engagement.engagement_id %}selected{% endif %}>
@@ -27,29 +24,26 @@
       {% endfor %}
     </select>
     <p class="muted">
-      With an engagement chosen, the target must fall inside its authorized
-      scope or the scan is refused before it is queued.
+      {{ _("With an engagement chosen, the target must fall inside its authorized scope or the scan is refused before it is queued.") }}
     </p>
     {% endif %}
 
     {% if manifest_required %}
-    <label for="signed_manifest">Signed engagement manifest</label>
+    <label for="signed_manifest">{{ _("Signed engagement manifest") }}</label>
     <textarea id="signed_manifest" name="signed_manifest" rows="8" required
               spellcheck="false">{{ form.signed_manifest or '' }}</textarea>
     <p class="muted">
-      Paste the complete signed JSON document. Olympus verifies its Ed25519
-      signature, digest, validity window, engagement, target, tool and revocation
-      status before showing the preview and again before queueing.
+      {{ _("Paste the complete signed JSON document. Olympus verifies its Ed25519 signature, digest, validity window, engagement, target, tool and revocation status before showing the preview and again before queueing.") }}
     </p>
     {% endif %}
 
     <div class="form-grid">
       <div class="wide">
-        <label for="target">Target</label>
+        <label for="target">{{ _("Target") }}</label>
         <input id="target" name="target" value="{{ form.target or '' }}" maxlength="2048" required>
       </div>
       <div>
-        <label for="target_kind">Target kind</label>
+        <label for="target_kind">{{ _("Target kind") }}</label>
         <select id="target_kind" name="target_kind">
           {% for kind in ("host", "domain", "url") %}
           <option value="{{ kind }}" {% if form.target_kind == kind %}selected{% endif %}>{{ kind | label }}</option>
@@ -57,12 +51,12 @@
         </select>
       </div>
       <div>
-        <label for="scope_id">Registered scope</label>
+        <label for="scope_id">{{ _("Registered scope") }}</label>
         <input id="scope_id" name="scope_id" value="{{ form.scope_id or '' }}"
                pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,127}" required>
       </div>
       <div>
-        <label for="activity">Activity</label>
+        <label for="activity">{{ _("Activity") }}</label>
         <select id="activity" name="activity" required>
           {% for activity in activities %}
           <option value="{{ activity.value }}" data-summary="{{ activity.summary }}"
@@ -74,9 +68,9 @@
         <p class="muted" id="activity-hint"></p>
       </div>
       <div>
-        <label for="scanner">Tool</label>
+        <label for="scanner">{{ _("Tool") }}</label>
         <select id="scanner" name="scanner">
-          <option value="">Automatic — recommended tool for the activity</option>
+          <option value="">{{ _("Automatic — recommended tool for the activity") }}</option>
           {% for activity in activities %}
           <optgroup label="{{ activity.title }}" data-activity="{{ activity.value }}">
             {% for scanner in scanners if scanner.activity == activity.value %}
@@ -87,40 +81,39 @@
                     data-summary="{{ scanner.summary }}"
                     {% if not scanner.ready %}disabled{% endif %}
                     {% if form.scanner == scanner.name %}selected{% endif %}>
-              {{ scanner.name }} — {{ scanner.risk_label }}{% if not scanner.ready %} (not ready){% endif %}
+              {{ scanner.name }} — {{ scanner.risk_label }}{% if not scanner.ready %} {{ _("(not ready)") }}{% endif %}
             </option>
             {% endfor %}
           </optgroup>
           {% endfor %}
         </select>
         <p class="muted" id="scanner-hint">
-          Automatic mode picks a ready tool for the chosen activity. Tools marked
+          {% trans trimmed %}Automatic mode picks a ready tool for the chosen activity. Tools marked
           <em>not ready</em> are catalogued but not runnable on this host — see the
-          <a href="/tools">Tools</a> page.
+          <a href="/tools">Tools</a> page.{% endtrans %}
         </p>
       </div>
     </div>
 
     <details class="advanced">
-      <summary>Advanced options</summary>
-      <label for="max_attempts">Max attempts</label>
+      <summary>{{ _("Advanced options") }}</summary>
+      <label for="max_attempts">{{ _("Max attempts") }}</label>
       <input id="max_attempts" name="max_attempts" type="number" min="1" max="5"
              value="{{ form.max_attempts or 1 }}">
-      <label for="idempotency_key">Idempotency key (optional)</label>
+      <label for="idempotency_key">{{ _("Idempotency key (optional)") }}</label>
       <input id="idempotency_key" name="idempotency_key" value="{{ form.idempotency_key or '' }}"
              pattern="[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}" maxlength="128">
     </details>
 
-    <button type="submit">Preview</button>
+    <button type="submit">{{ _("Preview") }}</button>
   </form>
 </section>
 
 {% if other_activities %}
 <section class="card">
-  <h2>Also available from the command line</h2>
+  <h2>{{ _("Also available from the command line") }}</h2>
   <p class="muted">
-    These activities are run by other Olympus modules and are not submitted as
-    web scanner jobs yet. They are listed here so the catalogue stays honest.
+    {{ _("These activities are run by other Olympus modules and are not submitted as web scanner jobs yet. They are listed here so the catalogue stays honest.") }}
   </p>
   <ul class="plain">
     {% for activity in other_activities %}

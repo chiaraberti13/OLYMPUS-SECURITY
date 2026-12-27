@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Jobs · Olympus{% endblock %}
+{% block title %}{{ _("Jobs") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Jobs</h1>
+  <h1>{{ _("Jobs") }}</h1>
   {% if jobs %}
-  <div class="table-wrap" role="region" aria-label="Jobs" tabindex="0"><table>
-    <thead><tr><th>Job</th><th>Scanner</th><th>Target</th><th>Scope</th><th>State</th><th>Attempts</th></tr></thead>
+  <div class="table-wrap" role="region" aria-label="{{ _('Jobs') }}" tabindex="0"><table>
+    <thead><tr><th>{{ _("Job") }}</th><th>{{ _("Scanner") }}</th><th>{{ _("Target") }}</th><th>{{ _("Scope") }}</th><th>{{ _("State") }}</th><th>{{ _("Attempts") }}</th></tr></thead>
     <tbody>
       {% for job in jobs %}
       <tr>
@@ -20,7 +20,7 @@
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted">No jobs yet. <a href="/assessments/new">Start an assessment</a>.</p>
+  <p class="muted">{% trans trimmed %}No jobs yet. <a href="/assessments/new">Start an assessment</a>.{% endtrans %}</p>
   {% endif %}
 </section>
 {% endblock %}

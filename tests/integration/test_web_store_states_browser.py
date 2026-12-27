@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 import socket
 import threading
 import time
@@ -26,6 +28,7 @@ else:
     sync_api = pytest.importorskip("playwright.sync_api")
     uvicorn = pytest.importorskip("uvicorn")
 
+from olympus.core.i18n import LANGUAGES, tr
 from olympus.core.models import Engagement, EngagementScope
 from olympus.engagements.store import SqliteEngagementStore
 from olympus.themis.api import ApiSettings
@@ -123,7 +126,7 @@ def browser_page() -> Iterator[object]:
 def _login(page: object, base: str) -> None:
     page.goto(f"{base}/login")  # type: ignore[attr-defined]
     page.fill('input[name="api_key"]', API_KEY)  # type: ignore[attr-defined]
-    page.click('button[type="submit"]')  # type: ignore[attr-defined]
+    page.click('main button[type="submit"]')  # type: ignore[attr-defined]
     page.wait_for_url(f"{base}/")  # type: ignore[attr-defined]
 
 
@@ -389,50 +392,129 @@ def test_wcag_a_aa_and_page_reflow(
     with _Server(settings) as server:
         if route != "/login":
             _login(browser_page, server.url)
-        response = browser_page.goto(f"{server.url}{route}")
-        assert response and response.status == expected_status
-        sync_api.expect(
-            browser_page.get_by_role("heading", name=expected_heading, level=1)
-        ).to_be_visible()
-        if route == "/incidents":
-            sync_api.expect(browser_page.get_by_text("INC-2026-00004", exact=True)).to_be_visible()
-        if route == "/apollo":
-            sync_api.expect(browser_page.get_by_text("APL-DEMO-PWSH", exact=True)).to_be_visible()
-        if route in {"/findings", "/findings/diff"}:
+        for language in LANGUAGES:
+            browser_page.set_extra_http_headers({"Accept-Language": language})
+            response = browser_page.goto(f"{server.url}{route}")
+            assert response and response.status == expected_status
             sync_api.expect(
-                browser_page.get_by_role("link", name="TCP port 443 exposed")
+                browser_page.get_by_role("heading", name=tr(expected_heading, language), level=1)
             ).to_be_visible()
-        result = browser_page.evaluate(
-            """async () => {
-                const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
-                const audit = await axe.run(document, {runOnly: {type: "tag", values: tags}});
-                const summarize = rule => ({
-                    id: rule.id, impact: rule.impact, helpUrl: rule.helpUrl,
-                    nodes: rule.nodes.map(node => ({
-                        target: node.target, reason: node.failureSummary
-                    }))
-                });
-                return {
-                    version: audit.testEngine.version, tags,
-                    passes: audit.passes.map(rule => rule.id),
-                    violations: audit.violations.map(summarize),
-                    incomplete: audit.incomplete.map(summarize),
-                    pageWidth: document.documentElement.scrollWidth
-                };
-            }"""
-        )
-        result.update(route=route, viewport=width)
-        output = os.environ.get("OLYMPUS_A11Y_RESULTS")
-        if output:
-            directory = Path(output)
-            directory.mkdir(parents=True, exist_ok=True)
-            slug = heading.lower().replace("{job_id}", "detail").replace(" ", "-")
-            (directory / f"{slug}-{width}.json").write_text(
-                json.dumps(result, indent=2), encoding="utf-8"
+            if route == "/incidents":
+                sync_api.expect(
+                    browser_page.get_by_text("INC-2026-00004", exact=True)
+                ).to_be_visible()
+            if route == "/apollo":
+                sync_api.expect(
+                    browser_page.get_by_text("APL-DEMO-PWSH", exact=True)
+                ).to_be_visible()
+            if route in {"/findings", "/findings/diff"}:
+                sync_api.expect(
+                    browser_page.get_by_role("link", name="TCP port 443 exposed")
+                ).to_be_visible()
+            result = browser_page.evaluate(
+                """async () => {
+                    const tags = [
+                        "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"
+                    ];
+                    const audit = await axe.run(document, {runOnly: {type: "tag", values: tags}});
+                    const summarize = rule => ({
+                        id: rule.id, impact: rule.impact, helpUrl: rule.helpUrl,
+                        nodes: rule.nodes.map(node => ({
+                            target: node.target, reason: node.failureSummary
+                        }))
+                    });
+                    return {
+                        version: audit.testEngine.version, tags,
+                        passes: audit.passes.map(rule => rule.id),
+                        violations: audit.violations.map(summarize),
+                        incomplete: audit.incomplete.map(summarize),
+                        pageWidth: document.documentElement.scrollWidth
+                    };
+                }"""
             )
-        assert result["passes"], "No accessibility rules produced a pass"
-        assert not result["violations"], json.dumps(result["violations"], indent=2)
-        assert result["pageWidth"] <= width, f"Page content overflows at {width}px on {route}"
+            result.update(route=route, viewport=width, language=language)
+            output = os.environ.get("OLYMPUS_A11Y_RESULTS")
+            if output:
+                directory = Path(output)
+                directory.mkdir(parents=True, exist_ok=True)
+                slug = heading.lower().replace("{job_id}", "detail").replace(" ", "-")
+                suffix = "" if language == "en" else f"-{language}"
+                (directory / f"{slug}-{width}{suffix}.json").write_text(
+                    json.dumps(result, indent=2), encoding="utf-8"
+                )
+            assert result["passes"], "No accessibility rules produced a pass"
+            assert not result["violations"], json.dumps(result["violations"], indent=2)
+            assert result["pageWidth"] <= width, (
+                f"Page content overflows at {width}px on {route} ({language})"
+            )
+
+
+ENGLISH_ONLY = re.compile(
+    r"\b(the|and|with|findings?\s+(?:are|is)|sign|tools|jobs|review|status|severity|target)\b",
+    re.IGNORECASE,
+)
+
+
+@pytest.mark.parametrize("width", [375, 1280], ids=["mobile", "desktop"])
+@pytest.mark.parametrize("language", ["en", "it"])
+def test_sign_in_to_report_in_both_languages(
+    tmp_path: Path, browser_page: sync_api.Page, language: str, width: int
+) -> None:
+    """The whole path of ROADMAP wave 2: sign in, read a job, triage, export a report."""
+    root = Path(__file__).resolve().parents[2]
+    findings = tmp_path / "findings"
+    findings.mkdir()
+    shutil.copy(root / "examples/output/helios-findings.json", findings / "bundle.json")
+    settings = _settings(
+        tmp_path, findings_directory=findings, findings_database=tmp_path / "triage.db"
+    )
+    job = _seed_terminal_job(settings)
+    it = language == "it"
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 800})
+
+    def check(heading: str) -> None:
+        sync_api.expect(page.get_by_role("heading", level=1)).to_have_text(heading)
+        assert page.locator("html").get_attribute("lang") == language
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator(".topbar").bounding_box()["height"] <= 64
+        if it:
+            chrome = page.locator("header, h1, h2, label, th, dt, button, footer").all_inner_texts()
+            assert [text for text in chrome if ENGLISH_ONLY.search(text)] == []
+
+    with _Server(settings) as server:
+        page.goto(f"{server.url}/login")
+        if it:
+            page.locator(".language button").click()
+        check("Accedi" if it else "Sign in")
+        page.fill('input[name="api_key"]', API_KEY)
+        page.locator('main button[type="submit"]').click()
+        check("Panoramica" if it else "Overview")
+
+        page.goto(f"{server.url}/assessments/new")
+        check("Nuova valutazione" if it else "New assessment")
+        page.goto(f"{server.url}/jobs/{job}")
+        check(f"Job {job}")
+        partial = "Completata, con copertura parziale" if it else "Complete, with partial coverage"
+        sync_api.expect(page.get_by_text(partial)).to_be_visible()
+
+        page.goto(f"{server.url}/findings")
+        check("Finding" if it else "Findings")
+        page.locator("tbody a").first.click()
+        page.wait_for_url("**/findings/FND-*")
+        page.locator("select").select_option("triaged")
+        page.get_by_role(
+            "button", name="Registra il passaggio" if it else "Record transition"
+        ).click()
+        sync_api.expect(page.locator("dl")).to_contain_text("Esaminato" if it else "Triaged")
+
+        page.goto(f"{server.url}/findings")
+        with page.expect_download() as started:
+            page.get_by_role("link", name="HTML").click()
+        report = Path(started.value.path()).read_text(encoding="utf-8")
+        assert f"<html lang='{language}'>" in report
+        assert ("Report di sicurezza" if it else "Security report") in report
+        assert ("Security report" in report) is not it
 
 
 def test_browser_login_recovers_after_an_invalid_credential(

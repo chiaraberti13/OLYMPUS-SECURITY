@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from olympus.core.i18n import msg
 from olympus.integrations.scanners import REGISTRY
 from olympus.themis.registry import implemented
 
@@ -119,102 +120,108 @@ DECLARED: dict[str, MaturityRecord] = {
         "nmap",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "nikto": MaturityRecord(
         "nikto",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "wafw00f": MaturityRecord(
         "wafw00f",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "sqlmap": MaturityRecord(
         "sqlmap",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "testssl": MaturityRecord(
         "testssl",
         Maturity.OFFLINE_TESTED,
         _OFFLINE_EVIDENCE,
-        "No authorized live run yet: the captured evidence covers the parser only.",
+        msg("No authorized live run yet: the captured evidence covers the parser only."),
     ),
     "whatweb": MaturityRecord(
         "whatweb",
         Maturity.OFFLINE_TESTED,
         _OFFLINE_EVIDENCE,
-        "No authorized live run yet: the captured run failed on a broken Ruby "
-        "environment, so the adapter has never parsed real engine output.",
+        msg(
+            "No authorized live run yet: the captured run failed on a broken Ruby "
+            "environment, so the adapter has never parsed real engine output."
+        ),
     ),
     "httpx": MaturityRecord(
         "httpx",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "nuclei": MaturityRecord(
         "nuclei",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "katana": MaturityRecord(
         "katana",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "dalfox": MaturityRecord(
         "dalfox",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "dirsearch": MaturityRecord(
         "dirsearch",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "commix": MaturityRecord(
         "commix",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "arjun": MaturityRecord(
         "arjun",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "xsstrike": MaturityRecord(
         "xsstrike",
         Maturity.LIVE_TESTED,
         _LIVE_EVIDENCE,
-        "Definition of Done incomplete: no per-adapter evidence manifest or SBOM.",
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "wapiti": MaturityRecord(
         "wapiti",
         Maturity.OFFLINE_TESTED,
         _OFFLINE_EVIDENCE,
-        "No authorized live run through the scope-gate yet: the committed evidence "
-        "is a real wapiti JSON report (labs/mars) exercising the parser only.",
+        msg(
+            "No authorized live run through the scope-gate yet: the committed evidence "
+            "is a real wapiti JSON report (labs/mars) exercising the parser only."
+        ),
     ),
     "wpscan": MaturityRecord(
         "wpscan",
         Maturity.ADAPTER_READY,
         "tests/unit/test_wpscan_adapter.py",
-        "Parser exercised only on a synthetic, format-faithful WPScan JSON report; "
-        "promotion to offline-tested needs recorded real WPScan output, and "
-        "live-tested needs an authorized WordPress lab (and a WPScan API token via "
-        "the environment secret).",
+        msg(
+            "Parser exercised only on a synthetic, format-faithful WPScan JSON report; "
+            "promotion to offline-tested needs recorded real WPScan output, and "
+            "live-tested needs an authorized WordPress lab (and a WPScan API token via "
+            "the environment secret)."
+        ),
     ),
 }
 
@@ -228,7 +235,7 @@ def record_for(name: str) -> MaturityRecord:
         name,
         Maturity.CATALOG_ONLY,
         "",
-        "No native execution adapter in olympus.themis.registry.",
+        msg("No native execution adapter in olympus.themis.registry."),
     )
 
 

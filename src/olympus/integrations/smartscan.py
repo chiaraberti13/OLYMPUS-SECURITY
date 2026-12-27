@@ -36,6 +36,7 @@ import json
 from dataclasses import dataclass
 from enum import StrEnum
 
+from olympus.core.i18n import msg
 from olympus.core.models import Engagement
 from olympus.engagements.resolve import engagement_covers
 from olympus.integrations.activity import (
@@ -100,17 +101,17 @@ _OBJECTIVE_ACTIVITIES: dict[ScanObjective, tuple[ActivityType, ...]] = {
 #: Plain-language explanation of each objective, shown before the plan so the
 #: operator understands what they asked for.
 OBJECTIVE_SUMMARY: dict[ScanObjective, str] = {
-    ScanObjective.RECON: (
+    ScanObjective.RECON: msg(
         "Map the target's public surface only — no direct probing of the target."
     ),
-    ScanObjective.WEB_APP: (
+    ScanObjective.WEB_APP: msg(
         "Map the surface, then assess a web application and check it for known vulnerabilities."
     ),
-    ScanObjective.NETWORK: (
+    ScanObjective.NETWORK: msg(
         "Map the surface, then enumerate network and transport services and check for "
         "known vulnerabilities."
     ),
-    ScanObjective.FULL: (
+    ScanObjective.FULL: msg(
         "Map the surface, then enumerate network and web services and check for known "
         "vulnerabilities — the broadest proposal."
     ),
@@ -226,7 +227,7 @@ def _rationale(activity: ActivityType, scanner: str, risk: RiskClass) -> str:
     """Build a one-line, plain-language reason for proposing this stage."""
     spec = profile(scanner)
     what = spec.summary if spec is not None else activity_info(activity).summary
-    return f"{activity_info(activity).title}: {what}"
+    return msg("%(activity)s: %(what)s", activity=activity_info(activity).title, what=what)
 
 
 def propose_pipeline(
@@ -266,7 +267,9 @@ def propose_pipeline(
         for activity in _OBJECTIVE_ACTIVITIES[objective]:
             if len(stages) >= ceiling:
                 excluded.append(
-                    ExcludedStage(activity, f"pipeline is capped at {ceiling} stage(s)")
+                    ExcludedStage(
+                        activity, msg("pipeline is capped at %(ceiling)s stage(s)", ceiling=ceiling)
+                    )
                 )
                 continue
             scanner = recommended_scanner(activity, ready)
@@ -274,20 +277,29 @@ def propose_pipeline(
                 excluded.append(
                     ExcludedStage(
                         activity,
-                        "no scanner for this activity is ready on this host",
+                        msg("no scanner for this activity is ready on this host"),
                     )
                 )
                 continue
             scanner_profile = profile(scanner)
             if scanner_profile is None:  # pragma: no cover - ready names come from the registry
-                excluded.append(ExcludedStage(activity, f"unknown scanner {scanner!r}"))
+                excluded.append(
+                    ExcludedStage(
+                        activity, msg("unknown scanner %(scanner)s", scanner=repr(scanner))
+                    )
+                )
                 continue
             if _RISK_ORDER[scanner_profile.risk] > _RISK_ORDER[max_risk]:
                 excluded.append(
                     ExcludedStage(
                         activity,
-                        f"the ready scanner '{scanner}' is {scanner_profile.risk.value}, "
-                        f"above the {max_risk.value} risk ceiling",
+                        msg(
+                            "the ready scanner '%(scanner)s' is %(risk)s, above the %(max_risk)s "
+                            "risk ceiling",
+                            scanner=scanner,
+                            risk=msg(scanner_profile.risk.value),
+                            max_risk=msg(max_risk.value),
+                        ),
                     )
                 )
                 continue

@@ -1,5 +1,7 @@
 # Olympus terminal interface
 
+[Italiano](tui.it.md)
+
 `olympus ui` is the keyboard-first interface for the complete Olympus command
 tree. It uses the same Typer/Click objects as the CLI, so newly registered tools
 and leaf commands appear without maintaining a second execution catalogue.

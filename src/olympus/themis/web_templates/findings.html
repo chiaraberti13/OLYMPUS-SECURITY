@@ -1,88 +1,88 @@
 {% extends "base.html" %}
-{% block title %}Findings · Olympus{% endblock %}
+{% block title %}{{ _("Findings") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Findings</h1>
+  <h1>{{ _("Findings") }}</h1>
   {% if not configured %}
   <p class="muted">
-    No findings directory is configured on this server. Start the control plane
+    {% trans trimmed %}No findings directory is configured on this server. Start the control plane
     with <code>--findings-directory</code> pointing at a folder of
     <code>core.Finding</code> JSON bundles (the same artifacts
     <code>olympus vulcan findings</code> consumes) to review and triage findings
-    here.
+    here.{% endtrans %}
   </p>
   {% else %}
-  {% if error %}<p class="alert" role="alert">Findings could not be read: {{ error }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{% trans trimmed error=error|t %}Findings could not be read: {{ error }}{% endtrans %}</p>{% endif %}
 
   <form class="filters" method="get" action="/findings">
     <div class="filter-grid">
       <div>
-        <label for="status_filter">Status</label>
+        <label for="status_filter">{{ _("Status") }}</label>
         <select id="status_filter" name="status_filter">
-          <option value="">Any</option>
+          <option value="">{{ _("Any") }}</option>
           {% for option in options.statuses %}
           <option value="{{ option.value }}" {% if filters.status == option.value %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>
       </div>
       <div>
-        <label for="severity">Minimum severity</label>
+        <label for="severity">{{ _("Minimum severity") }}</label>
         <select id="severity" name="severity">
-          <option value="">Any</option>
+          <option value="">{{ _("Any") }}</option>
           {% for option in options.severities %}
           <option value="{{ option.value }}" {% if filters.severity == option.value %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>
       </div>
       <div>
-        <label for="source">Source</label>
+        <label for="source">{{ _("Source") }}</label>
         <select id="source" name="source">
-          <option value="">Any</option>
+          <option value="">{{ _("Any") }}</option>
           {% for option in options.sources %}
           <option value="{{ option.value }}" {% if filters.source == option.value %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>
       </div>
       <div>
-        <label for="min_risk">Minimum risk (0–100)</label>
+        <label for="min_risk">{{ _("Minimum risk (0–100)") }}</label>
         <input id="min_risk" name="min_risk" type="number" min="0" max="100" step="1"
                value="{{ filters.min_risk }}" inputmode="numeric">
       </div>
       <div>
-        <label for="engagement">Engagement</label>
+        <label for="engagement">{{ _("Engagement") }}</label>
         <input id="engagement" name="engagement" type="text" value="{{ filters.engagement }}"
                placeholder="ENG-2026-00001">
       </div>
       <div>
-        <label for="asset">Asset</label>
+        <label for="asset">{{ _("Asset") }}</label>
         <input id="asset" name="asset" type="text" value="{{ filters.asset }}"
-               placeholder="AST-2026-00001 (exact)">
+               placeholder="AST-2026-00001">
       </div>
       <div>
-        <label for="tag">Tags</label>
+        <label for="tag">{{ _("Tags") }}</label>
         <input id="tag" name="tag" type="text" value="{{ filters.tag }}"
-               placeholder="comma,separated (all required)">
+               placeholder="{{ _('comma,separated (all required)') }}">
       </div>
       <div class="filter-wide">
-        <label for="text">Text search</label>
+        <label for="text">{{ _("Text search") }}</label>
         <input id="text" name="text" type="text" value="{{ filters.text }}"
-               placeholder="title, asset, CVE, tag…">
+               placeholder="{{ _('title, asset, CVE, tag…') }}">
       </div>
     </div>
     <div class="filter-checks">
-      <label class="checkbox"><input type="checkbox" name="kev_only" value="on" {% if filters.kev_only %}checked{% endif %}> CISA KEV only</label>
-      <label class="checkbox"><input type="checkbox" name="has_cve" value="on" {% if filters.has_cve %}checked{% endif %}> Has a CVE</label>
+      <label class="checkbox"><input type="checkbox" name="kev_only" value="on" {% if filters.kev_only %}checked{% endif %}> {{ _("CISA KEV only") }}</label>
+      <label class="checkbox"><input type="checkbox" name="has_cve" value="on" {% if filters.has_cve %}checked{% endif %}> {{ _("Has a CVE") }}</label>
     </div>
     <div class="actions">
-      <button type="submit">Apply filters</button>
-      <a class="button-link" href="/findings">Clear</a>
+      <button type="submit">{{ _("Apply filters") }}</button>
+      <a class="button-link" href="/findings">{{ _("Clear") }}</a>
     </div>
   </form>
 
-  <p class="muted" aria-live="polite">{{ matched }} of {{ total }} finding(s) shown, ranked by risk.</p>
+  <p class="muted" aria-live="polite">{% trans trimmed matched, total %}{{ matched }} of {{ total }} finding(s) shown, ranked by risk.{% endtrans %}</p>
 
-  <nav class="report-export" aria-label="Export report">
-    <span class="muted">Export this view as a Vulcan report:</span>
+  <nav class="report-export" aria-label="{{ _('Export report') }}">
+    <span class="muted">{{ _("Export this view as a Vulcan report:") }}</span>
     <a class="button-link" href="/findings/report?format=md{% if report_query %}&{{ report_query }}{% endif %}">Markdown</a>
     <a class="button-link" href="/findings/report?format=html{% if report_query %}&{{ report_query }}{% endif %}">HTML</a>
     <a class="button-link" href="/findings/report?format=json{% if report_query %}&{{ report_query }}{% endif %}">JSON</a>
@@ -92,9 +92,9 @@
   </nav>
 
   {% if findings %}
-  <div class="table-wrap" role="region" aria-label="Findings table" tabindex="0"><table>
+  <div class="table-wrap" role="region" aria-label="{{ _('Findings table') }}" tabindex="0"><table>
     <thead>
-      <tr><th scope="col">Risk</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">Source</th><th scope="col">CVE</th><th scope="col">KEV</th></tr>
+      <tr><th scope="col">{{ _("Risk") }}</th><th scope="col">{{ _("Severity") }}</th><th scope="col">{{ _("Status") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Asset") }}</th><th scope="col">{{ _("Source") }}</th><th scope="col">{{ _("CVE") }}</th><th scope="col">{{ _("KEV") }}</th></tr>
     </thead>
     <tbody>
       {% for finding in findings %}
@@ -106,13 +106,13 @@
         <td class="target">{{ finding.asset }}</td>
         <td>{{ finding.source | label }}</td>
         <td class="target">{{ finding.cve }}</td>
-        <td>{% if finding.kev %}<span class="severity severity-critical">KEV</span>{% else %}—{% endif %}</td>
+        <td>{% if finding.kev %}<span class="severity severity-critical">{{ _("KEV") }}</span>{% else %}—{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted">No findings match. {% if total %}Adjust the filters above.{% else %}No bundles were found in the configured directory.{% endif %}</p>
+  <p class="muted">{{ _("No findings match.") }} {% if total %}{{ _("Adjust the filters above.") }}{% else %}{{ _("No bundles were found in the configured directory.") }}{% endif %}</p>
   {% endif %}
   {% endif %}
 </section>

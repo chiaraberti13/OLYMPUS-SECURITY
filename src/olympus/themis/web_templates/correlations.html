@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Correlations · Olympus{% endblock %}
+{% block title %}{{ _("Correlations") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Correlation workbench</h1>
+  <h1>{{ _("Correlation workbench") }}</h1>
   <p class="muted">
-    Correlate a set of findings offline with the same core as
+    {% trans trimmed %}Correlate a set of findings offline with the same core as
     <code>olympus vulcan correlate</code> and the API. Paste a JSON array of
     <code>olympus.finding</code> objects; this page derives the relationships
-    between them — no scan and no network access.
+    between them — no scan and no network access.{% endtrans %}
   </p>
   <p class="risk-banner risk-passive">
-    A correlation is a <strong>relationship, not proof of compromise</strong>. Each
+    {% trans trimmed %}A correlation is a <strong>relationship, not proof of compromise</strong>. Each
     one shows its <strong>epistemic class</strong>, so its strength is explicit:
     <code>deterministic_result</code> (a provable join on identity),
     <code>suggested_correlation</code> (a lead), <code>unverified_hypothesis</code>
-    (an inference to review). A hypothesis is never presented as a fact.
+    (an inference to review). A hypothesis is never presented as a fact.{% endtrans %}
   </p>
 </section>
 
 <section class="card">
-  <h2>Correlate findings</h2>
+  <h2>{{ _("Correlate findings") }}</h2>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/correlations">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="findings">Findings (JSON array of olympus.finding)</label>
+    <label for="findings">{{ _("Findings (JSON array of olympus.finding)") }}</label>
     <textarea id="findings" name="findings" rows="14" required placeholder='[{"asset_id":"AST-1","source":"themis","title":"SQLi","severity":"high","cwe":["CWE-89"]}]'>{{ findings_text }}</textarea>
-    <button type="submit">Correlate</button>
+    <button type="submit">{{ _("Correlate") }}</button>
   </form>
 </section>
 
 {% if result is not none %}
 <section class="card">
-  <h2>Correlations</h2>
-  <p>{{ result.count }} correlation(s) · contract <code>{{ result.schema_name }}</code> <code>{{ result.schema_version }}</code></p>
+  <h2>{{ _("Correlations") }}</h2>
+  <p>{% trans trimmed count=result.count %}{{ count }} correlation(s){% endtrans %} · {% trans trimmed schema_name=result.schema_name, schema_version=result.schema_version %}contract <code>{{ schema_name }}</code> <code>{{ schema_version }}</code>{% endtrans %}</p>
   {% if result.correlations %}
-  <div class="table-wrap" tabindex="0" role="group" aria-label="Correlations table"><table>
-    <thead><tr><th scope="col">Kind</th><th scope="col">Key</th><th scope="col">Class</th><th scope="col">Confidence</th><th scope="col">Members</th><th scope="col">Sources</th><th scope="col">Reason</th></tr></thead>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Correlations table') }}"><table>
+    <thead><tr><th scope="col">{{ _("Kind") }}</th><th scope="col">{{ _("Key") }}</th><th scope="col">{{ _("Class") }}</th><th scope="col">{{ _("Confidence") }}</th><th scope="col">{{ _("Members") }}</th><th scope="col">{{ _("Sources") }}</th><th scope="col">{{ _("Reason") }}</th></tr></thead>
     <tbody>{% for c in result.correlations %}<tr>
       <td><code>{{ c.kind }}</code></td>
       <td class="target">{{ c.key }}</td>
@@ -47,7 +47,7 @@
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}
-  <p class="muted">No correlations were found among the submitted findings.</p>
+  <p class="muted">{{ _("No correlations were found among the submitted findings.") }}</p>
   {% endif %}
 </section>
 {% endif %}

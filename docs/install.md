@@ -1,5 +1,7 @@
 # Unified installation & operation
 
+[Italiano](install.it.md)
+
 Olympus-native Argus and Themis and the specialist-engine catalogue from one
 checkout. Linux (Debian/Ubuntu shown; adapt the package manager for RHEL/Arch).
 

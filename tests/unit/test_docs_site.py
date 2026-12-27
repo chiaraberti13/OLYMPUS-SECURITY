@@ -115,3 +115,41 @@ def test_no_page_shows_raw_layout_markup_to_the_reader() -> None:
     for page in OUT.rglob("*.html"):
         text = re.sub(r"<(pre|code)>.*?</\1>", "", page.read_text(encoding="utf-8"), flags=re.S)
         assert not re.search(r"<p>&lt;(p|div|h[1-6]|img|a) ", text), page.name
+
+
+def test_pages_declare_the_language_they_are_written_in() -> None:
+    def language(page: str) -> str:
+        found = re.search(r"<html lang='(..)'", (OUT / page).read_text(encoding="utf-8"))
+        assert found is not None
+        return found.group(1)
+
+    assert {language(f"{page}.html") for page in ("install", "configuration", "web")} == {"en"}
+    italian = ("install.it", "ROADMAP", "policy", "verify/2026-11-02")
+    assert {language(f"{page}.html") for page in italian} == {"it"}
+
+
+def test_a_passage_in_the_other_language_is_marked() -> None:
+    english = "This is the first part of the guide and it is written for the reader of the site."
+    italian = "Questa è la seconda parte della guida, scritta per chi legge il sito in italiano."
+    body, language = _load_module().render_page_body(f"{english}\n\n{english}\n\n{italian}\n")
+    assert language == "en"
+    assert body.count("lang='it'") == 1 and "<p lang='it'>Questa" in body
+
+
+@pytest.mark.parametrize("guide", ["install", "web-guide", "configuration", "tui"])
+def test_main_guides_exist_in_both_languages_and_link_each_other(guide: str) -> None:
+    english = (DOCS / f"{guide}.md").read_text(encoding="utf-8")
+    italian = (DOCS / f"{guide}.it.md").read_text(encoding="utf-8")
+    assert f"[Italiano]({guide}.it.md)" in english
+    assert f"[English]({guide}.md)" in italian
+    for block in (r"^## ", r"^### ", r"^```", r"^\| "):
+        count = [len(re.findall(block, text, re.MULTILINE)) for text in (english, italian)]
+        assert count[0] == count[1], f"{guide}: {block}"
+
+
+def test_a_wrapped_list_item_stays_in_one_piece() -> None:
+    render = _load_module().render_markdown
+    assert render("1. first line\n   and the rest\n2. second\n") == (
+        "<ol><li>first line and the rest</li><li>second</li></ol>"
+    )
+    assert render("- item\n\nParagraph.\n") == "<ul><li>item</li></ul><p>Paragraph.</p>"

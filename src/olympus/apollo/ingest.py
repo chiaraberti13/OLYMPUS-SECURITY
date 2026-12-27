@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from olympus.core.enums import Source
+from olympus.core.i18n import msg
 from olympus.core.models import Event
 
 #: Access-log record: host ident authuser [ts] "METHOD target proto" status size
@@ -122,14 +123,14 @@ def iter_access_log(
         raise ValueError("max_lines must be between 1 and 10000000")
     for number, line in enumerate(lines, start=1):
         if number > max_lines:
-            yield SkippedLine(number, line[:80], "line budget exceeded")
+            yield SkippedLine(number, line[:80], msg("line budget exceeded"))
             break
         stripped = line.strip()
         if not stripped:
             continue
         match = _ACCESS_LINE.match(stripped)
         if match is None:
-            yield SkippedLine(number, stripped[:80], "not an access-log record")
+            yield SkippedLine(number, stripped[:80], msg("not an access-log record"))
             continue
         yield _event_from_match(match, source)
 
@@ -273,7 +274,7 @@ def iter_zeek_json(
         raise ValueError("max_lines must be between 1 and 10000000")
     for number, line in enumerate(lines, start=1):
         if number > max_lines:
-            yield SkippedLine(number, line[:80], "line budget exceeded")
+            yield SkippedLine(number, line[:80], msg("line budget exceeded"))
             break
         stripped = line.strip()
         if not stripped:
@@ -281,18 +282,18 @@ def iter_zeek_json(
         try:
             record = json.loads(stripped)
         except json.JSONDecodeError:
-            yield SkippedLine(number, stripped[:80], "not valid JSON")
+            yield SkippedLine(number, stripped[:80], msg("not valid JSON"))
             continue
         except RecursionError:
             # A pathologically nested line is skipped honestly, never crashed on.
-            yield SkippedLine(number, stripped[:80], "JSON nesting too deep")
+            yield SkippedLine(number, stripped[:80], msg("JSON nesting too deep"))
             continue
         if not isinstance(record, dict):
-            yield SkippedLine(number, stripped[:80], "not a JSON object")
+            yield SkippedLine(number, stripped[:80], msg("not a JSON object"))
             continue
         path = record.get("_path")
         if not isinstance(path, str) or path not in _ZEEK_MAP:
-            yield SkippedLine(number, stripped[:80], "unknown or missing Zeek _path")
+            yield SkippedLine(number, stripped[:80], msg("unknown or missing Zeek _path"))
             continue
         event_type, field_map = _ZEEK_MAP[path]
         attributes = {
@@ -301,7 +302,7 @@ def iter_zeek_json(
         }
         attributes = {key: value for key, value in attributes.items() if value}
         if not attributes:
-            yield SkippedLine(number, stripped[:80], f"no mappable {path} fields")
+            yield SkippedLine(number, stripped[:80], msg("no mappable %(path)s fields", path=path))
             continue
         fields: dict[str, object] = {
             "event_type": event_type,
@@ -562,7 +563,7 @@ def iter_windows_json(
         raise ValueError("max_lines must be between 1 and 10000000")
     for number, line in enumerate(lines, start=1):
         if number > max_lines:
-            yield SkippedLine(number, line[:80], "line budget exceeded")
+            yield SkippedLine(number, line[:80], msg("line budget exceeded"))
             break
         stripped = line.strip()
         if not stripped:
@@ -570,22 +571,26 @@ def iter_windows_json(
         try:
             record = json.loads(stripped)
         except json.JSONDecodeError:
-            yield SkippedLine(number, stripped[:80], "not valid JSON")
+            yield SkippedLine(number, stripped[:80], msg("not valid JSON"))
             continue
         except RecursionError:
-            yield SkippedLine(number, stripped[:80], "JSON nesting too deep")
+            yield SkippedLine(number, stripped[:80], msg("JSON nesting too deep"))
             continue
         if not isinstance(record, dict):
-            yield SkippedLine(number, stripped[:80], "not a JSON object")
+            yield SkippedLine(number, stripped[:80], msg("not a JSON object"))
             continue
         event_id = _windows_event_id(record)
         if event_id is None or event_id not in _WINDOWS_MAP:
-            yield SkippedLine(number, stripped[:80], "unknown or missing Windows EventID")
+            yield SkippedLine(number, stripped[:80], msg("unknown or missing Windows EventID"))
             continue
         family, event_type, field_map = _WINDOWS_MAP[event_id]
         provider = _windows_provider(record)
         if family not in provider:
-            yield SkippedLine(number, stripped[:80], f"provider does not match EventID {event_id}")
+            yield SkippedLine(
+                number,
+                stripped[:80],
+                msg("provider does not match EventID %(event_id)s", event_id=event_id),
+            )
             continue
         raw_data = record.get("EventData")
         event_data = raw_data if isinstance(raw_data, dict) else {}
@@ -595,7 +600,11 @@ def iter_windows_json(
         }
         attributes = {key: value for key, value in attributes.items() if value}
         if not attributes:
-            yield SkippedLine(number, stripped[:80], f"no mappable fields for EventID {event_id}")
+            yield SkippedLine(
+                number,
+                stripped[:80],
+                msg("no mappable fields for EventID %(event_id)s", event_id=event_id),
+            )
             continue
         attributes["event_id"] = str(event_id)
         # Detection rules commonly match the executable basename, so expose it

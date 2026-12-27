@@ -24,6 +24,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
+from olympus.core.i18n import msg
 from olympus.metis.models import Indicator, IndicatorType
 
 #: Namespace for deterministic MISP attribute/event UUIDs.
@@ -163,15 +164,17 @@ def event_to_indicators(text: str) -> ParsedEvent:
         # MISP values are strings; refuse a non-string (a malformed or hostile
         # event) rather than str()-ifying a dict/list into a bogus indicator.
         if not isinstance(raw_value, str):
-            skipped.append(SkippedAttribute(misp_type, repr(raw_value)[:64], "non-string value"))
+            skipped.append(
+                SkippedAttribute(misp_type, repr(raw_value)[:64], msg("non-string value"))
+            )
             continue
         value = raw_value.strip()
         if not value:
-            skipped.append(SkippedAttribute(misp_type, value, "empty value"))
+            skipped.append(SkippedAttribute(misp_type, value, msg("empty value")))
             continue
         resolved = _resolve(misp_type, value)
         if resolved is None:
-            skipped.append(SkippedAttribute(misp_type, value, "unmapped MISP attribute type"))
+            skipped.append(SkippedAttribute(misp_type, value, msg("unmapped MISP attribute type")))
             continue
         indicator_type, normalized = resolved
         key = (indicator_type, normalized)

@@ -1,8 +1,8 @@
 name: docs-site
 
 # Publishes the static documentation site (DOCS-3) to GitHub Pages from the
-# committed public/docs/ tree. Passive by default: Pages deployment only runs when
-# the owner sets the repository variable PUBLISH_DOCS_SITE == "true" (and enables
+# committed public/ tree, with the demo the documentation links to. Passive by
+# default: Pages deployment only runs when the owner sets the repository variable PUBLISH_DOCS_SITE == "true" (and enables
 # Pages with the "GitHub Actions" source). The committed pages are always also
 # served by Vercel (public/ is its output directory), so this workflow is an
 # optional second host, not a dependency. The drift between docs/ and the committed
@@ -51,6 +51,6 @@ jobs:
           python scripts/build_docs_site.py --check
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: public/docs
+          path: public
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

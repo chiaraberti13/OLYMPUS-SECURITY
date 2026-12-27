@@ -1,26 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Engagements · Olympus{% endblock %}
+{% block title %}{{ _("Engagements") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Engagements</h1>
+  <h1>{{ _("Engagements") }}</h1>
   <p class="muted">
-    An engagement is the top-level container for an authorized assessment: it
-    owns the scope every job is checked against. The same engagements are read
-    here, over the API and from the CLI — one store, one model.
+    {{ _("An engagement is the top-level container for an authorized assessment: it owns the scope every job is checked against. The same engagements are read here, over the API and from the CLI — one store, one model.") }}
   </p>
   {% if not configured %}
   <p class="alert" role="alert">
-    No engagement store is configured on this server. Start it with
-    <code>--engagement-storage</code> to read and scope-check engagements here.
+    {% trans trimmed %}No engagement store is configured on this server. Start it with
+    <code>--engagement-storage</code> to read and scope-check engagements here.{% endtrans %}
   </p>
   {% elif unavailable %}
   <p class="alert" role="alert">
-    The configured engagement store is unavailable or unreadable. No data is
-    shown; ask the operator to check the configured database and its backup.
+    {{ _("The configured engagement store is unavailable or unreadable. No data is shown; ask the operator to check the configured database and its backup.") }}
   </p>
   {% elif engagements %}
-  <div class="table-wrap" role="region" aria-label="Engagements" tabindex="0"><table>
-    <thead><tr><th>Engagement</th><th>Name</th><th>Client</th><th>Status</th><th>In scope</th></tr></thead>
+  <div class="table-wrap" role="region" aria-label="{{ _('Engagements') }}" tabindex="0"><table>
+    <thead><tr><th>{{ _("Engagement") }}</th><th>{{ _("Name") }}</th><th>{{ _("Client") }}</th><th>{{ _("Status") }}</th><th>{{ _("In scope") }}</th></tr></thead>
     <tbody>
       {% for engagement in engagements %}
       <tr>
@@ -34,8 +31,8 @@
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted">No engagements yet. Create one with
-    <code>olympus engagement create</code>.</p>
+  <p class="muted">{% trans trimmed %}No engagements yet. Create one with
+    <code>olympus engagement create</code>.{% endtrans %}</p>
   {% endif %}
 </section>
 {% endblock %}

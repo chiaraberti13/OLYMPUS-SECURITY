@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+from olympus.core.i18n import msg
+
 #: Codes whose plain reading would mislead or keep an acronym in the wrong case.
 _LABELS = {
-    "cli": "Command line",
-    "cve": "CVE",
-    "host": "Host or IP address",
-    "sha256": "SHA-256",
-    "succeeded": "Completed",
-    "partial": "Partial coverage",
-    "timed_out": "Timed out",
-    "policy_denied": "Blocked by policy",
-    "url": "Web address (URL)",
+    "cli": msg("Command line"),
+    "cve": msg("CVE"),
+    "host": msg("Host or IP address"),
+    "sha256": msg("SHA-256"),
+    "succeeded": msg("Completed"),
+    "partial": msg("Partial coverage"),
+    "timed_out": msg("Timed out"),
+    "policy_denied": msg("Blocked by policy"),
+    "url": msg("Web address (URL)"),
 }
 
 

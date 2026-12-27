@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Incidents · Olympus{% endblock %}
+{% block title %}{{ _("Incidents") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1 id="page-title">Incidents</h1>
-  <p class="muted">Read-only incident records produced by Minerva. Status and evidence remain in the canonical incident documents.</p>
+  <h1 id="page-title">{{ _("Incidents") }}</h1>
+  <p class="muted">{{ _("Read-only incident records produced by Minerva. Status and evidence remain in the canonical incident documents.") }}</p>
   {% if not configured %}
-  <p class="alert" role="alert">No incident store is configured on this server. Configure <code>--incidents-directory</code> to read Minerva incident records.</p>
+  <p class="alert" role="alert">{% trans trimmed %}No incident store is configured on this server. Configure <code>--incidents-directory</code> to read Minerva incident records.{% endtrans %}</p>
   {% elif unavailable %}
-  <p class="alert" role="alert">The configured incident store is unavailable or unreadable. No incident data is shown; check the directory and its backup.</p>
+  <p class="alert" role="alert">{{ _("The configured incident store is unavailable or unreadable. No incident data is shown; check the directory and its backup.") }}</p>
   {% elif incidents %}
   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="page-title"><table>
-    <thead><tr><th>Incident</th><th>Title</th><th>Severity</th><th>Status</th><th>Source</th><th>Updated</th></tr></thead>
+    <thead><tr><th>{{ _("Incident") }}</th><th>{{ _("Title") }}</th><th>{{ _("Severity") }}</th><th>{{ _("Status") }}</th><th>{{ _("Source") }}</th><th>{{ _("Updated") }}</th></tr></thead>
     <tbody>
       {% for incident in incidents %}
       <tr>
@@ -25,7 +25,7 @@
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted">No incidents are present in the configured directory.</p>
+  <p class="muted">{{ _("No incidents are present in the configured directory.") }}</p>
   {% endif %}
 </section>
 {% endblock %}

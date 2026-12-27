@@ -1,29 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Apollo detections · Olympus{% endblock %}
+{% block title %}{{ _("Apollo detections") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Apollo detection workbench</h1>
+  <h1>{{ _("Apollo detection workbench") }}</h1>
   <p class="muted">
-    Normalize access logs, Zeek JSON or Windows/Sysmon JSON, or evaluate
+    {% trans trimmed %}Normalize access logs, Zeek JSON or Windows/Sysmon JSON, or evaluate
     <code>olympus.event</code> NDJSON against the server-owned,
     validated Apollo rule pack. Evaluation is local and offline: this page performs
-    no collection, scanning or network access.
+    no collection, scanning or network access.{% endtrans %}
   </p>
   <p class="risk-banner risk-passive">
-    Educational, training and research use only, on systems you own or are explicitly
-    authorized to assess.
+    {{ _("Educational, training and research use only, on systems you own or are explicitly authorized to assess.") }}
   </p>
 </section>
 
 {% if not configured %}
-<section class="card"><h2>Not configured</h2><p>No Apollo rule pack is configured on this server.</p></section>
+<section class="card"><h2>{{ _("Not configured") }}</h2><p>{{ _("No Apollo rule pack is configured on this server.") }}</p></section>
 {% elif unavailable %}
-<section class="card"><h2>Unavailable</h2><p>The configured Apollo rule pack is unreadable or invalid.</p></section>
+<section class="card"><h2>{{ _("Unavailable") }}</h2><p>{{ _("The configured Apollo rule pack is unreadable or invalid.") }}</p></section>
 {% else %}
 <section class="card">
-  <h2 id="apollo-rules">Rules <span class="muted">({{ rules | length }})</span></h2>
+  <h2 id="apollo-rules">{{ _("Rules") }} <span class="muted">({{ rules | length }})</span></h2>
   <div class="table-wrap" role="region" aria-labelledby="apollo-rules" tabindex="0"><table>
-    <thead><tr><th>ID</th><th>Title</th><th>Event type</th><th>Severity</th><th>ATT&amp;CK</th></tr></thead>
+    <thead><tr><th>{{ _("ID") }}</th><th>{{ _("Title") }}</th><th>{{ _("Event type") }}</th><th>{{ _("Severity") }}</th><th>{% trans trimmed %}ATT&amp;CK{% endtrans %}</th></tr></thead>
     <tbody>{% for rule in rules %}<tr>
       <td><code>{{ rule.rule_id }}</code></td><td>{{ rule.title }}</td>
       <td><code>{{ rule.event_type }}</code></td><td>{{ rule.severity.value | label }}</td>
@@ -33,44 +32,44 @@
 </section>
 
 <section class="card">
-  <h2>Evaluate telemetry</h2>
+  <h2>{{ _("Evaluate telemetry") }}</h2>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   {% if can_run %}
   <form method="post" action="/apollo/evaluate">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="telemetry_format">Telemetry format</label>
+    <label for="telemetry_format">{{ _("Telemetry format") }}</label>
     <select id="telemetry_format" name="telemetry_format">
       {% for value, label in [('normalized', 'Normalized olympus.event NDJSON'), ('access-log', 'HTTP access log'), ('zeek-json', 'Zeek JSON NDJSON'), ('windows-json', 'Windows / Sysmon JSON NDJSON')] %}
       <option value="{{ value }}" {% if telemetry_format == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <label for="events">Telemetry (1–500 lines)</label>
+    <label for="events">{{ _("Telemetry (1–500 lines)") }}</label>
     <textarea id="events" name="events" rows="12" required>{{ events_text }}</textarea>
-    <button type="submit">Evaluate</button>
+    <button type="submit">{{ _("Evaluate") }}</button>
   </form>
   {% else %}
-  <p class="muted">Your identity may inspect rules but is not granted <code>apollo:run</code>.</p>
+  <p class="muted">{% trans trimmed %}Your identity may inspect rules but is not granted <code>apollo:run</code>.{% endtrans %}</p>
   {% endif %}
 </section>
 
 {% if alerts is not none %}
 <section class="card">
-  <h2>Result</h2>
-  <p>{{ event_count }} event(s) evaluated · {{ alerts | length }} alert(s)</p>
+  <h2>{{ _("Result") }}</h2>
+  <p>{% trans trimmed event_count %}{{ event_count }} event(s) evaluated{% endtrans %} · {% trans trimmed alerts=alerts | length %}{{ alerts }} alert(s){% endtrans %}</p>
   {% if skipped %}
-  <p role="status">Incomplete input: {{ skipped | length }} line(s) skipped. Unparsed telemetry has not been evaluated; no-match does not imply clean.</p>
-  <div class="table-wrap" role="region" aria-label="Skipped lines" tabindex="0"><table><thead><tr><th>Line</th><th>Reason</th></tr></thead><tbody>
+  <p role="status">{% trans trimmed skipped=skipped | length %}Incomplete input: {{ skipped }} line(s) skipped. Unparsed telemetry has not been evaluated; no-match does not imply clean.{% endtrans %}</p>
+  <div class="table-wrap" role="region" aria-label="{{ _('Skipped lines') }}" tabindex="0"><table><thead><tr><th>{{ _("Line") }}</th><th>{{ _("Reason") }}</th></tr></thead><tbody>
   {% for item in skipped %}<tr><td>{{ item.line }}</td><td>{{ item.reason }}</td></tr>{% endfor %}
   </tbody></table></div>
   {% endif %}
-  {% if alerts %}<div class="table-wrap" tabindex="0" role="group" aria-label="Result table"><table>
-    <thead><tr><th>Alert ID</th><th>Rule</th><th>Event ID</th><th>Severity</th><th>ATT&amp;CK</th></tr></thead>
+  {% if alerts %}<div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Result table') }}"><table>
+    <thead><tr><th>{{ _("Alert ID") }}</th><th>{{ _("Rule") }}</th><th>{{ _("Event ID") }}</th><th>{{ _("Severity") }}</th><th>{% trans trimmed %}ATT&amp;CK{% endtrans %}</th></tr></thead>
     <tbody>{% for alert in alerts %}<tr>
       <td><code>{{ alert.alert_id }}</code></td><td>{{ alert.rule_id }}</td>
       <td><code>{{ alert.event_id }}</code></td><td>{{ alert.severity.value | label }}</td>
       <td>{{ alert.mitre_attack | join(', ') or '—' }}</td>
     </tr>{% endfor %}</tbody>
-  </table></div>{% else %}<p class="muted">No rule matched the submitted events.</p>{% endif %}
+  </table></div>{% else %}<p class="muted">{{ _("No rule matched the submitted events.") }}</p>{% endif %}
 </section>
 {% endif %}
 {% endif %}

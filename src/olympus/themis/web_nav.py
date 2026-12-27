@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass
 
+from olympus.core.i18n import msg
+
 
 @dataclass(frozen=True)
 class NavEntry:
@@ -31,53 +33,72 @@ class NavGroup:
 
 #: First-level items. The first group holds one page and is shown as a plain link.
 NAV_GROUPS: tuple[NavGroup, ...] = (
-    NavGroup("Overview", (NavEntry("/", "Overview", "jobs:read"),)),
+    NavGroup(msg("Overview"), (NavEntry("/", msg("Overview"), "jobs:read"),)),
     NavGroup(
-        "Assessments",
+        msg("Assessments"),
         (
             NavEntry(
-                "/assessments/new", "New assessment", "jobs:write", "Choose one tool and a target"
+                "/assessments/new",
+                msg("New assessment"),
+                "jobs:write",
+                msg("Choose one tool and a target"),
             ),
             NavEntry(
                 "/assessments/smart",
-                "Smart Scan",
+                msg("Smart Scan"),
                 "jobs:write",
-                "Get a proposed sequence of tools",
+                msg("Get a proposed sequence of tools"),
             ),
-            NavEntry("/jobs", "Jobs", "jobs:read", "Follow running and finished scans"),
-            NavEntry("/engagements", "Engagements", "engagements:read", "Authorized work"),
-            NavEntry("/athena", "Athena", "athena:read", "Plan a multi-step assessment"),
+            NavEntry("/jobs", msg("Jobs"), "jobs:read", msg("Follow running and finished scans")),
+            NavEntry(
+                "/engagements", msg("Engagements"), "engagements:read", msg("Authorized work")
+            ),
+            NavEntry("/athena", msg("Athena"), "athena:read", msg("Plan a multi-step assessment")),
         ),
     ),
     NavGroup(
-        "Results",
+        msg("Results"),
         (
-            NavEntry("/findings", "Findings", "findings:read", "Review and triage"),
-            NavEntry("/findings/diff", "Scan diff", "findings:read", "What changed between scans"),
-            NavEntry("/findings/attack", "ATT&CK", "findings:read", "Related attack techniques"),
-            NavEntry("/correlations", "Correlations", "findings:read", "Findings that go together"),
-            NavEntry("/explain", "Explain", "findings:read", "Why a finding matters"),
-            NavEntry("/incidents", "Incidents", "incidents:read", "Recorded incidents"),
+            NavEntry("/findings", msg("Findings"), "findings:read", msg("Review and triage")),
+            NavEntry(
+                "/findings/diff",
+                msg("Scan diff"),
+                "findings:read",
+                msg("What changed between scans"),
+            ),
+            NavEntry(
+                "/findings/attack", msg("ATT&CK"), "findings:read", msg("Related attack techniques")
+            ),
+            NavEntry(
+                "/correlations",
+                msg("Correlations"),
+                "findings:read",
+                msg("Findings that go together"),
+            ),
+            NavEntry("/explain", msg("Explain"), "findings:read", msg("Why a finding matters")),
+            NavEntry("/incidents", msg("Incidents"), "incidents:read", msg("Recorded incidents")),
         ),
     ),
     NavGroup(
-        "Analysis",
+        msg("Analysis"),
         (
-            NavEntry("/argus", "Argus", "argus:read", "Subdomains from certificates"),
-            NavEntry("/artemis", "Artemis", "artemis:read", "Web server fingerprint"),
-            NavEntry("/helios", "Helios", "helios:read", "Service identification"),
-            NavEntry("/hermes", "Hermes", "hermes:read", "Secrets in text"),
-            NavEntry("/apollo", "Apollo", "apollo:read", "Detection rules on logs"),
-            NavEntry("/metis", "Metis", "metis:read", "Indicators from reports"),
-            NavEntry("/minerva", "Minerva", "minerva:read", "Evidence integrity"),
-            NavEntry("/proteus", "Proteus", "proteus:read", "Awareness campaigns"),
+            NavEntry("/argus", msg("Argus"), "argus:read", msg("Subdomains from certificates")),
+            NavEntry("/artemis", msg("Artemis"), "artemis:read", msg("Web server fingerprint")),
+            NavEntry("/helios", msg("Helios"), "helios:read", msg("Service identification")),
+            NavEntry("/hermes", msg("Hermes"), "hermes:read", msg("Secrets in text")),
+            NavEntry("/apollo", msg("Apollo"), "apollo:read", msg("Detection rules on logs")),
+            NavEntry("/metis", msg("Metis"), "metis:read", msg("Indicators from reports")),
+            NavEntry("/minerva", msg("Minerva"), "minerva:read", msg("Evidence integrity")),
+            NavEntry("/proteus", msg("Proteus"), "proteus:read", msg("Awareness campaigns")),
         ),
     ),
     NavGroup(
-        "Administration",
+        msg("Administration"),
         (
-            NavEntry("/tools", "Tools", "capabilities:read", "Which engines are ready"),
-            NavEntry("/advanced", "Advanced", "capabilities:read", "Tools and permissions"),
+            NavEntry("/tools", msg("Tools"), "capabilities:read", msg("Which engines are ready")),
+            NavEntry(
+                "/advanced", msg("Advanced"), "capabilities:read", msg("Tools and permissions")
+            ),
         ),
     ),
 )

@@ -1,39 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Scan diff · Olympus{% endblock %}
+{% block title %}{{ _("Scan diff") }} · Olympus{% endblock %}
 {% block content %}
 {% if not configured %}
 <section class="card">
-  <h1>Scan diff</h1>
+  <h1>{{ _("Scan diff") }}</h1>
   <p class="muted">
-    The scan diff compares an earlier run against the current findings. It needs
+    {% trans trimmed current=_("set") if has_current else _("not set"), baseline=_("set") if has_baseline else _("not set") %}The scan diff compares an earlier run against the current findings. It needs
     both a current findings directory (<code>--findings-directory</code>
-    {{ "set" if has_current else "not set" }}) and a baseline directory
-    (<code>--baseline-directory</code> {{ "set" if has_baseline else "not set" }}).
-    Point both at folders of <code>core.Finding</code> JSON bundles to compare them.
+    {{ current }}) and a baseline directory
+    (<code>--baseline-directory</code> {{ baseline }}).
+    Point both at folders of <code>core.Finding</code> JSON bundles to compare them.{% endtrans %}
   </p>
 </section>
 {% elif error %}
 <section class="card">
-  <h1>Scan diff</h1>
-  <p class="alert" role="alert">Findings could not be read: {{ error }}</p>
+  <h1>{{ _("Scan diff") }}</h1>
+  <p class="alert" role="alert">{% trans trimmed error=error|t %}Findings could not be read: {{ error }}{% endtrans %}</p>
 </section>
 {% else %}
 <section class="card">
-  <h1>Scan diff</h1>
-  <p class="muted">Baseline vs current, matched by logical identity (same asset + same vulnerability).</p>
+  <h1>{{ _("Scan diff") }}</h1>
+  <p class="muted">{{ _("Baseline vs current, matched by logical identity (same asset + same vulnerability).") }}</p>
   <div class="tiles">
-    <div class="tile"><span class="tile-value">{{ summary.new }}</span><span class="tile-label">New</span></div>
-    <div class="tile"><span class="tile-value">{{ summary.resolved }}</span><span class="tile-label">Resolved</span></div>
-    <div class="tile"><span class="tile-value">{{ summary.persistent }}</span><span class="tile-label">Persistent</span></div>
-    <div class="tile"><span class="tile-value">{{ summary.worsened }}</span><span class="tile-label">Worsened</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.new }}</span><span class="tile-label">{{ _("New") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.resolved }}</span><span class="tile-label">{{ _("Resolved") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.persistent }}</span><span class="tile-label">{{ _("Persistent") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ summary.worsened }}</span><span class="tile-label">{{ _("Worsened") }}</span></div>
   </div>
 </section>
 
 <section class="card">
-  <h2 id="diff-trend">Finding count trend</h2>
-  <p class="muted">Counts cover the two configured snapshots. A decrease alone does not establish remediation.</p>
+  <h2 id="diff-trend">{{ _("Finding count trend") }}</h2>
+  <p class="muted">{{ _("Counts cover the two configured snapshots. A decrease alone does not establish remediation.") }}</p>
   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="diff-trend"><table>
-    <thead><tr><th scope="col">Baseline</th><th scope="col">Current</th><th scope="col">Net change</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Baseline") }}</th><th scope="col">{{ _("Current") }}</th><th scope="col">{{ _("Net change") }}</th></tr></thead>
     <tbody><tr>
       <td>{{ summary.persistent + summary.resolved }}</td>
       <td>{{ summary.persistent + summary.new }}</td>
@@ -43,10 +43,10 @@
 </section>
 
 <section class="card">
-  <h2 id="diff-new">New <span class="muted">— present now, absent in the baseline</span></h2>
+  <h2 id="diff-new">{{ _("New") }} <span class="muted">{{ _("— present now, absent in the baseline") }}</span></h2>
   {% if new %}
   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="diff-new"><table>
-    <thead><tr><th scope="col">Risk</th><th scope="col">Severity</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">CVE</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Risk") }}</th><th scope="col">{{ _("Severity") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Asset") }}</th><th scope="col">{{ _("CVE") }}</th></tr></thead>
     <tbody>
       {% for finding in new %}
       <tr>
@@ -59,14 +59,14 @@
       {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="muted">No new findings since the baseline.</p>{% endif %}
+  {% else %}<p class="muted">{{ _("No new findings since the baseline.") }}</p>{% endif %}
 </section>
 
 <section class="card">
-  <h2 id="diff-resolved">Resolved <span class="muted">— in the baseline, gone now</span></h2>
+  <h2 id="diff-resolved">{{ _("Resolved") }} <span class="muted">{{ _("— in the baseline, gone now") }}</span></h2>
   {% if resolved %}
   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="diff-resolved"><table>
-    <thead><tr><th scope="col">Risk</th><th scope="col">Severity</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">CVE</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Risk") }}</th><th scope="col">{{ _("Severity") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Asset") }}</th><th scope="col">{{ _("CVE") }}</th></tr></thead>
     <tbody>
       {% for finding in resolved %}
       <tr>
@@ -79,14 +79,14 @@
       {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="muted">Nothing from the baseline was resolved.</p>{% endif %}
+  {% else %}<p class="muted">{{ _("Nothing from the baseline was resolved.") }}</p>{% endif %}
 </section>
 
 <section class="card">
-  <h2 id="diff-persistent">Persistent <span class="muted">— present in both runs</span></h2>
+  <h2 id="diff-persistent">{{ _("Persistent") }} <span class="muted">{{ _("— present in both runs") }}</span></h2>
   {% if persistent %}
   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="diff-persistent"><table>
-    <thead><tr><th scope="col">Risk</th><th scope="col">Severity</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">Change</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Risk") }}</th><th scope="col">{{ _("Severity") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Asset") }}</th><th scope="col">{{ _("Change") }}</th></tr></thead>
     <tbody>
       {% for finding in persistent %}
       <tr>
@@ -98,13 +98,13 @@
           {% if finding.severity_changed %}
           <span class="{{ 'cap-flag-no' if finding.severity_worsened else 'cap-flag-yes' }}">{{ finding.baseline_severity | label }} → {{ finding.severity | label }}</span>
           {% else %}—{% endif %}
-          <span class="muted">(risk {{ finding.risk_delta }})</span>
+          <span class="muted">{% trans trimmed risk_delta=finding.risk_delta %}(risk {{ risk_delta }}){% endtrans %}</span>
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="muted">No findings persist across both runs.</p>{% endif %}
+  {% else %}<p class="muted">{{ _("No findings persist across both runs.") }}</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

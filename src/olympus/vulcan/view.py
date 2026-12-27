@@ -23,6 +23,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from olympus.core.execution import safe_terminal_text
+from olympus.core.i18n import msg
 from olympus.core.models import Finding
 
 #: Rendered in a cell for a datum the finding does not carry, so an operator can
@@ -103,27 +104,27 @@ class FindingView:
         finding = self.finding
         confidence = finding.confidence.value if finding.confidence is not None else None
         return [
-            ("Finding", safe_terminal_text(finding.finding_id)),
-            ("Title", safe_terminal_text(finding.title)),
-            ("Severity", finding.severity.value),
-            ("Status", finding.status.value),
-            ("Risk", f"{self.risk_score:g}/100"),
-            ("Asset", safe_terminal_text(finding.asset_id)),
-            ("Source", finding.source.value),
-            ("Engagement", _scalar(finding.engagement_id)),
-            ("CVSS", _scalar(finding.cvss)),
-            ("CVE", _sequence(self.cves)),
-            ("CWE", _sequence(self.cwes)),
-            ("EPSS", _scalar(finding.epss)),
-            ("EPSS percentile", _scalar(finding.epss_percentile)),
-            ("CISA KEV", "yes" if finding.kev else ABSENT),
-            ("Confidence", _scalar(confidence)),
-            ("First seen", finding.first_seen.isoformat()),
-            ("Last seen", finding.last_seen.isoformat()),
-            ("Tags", _sequence(finding.tags)),
-            ("References", _sequence(finding.references)),
-            ("Evidence", _sequence(finding.evidence)),
-            ("Remediation", _scalar(finding.remediation or None)),
+            (msg("Finding"), safe_terminal_text(finding.finding_id)),
+            (msg("Title"), safe_terminal_text(finding.title)),
+            (msg("Severity"), finding.severity.value),
+            (msg("Status"), finding.status.value),
+            (msg("Risk"), f"{self.risk_score:g}/100"),
+            (msg("Asset"), safe_terminal_text(finding.asset_id)),
+            (msg("Source"), finding.source.value),
+            (msg("Engagement"), _scalar(finding.engagement_id)),
+            (msg("CVSS"), _scalar(finding.cvss)),
+            (msg("CVE"), _sequence(self.cves)),
+            (msg("CWE"), _sequence(self.cwes)),
+            (msg("EPSS"), _scalar(finding.epss)),
+            (msg("EPSS percentile"), _scalar(finding.epss_percentile)),
+            (msg("CISA KEV"), "yes" if finding.kev else ABSENT),
+            (msg("Confidence"), _scalar(confidence)),
+            (msg("First seen"), finding.first_seen.isoformat()),
+            (msg("Last seen"), finding.last_seen.isoformat()),
+            (msg("Tags"), _sequence(finding.tags)),
+            (msg("References"), _sequence(finding.references)),
+            (msg("Evidence"), _sequence(finding.evidence)),
+            (msg("Remediation"), _scalar(finding.remediation or None)),
         ]
 
     def detail(self) -> dict[str, object]:

@@ -40,6 +40,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from olympus.core.fileio import atomic_write_bytes
+from olympus.core.i18n import say, tr
 from olympus.core.models import Finding, SecurityReport
 from olympus.vulcan.enrichment import FindingEnrichment
 
@@ -240,7 +241,7 @@ def render_report_pdf(
 
     def _severity_tag(level: str, *, big: bool = False) -> str:
         fill = _SEVERITY_HEX[level]
-        name = level.capitalize()
+        name = tr(level).capitalize()
         inner = f"<b>{name}</b>" if big else name
         return f'<font color="{fill}">■</font> <font color="{_INK}">{inner}</font>'
 
@@ -268,7 +269,7 @@ def render_report_pdf(
     def _ratings_line() -> Paragraph:
         breakdown = report.summary.severity_breakdown
         parts = [
-            f'<font color="{_SEVERITY_HEX[lvl]}">■</font> {lvl.capitalize()} '
+            f'<font color="{_SEVERITY_HEX[lvl]}">■</font> {tr(lvl).capitalize()} '
             f"<b>{breakdown.get(lvl, 0)}</b>"
             for lvl in _SEVERITY_ORDER
         ]
@@ -278,13 +279,13 @@ def render_report_pdf(
         risk = _overall_risk(report.summary.severity_breakdown)
         rows = [
             [
-                "Overall risk",
-                Paragraph(_severity_tag(risk, big=True) if risk != "none" else "None", body),
+                say("Overall risk"),
+                Paragraph(_severity_tag(risk, big=True) if risk != "none" else say("None"), body),
             ],
-            ["Findings", Paragraph(str(report.summary.findings), body)],
-            ["Assets assessed", Paragraph(str(report.summary.assets), body)],
-            ["Alerts", Paragraph(str(report.summary.alerts), body)],
-            ["Generated", Paragraph(report.generated_at.strftime("%Y-%m-%d %H:%M UTC"), body)],
+            [say("Findings"), Paragraph(str(report.summary.findings), body)],
+            [say("Assets assessed"), Paragraph(str(report.summary.assets), body)],
+            [say("Alerts"), Paragraph(str(report.summary.alerts), body)],
+            [say("Generated"), Paragraph(report.generated_at.strftime("%Y-%m-%d %H:%M UTC"), body)],
         ]
         table = Table(
             [[Paragraph(name, cell_head), value] for name, value in rows],
@@ -330,7 +331,7 @@ def render_report_pdf(
                     epss_txt = "—"
                     pct_txt = "—"
                 in_kev = cve in kev_cves or finding.kev
-                kev_txt = "Yes" if in_kev else "—"
+                kev_txt = say("Yes") if in_kev else "—"
                 cvss_txt = f"{finding.cvss:.1f}" if finding.cvss is not None else "—"
                 row = [
                     Paragraph(_nvd_link(cve), cell),
@@ -353,9 +354,9 @@ def render_report_pdf(
             Paragraph("CVE", cell_head),
             Paragraph("CVSS", cell_head),
             Paragraph("EPSS", cell_head),
-            Paragraph("Pctl", cell_head),
+            Paragraph(say("Pctl"), cell_head),
             Paragraph("KEV", cell_head),
-            Paragraph("Finding", cell_head),
+            Paragraph(say("Finding"), cell_head),
         ]
         widths = [content_width * w for w in (0.21, 0.08, 0.11, 0.1, 0.07, 0.43)]
         table = Table([header, *rows], colWidths=widths, repeatRows=1)
@@ -370,8 +371,10 @@ def render_report_pdf(
         ]
         table.setStyle(TableStyle(style))
         note = Paragraph(
-            "EPSS = FIRST exploit-probability (0 to 1); Pctl = its percentile; "
-            "KEV = CISA Known Exploited. CVE links resolve to the NIST NVD.",
+            say(
+                "EPSS = FIRST exploit-probability (0 to 1); Pctl = its percentile; "
+                "KEV = CISA Known Exploited. CVE links resolve to the NIST NVD."
+            ),
             small,
         )
         return [table, Spacer(1, 2 * mm), note]
@@ -385,7 +388,7 @@ def render_report_pdf(
             Paragraph(f"{_severity_tag(level, big=True)}&nbsp;&nbsp; {_safe(finding.title)}", body),
         ]
 
-        meta_bits: list[str] = [f"Risk <b>{finding.risk_score():.0f}</b>/100"]
+        meta_bits: list[str] = [f"{say('Risk')} <b>{finding.risk_score():.0f}</b>/100"]
         if finding.cvss is not None:
             meta_bits.append(f"CVSS <b>{finding.cvss:.1f}</b>")
         # Prefer the live feed overlay; fall back to the finding's own structured
@@ -399,22 +402,22 @@ def render_report_pdf(
         if (overlay and overlay.in_kev) or finding.kev:
             meta_bits.append('<font color="#d03b3b"><b>KEV</b></font>')
         if finding.confidence is not None:
-            meta_bits.append(f"confidence {_safe(finding.confidence.value)}")
+            meta_bits.append(say("confidence %(level)s", level=_safe(tr(finding.confidence.value))))
         meta_bits += [
-            f"asset {_safe(finding.asset_id)}",
-            f"source {_safe(finding.source.value)}",
+            say("asset %(asset)s", asset=_safe(finding.asset_id)),
+            say("source %(source)s", source=_safe(finding.source.value)),
             f"ID {_safe(finding.finding_id)}",
         ]
         flow.append(Paragraph(" · ".join(meta_bits), small))
 
         if finding.description:
-            flow.append(Paragraph("RISK DESCRIPTION", label))
+            flow.append(Paragraph(say("RISK DESCRIPTION"), label))
             flow.append(Paragraph(_safe(finding.description), body))
         if finding.remediation:
-            flow.append(Paragraph("RECOMMENDATION", label))
+            flow.append(Paragraph(say("RECOMMENDATION"), label))
             flow.append(Paragraph(_safe(finding.remediation), body))
         if finding.evidence:
-            flow.append(Paragraph("EVIDENCE", label))
+            flow.append(Paragraph(say("EVIDENCE"), label))
             for item in finding.evidence:
                 flow.append(Paragraph(_safe(item), mono))
 
@@ -438,7 +441,7 @@ def render_report_pdf(
             if item not in seen_links:
                 seen_links.append(item)
         if seen_links:
-            flow.append(Paragraph("REFERENCES", label))
+            flow.append(Paragraph(say("REFERENCES"), label))
             flow.append(Paragraph("&nbsp;&nbsp;·&nbsp;&nbsp;".join(seen_links), small))
 
         flow.append(Spacer(1, 5 * mm))
@@ -447,22 +450,25 @@ def render_report_pdf(
     generated = report.generated_at.strftime("%Y-%m-%d %H:%M UTC")
     overall = _overall_risk(report.summary.severity_breakdown)
     overall_text = (
-        f"Overall risk level: {_severity_tag(overall, big=True)}"
+        f"{say('Overall risk level')}: {_severity_tag(overall, big=True)}"
         if overall != "none"
-        else "Overall risk level: <b>None</b>"
+        else f"{say('Overall risk level')}: <b>{say('None')}</b>"
     )
 
     story: list[Flowable] = [
         Spacer(1, 34 * mm),
-        Paragraph("Security Assessment Report", cover_title),
+        Paragraph(say("Security Assessment Report"), cover_title),
         Paragraph(_safe(report.engagement), cover_engagement),
-        Paragraph(f"Generated {generated}<br/>Prepared by Olympus Vulcan", cover_meta),
+        Paragraph(
+            say("Generated %(when)s", when=generated) + "<br/>" + say("Prepared by Olympus Vulcan"),
+            cover_meta,
+        ),
         Spacer(1, 10 * mm),
         Paragraph(overall_text, body),
         PageBreak(),
     ]
 
-    story.extend(_section("Summary"))
+    story.extend(_section(say("Summary")))
     story.append(_info_table())
     story.append(Spacer(1, 5 * mm))
     story.append(_ratings_line())
@@ -471,25 +477,25 @@ def render_report_pdf(
 
     vuln = _vuln_table()
     if vuln:
-        story.extend(_section("Known vulnerabilities (NVD / EPSS)"))
+        story.extend(_section(say("Known vulnerabilities (NVD / EPSS)")))
         story.extend(vuln)
 
-    story.extend(_section("Findings"))
+    story.extend(_section(say("Findings")))
     if not report.findings:
-        story.append(Paragraph("No findings.", body))
+        story.append(Paragraph(say("No findings."), body))
     for finding in report.findings:
         story.append(_finding_block(finding))
 
-    story.extend(_section("Assets"))
+    story.extend(_section(say("Assets")))
     if not report.assets:
-        story.append(Paragraph("No assets.", body))
+        story.append(Paragraph(say("No assets."), body))
     else:
         asset_rows = [
             [
-                Paragraph("Asset", cell_head),
-                Paragraph("Identifier", cell_head),
-                Paragraph("Type", cell_head),
-                Paragraph("Source", cell_head),
+                Paragraph(say("Asset"), cell_head),
+                Paragraph(say("Identifier"), cell_head),
+                Paragraph(say("Type"), cell_head),
+                Paragraph(say("Source"), cell_head),
             ]
         ]
         for asset in report.assets:
@@ -521,31 +527,37 @@ def render_report_pdf(
         )
         story.append(assets_table)
 
-    story.extend(_section("Authorization provenance"))
+    story.extend(_section(say("Authorization provenance")))
     if not report.authorization_provenance:
         story.append(
             Paragraph(
-                "No manifest-bound Themis results were supplied for this report.",
+                say("No manifest-bound Themis results were supplied for this report."),
                 body,
             )
         )
     for item in report.authorization_provenance:
-        verified = "signature, scope and technique verified"
-        policy = (
-            f"targets {item.max_targets}; concurrency {item.max_concurrency}; "
-            f"runtime {item.max_runtime_seconds}s"
+        verified = say("signature, scope and technique verified")
+        policy = say(
+            "targets %(targets)s; concurrency %(concurrency)s; runtime %(runtime)ss",
+            targets=item.max_targets,
+            concurrency=item.max_concurrency,
+            runtime=item.max_runtime_seconds,
         )
         provenance_rows = [
             ["Job", item.job_id],
             ["Manifest SHA-256", item.manifest_sha256],
-            ["Authorization", f"{item.manifest_id} / {item.engagement_id}"],
-            ["Result", f"{item.scanner} / {item.result_state}"],
-            ["Verification", verified],
+            [say("Authorization"), f"{item.manifest_id} / {item.engagement_id}"],
+            [say("Result"), f"{item.scanner} / {item.result_state}"],
+            [say("Verification"), verified],
             [
-                "Validity",
-                f"{item.valid_from.isoformat()} to {item.expires_at.isoformat()}",
+                say("Validity"),
+                say(
+                    "%(start)s to %(end)s",
+                    start=item.valid_from.isoformat(),
+                    end=item.expires_at.isoformat(),
+                ),
             ],
-            ["Policy limits", policy],
+            [say("Policy limits"), policy],
         ]
         provenance_table = Table(
             [
@@ -568,11 +580,15 @@ def render_report_pdf(
         story.append(provenance_table)
         story.append(Spacer(1, 3 * mm))
 
-    story.extend(_section("Alerts"))
+    story.extend(_section(say("Alerts")))
     if not report.alerts:
-        story.append(Paragraph("No alerts.", body))
+        story.append(Paragraph(say("No alerts."), body))
     for alert in report.alerts:
-        provenance = f"rule {_safe(alert.rule_id)}" if alert.rule_id else "rule unavailable"
+        provenance = (
+            say("rule %(rule)s", rule=_safe(alert.rule_id))
+            if alert.rule_id
+            else say("rule unavailable")
+        )
         if alert.mitre_attack:
             provenance += "; MITRE " + ", ".join(_safe(item) for item in alert.mitre_attack)
         story.append(
@@ -602,20 +618,22 @@ def render_report_pdf(
             canvas.setFillColor(colors.HexColor("#9fb4d8"))
             canvas.setFont("Helvetica", 7.5)
             canvas.drawRightString(
-                A4[0] - margin, A4[1] - 15 * mm, "SECURITY ASSESSMENT · CONFIDENTIAL"
+                A4[0] - margin, A4[1] - 15 * mm, say("SECURITY ASSESSMENT · CONFIDENTIAL")
             )
         else:
             canvas.setFillColor(muted)
             canvas.setFont("Helvetica", 7.5)
             canvas.drawString(margin, A4[1] - 12 * mm, _ascii(engagement))
-            canvas.drawRightString(A4[0] - margin, A4[1] - 12 * mm, "CONFIDENTIAL")
+            canvas.drawRightString(A4[0] - margin, A4[1] - 12 * mm, say("CONFIDENTIAL"))
             canvas.setStrokeColor(hairline)
             canvas.setLineWidth(0.5)
             canvas.line(margin, A4[1] - 14 * mm, A4[0] - margin, A4[1] - 14 * mm)
         canvas.setFillColor(colors.HexColor(_FAINT))
         canvas.setFont("Helvetica", 7)
-        canvas.drawString(margin, 10 * mm, "Olympus Vulcan — confidential security assessment")
-        canvas.drawRightString(A4[0] - margin, 10 * mm, f"Page {canvas.getPageNumber()}")
+        canvas.drawString(margin, 10 * mm, say("Olympus Vulcan — confidential security assessment"))
+        canvas.drawRightString(
+            A4[0] - margin, 10 * mm, say("Page %(number)s", number=canvas.getPageNumber())
+        )
         canvas.restoreState()
 
     def _first_page(canvas: Canvas, doc: object) -> None:
@@ -628,7 +646,7 @@ def render_report_pdf(
     document = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        title=f"Security report — {engagement}",
+        title=f"{say('Security report')} — {engagement}",
         author="Olympus Vulcan",
         leftMargin=margin,
         rightMargin=margin,

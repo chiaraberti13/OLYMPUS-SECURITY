@@ -79,6 +79,7 @@ from olympus.core.finding_lifecycle import (
     close_after_retest,
     record_transition,
 )
+from olympus.core.i18n import LANGUAGES, Message, current_language, msg, tr
 from olympus.core.models import Alert, Engagement, Event, Finding, Incident
 from olympus.core.observability import Correlation, Observability, observability_from_config
 from olympus.engagements.manifest import SignedEngagementManifest
@@ -151,6 +152,13 @@ from olympus.themis.web_boundary import (
     is_https,
     parse_trusted_proxies,
 )
+from olympus.themis.web_language import (
+    LANGUAGE_COOKIE,
+    LANGUAGE_TTL_SECONDS,
+    LanguageMiddleware,
+    install_language_support,
+    local_path,
+)
 from olympus.themis.web_nav import active_href, visible_groups
 from olympus.themis.web_text import human_label
 from olympus.vulcan.aggregate import (
@@ -179,7 +187,7 @@ from olympus.vulcan.report import (
 )
 from olympus.vulcan.sarif import findings_to_sarif
 from olympus.vulcan.search import FindingFilter, search_findings
-from olympus.vulcan.view import FindingView, rank_by_risk
+from olympus.vulcan.view import ABSENT, FindingView, rank_by_risk
 
 #: Where bundled templates and static assets live, next to this module.
 _PACKAGE_ROOT = Path(__file__).resolve().parent
@@ -197,15 +205,26 @@ MAX_CORRELATION_FINDINGS = 2_000
 #: (parsing/normalising) are not invented here: an honest state never implies
 #: coverage the worker has not reported.
 _STATE_LABELS: dict[JobState, str] = {
-    JobState.QUEUED: "Queued",
-    JobState.RUNNING: "Running",
-    JobState.SUCCEEDED: "Completed",
-    JobState.PARTIAL: "Partial coverage",
-    JobState.FAILED: "Failed",
-    JobState.TIMED_OUT: "Timed out",
-    JobState.CANCELLED: "Cancelled",
-    JobState.POLICY_DENIED: "Blocked by policy",
+    JobState.QUEUED: msg("Queued"),
+    JobState.RUNNING: msg("Running"),
+    JobState.SUCCEEDED: msg("Completed"),
+    JobState.PARTIAL: msg("Partial coverage"),
+    JobState.FAILED: msg("Failed"),
+    JobState.TIMED_OUT: msg("Timed out"),
+    JobState.CANCELLED: msg("Cancelled"),
+    JobState.POLICY_DENIED: msg("Blocked by policy"),
 }
+
+
+def _return_path(request: Request) -> str:
+    """Return the page to reopen after a language change.
+
+    The answer to a submitted form has no address of its own, so its section opens.
+    """
+    if request.method in {"GET", "HEAD"}:
+        query = request.url.query
+        return local_path(f"{request.url.path}?{query}" if query else request.url.path)
+    return active_href(request.url.path) or "/"
 
 
 @dataclass(frozen=True)
@@ -221,9 +240,10 @@ def _safe(text: str) -> str:
     """Render target-influenced text safely for a one-line web field.
 
     URL secrets and control characters are defanged centrally; Jinja2
-    autoescaping then neutralises HTML before it reaches the page.
+    autoescaping then neutralises HTML before it reaches the page. A sentence of our
+    own is shown in the reader's language; text from elsewhere is never translated.
     """
-    return safe_terminal_text(text)
+    return safe_terminal_text(tr(text) if isinstance(text, Message) else text)
 
 
 def _present_job(job: ThemisJob) -> dict[str, object]:
@@ -255,52 +275,57 @@ def _present_job(job: ThemisJob) -> dict[str, object]:
 #: no security logic to the frontend. Tuple shape: (label, href, required_scope, description).
 _ADVANCED_TOOLS: tuple[tuple[str, tuple[tuple[str, str, str, str], ...]], ...] = (
     (
-        "Analysis",
+        msg("Analysis"),
         (
             (
-                "Correlations",
+                msg("Correlations"),
                 "/correlations",
                 "findings:read",
-                "Correlate findings and leads, each with its epistemic class.",
+                msg("Correlate findings and leads, each with its epistemic class."),
             ),
             (
-                "Explain a finding",
+                msg("Explain a finding"),
                 "/explain",
                 "findings:read",
-                "Shared risk explanation for a single finding.",
+                msg("Shared risk explanation for a single finding."),
             ),
             (
-                "ATT&CK coverage",
+                msg("ATT&CK coverage"),
                 "/findings/attack",
                 "findings:read",
-                "CWE→ATT&CK mapping with Navigator export.",
+                msg("CWE→ATT&CK mapping with Navigator export."),
             ),
             (
-                "Scan diff",
+                msg("Scan diff"),
                 "/findings/diff",
                 "findings:read",
-                "Compare two scans to see what changed.",
+                msg("Compare two scans to see what changed."),
             ),
         ),
     ),
     (
-        "Execution",
+        msg("Execution"),
         (
             (
-                "New assessment",
+                msg("New assessment"),
                 "/assessments/new",
                 "jobs:write",
-                "Launch a guided assessment on the shared engine.",
+                msg("Launch a guided assessment on the shared engine."),
             ),
-            ("Jobs", "/jobs", "jobs:read", "Monitor, interpret and cancel jobs."),
+            (msg("Jobs"), "/jobs", "jobs:read", msg("Monitor, interpret and cancel jobs.")),
         ),
     ),
     (
-        "Detection & CTI",
+        msg("Detection & CTI"),
         (
-            ("Apollo", "/apollo", "apollo:read", "Offline detection evaluation."),
-            ("Metis", "/metis", "metis:read", "Extract and normalize IOCs offline."),
-            ("Minerva", "/minerva", "minerva:read", "Verify custody-ledger integrity offline."),
+            (msg("Apollo"), "/apollo", "apollo:read", msg("Offline detection evaluation.")),
+            (msg("Metis"), "/metis", "metis:read", msg("Extract and normalize IOCs offline.")),
+            (
+                msg("Minerva"),
+                "/minerva",
+                "minerva:read",
+                msg("Verify custody-ledger integrity offline."),
+            ),
         ),
     ),
 )
@@ -308,14 +333,14 @@ _ADVANCED_TOOLS: tuple[tuple[str, tuple[tuple[str, str, str, str], ...]], ...] =
 
 #: Human, non-alarming titles for the uniform HTML error page (WEB-6), by HTTP status.
 _ERROR_TITLES: dict[int, str] = {
-    400: "Invalid request",
-    401: "Sign in required",
-    403: "Not allowed",
-    404: "Not found",
-    413: "Request too large",
-    422: "Invalid request",
-    429: "Too many requests",
-    503: "Service unavailable",
+    400: msg("Invalid request"),
+    401: msg("Sign in required"),
+    403: msg("Not allowed"),
+    404: msg("Not found"),
+    413: msg("Request too large"),
+    422: msg("Invalid request"),
+    429: msg("Too many requests"),
+    503: msg("Service unavailable"),
 }
 
 
@@ -325,37 +350,45 @@ _ERROR_TITLES: dict[int, str] = {
 #: upgrades a partial or failed run into a clean one.
 _OUTCOME_GUIDANCE: dict[str, tuple[str, str, str]] = {
     "succeeded": (
-        "Assessment complete",
-        "The scan finished with complete coverage. Review the findings below; no findings here "
-        "means nothing was reported, not that the target is guaranteed safe.",
+        msg("Assessment complete"),
+        msg(
+            "The scan finished with complete coverage. Review the findings below; no findings here "
+            "means nothing was reported, not that the target is guaranteed safe."
+        ),
         "ok",
     ),
     "partial": (
-        "Complete, with partial coverage",
-        "The scan ran but could not cover everything, so the result is not exhaustive. Treat a "
-        "low or zero finding count with caution and re-run once the gap is resolved.",
+        msg("Complete, with partial coverage"),
+        msg(
+            "The scan ran but could not cover everything, so the result is not exhaustive. Treat a "
+            "low or zero finding count with caution and re-run once the gap is resolved."
+        ),
         "warn",
     ),
     "timed_out": (
-        "Assessment timed out",
-        "The scan was stopped at its deadline, so coverage is incomplete. Raise the timeout or "
-        "narrow the scope and run it again.",
+        msg("Assessment timed out"),
+        msg(
+            "The scan was stopped at its deadline, so coverage is incomplete. Raise the timeout or "
+            "narrow the scope and run it again."
+        ),
         "warn",
     ),
     "failed": (
-        "Assessment failed",
-        "The scan did not complete, so there is no reliable result. Fix the cause shown below "
-        "before relying on any output.",
+        msg("Assessment failed"),
+        msg(
+            "The scan did not complete, so there is no reliable result. Fix the cause shown below "
+            "before relying on any output."
+        ),
         "bad",
     ),
     "cancelled": (
-        "Assessment cancelled",
-        "The scan was cancelled before it finished; no complete result was produced.",
+        msg("Assessment cancelled"),
+        msg("The scan was cancelled before it finished; no complete result was produced."),
         "bad",
     ),
     "policy_denied": (
-        "Blocked by policy",
-        "The run was refused by an authorization or scope gate. Nothing was scanned.",
+        msg("Blocked by policy"),
+        msg("The run was refused by an authorization or scope gate. Nothing was scanned."),
         "bad",
     ),
 }
@@ -416,10 +449,10 @@ def _present_engagement(engagement: Engagement) -> dict[str, object]:
 #: itself is computed by the capability system, never by the GUI, so the page
 #: cannot make a non-adapted scanner look executable.
 _CAPABILITY_STATE_LABELS: dict[CapabilityState, str] = {
-    CapabilityState.READY: "Ready",
-    CapabilityState.ADAPTER_MISSING: "No Olympus adapter",
-    CapabilityState.DEPENDENCY_MISSING: "Engine not installed",
-    CapabilityState.CONFIGURATION_MISSING: "Not configured",
+    CapabilityState.READY: msg("Ready"),
+    CapabilityState.ADAPTER_MISSING: msg("No Olympus adapter"),
+    CapabilityState.DEPENDENCY_MISSING: msg("Engine not installed"),
+    CapabilityState.CONFIGURATION_MISSING: msg("Not configured"),
 }
 
 
@@ -454,10 +487,10 @@ def _present_capability(capability: Capability) -> dict[str, object]:
 
 #: Short, non-alarming label per risk class for badges in the guided flow.
 _RISK_LABELS: dict[RiskClass, str] = {
-    RiskClass.PASSIVE: "Passive",
-    RiskClass.ACTIVE: "Active",
-    RiskClass.INTRUSIVE: "Intrusive",
-    RiskClass.DESTRUCTIVE_PROHIBITED: "Prohibited",
+    RiskClass.PASSIVE: msg("Passive"),
+    RiskClass.ACTIVE: msg("Active"),
+    RiskClass.INTRUSIVE: msg("Intrusive"),
+    RiskClass.DESTRUCTIVE_PROHIBITED: msg("Prohibited"),
 }
 
 
@@ -556,23 +589,23 @@ def _engine_preflight_summary(
 
 #: Human labels for each severity, for a badge in the findings view.
 _SEVERITY_LABELS: dict[Severity, str] = {
-    Severity.CRITICAL: "Critical",
-    Severity.HIGH: "High",
-    Severity.MEDIUM: "Medium",
-    Severity.LOW: "Low",
-    Severity.INFO: "Info",
+    Severity.CRITICAL: msg("Critical"),
+    Severity.HIGH: msg("High"),
+    Severity.MEDIUM: msg("Medium"),
+    Severity.LOW: msg("Low"),
+    Severity.INFO: msg("Info"),
 }
 #: Human labels for each lifecycle status (ROADMAP ``WEB-C``). The workflow and
 #: its legal transitions are owned by :mod:`olympus.core.finding_lifecycle`; the
 #: page only renders these labels, it never decides what a transition means.
 _FINDING_STATUS_LABELS: dict[FindingStatus, str] = {
-    FindingStatus.NEW: "New",
-    FindingStatus.TRIAGED: "Triaged",
-    FindingStatus.CONFIRMED: "Confirmed",
-    FindingStatus.FALSE_POSITIVE: "False positive",
-    FindingStatus.ACCEPTED: "Accepted risk",
-    FindingStatus.IN_REMEDIATION: "In remediation",
-    FindingStatus.CLOSED: "Closed",
+    FindingStatus.NEW: msg("New"),
+    FindingStatus.TRIAGED: msg("Triaged"),
+    FindingStatus.CONFIRMED: msg("Confirmed"),
+    FindingStatus.FALSE_POSITIVE: msg("False positive"),
+    FindingStatus.ACCEPTED: msg("Accepted risk"),
+    FindingStatus.IN_REMEDIATION: msg("In remediation"),
+    FindingStatus.CLOSED: msg("Closed"),
 }
 
 
@@ -692,6 +725,15 @@ def _finding_filter_from_params(
     return query, echo
 
 
+def _present_finding_items(view: FindingView) -> list[tuple[str, str]]:
+    """Return the detail rows with coded values spelled out for a reader."""
+    coded = {"Severity", "Status", "Source", "Confidence", "CISA KEV"}
+    return [
+        (label, tr(human_label(value)) if label in coded and value != ABSENT else value)
+        for label, value in view.display_items()
+    ]
+
+
 def _finding_filter_options() -> dict[str, list[dict[str, str]]]:
     """Offer the selectable filter values, drawn from the real contract enums."""
     return {
@@ -738,7 +780,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     # register is per-process like ``session_secret``: a restart drops both together.
     revoked_sessions: dict[str, int] = {}
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-    templates.env.filters["label"] = human_label
+    install_language_support(templates.env)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -835,7 +877,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             raise _Redirect("/tools")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="session identity is not granted the jobs:read scope",
+            detail=msg("session identity is not granted the jobs:read scope"),
         )
 
     def requires(scope: str) -> WebSession:
@@ -844,7 +886,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             if scope not in session.scopes:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"session identity is not granted the {scope} scope",
+                    detail=msg("session identity is not granted the %(scope)s scope", scope=scope),
                 )
             return session
 
@@ -933,9 +975,9 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         }
 
     _METIS_FORMAT_LABELS = (
-        ("text", "Free text / report"),
-        ("stix", "STIX 2.1 bundle (JSON)"),
-        ("misp", "MISP event (JSON)"),
+        ("text", msg("Free text / report")),
+        ("stix", msg("STIX 2.1 bundle (JSON)")),
+        ("misp", msg("MISP event (JSON)")),
     )
 
     def _metis_context(
@@ -1042,12 +1084,12 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         try:
             root = directory.resolve()
             if not root.is_dir():
-                raise _FindingsUnavailable("the findings directory is unavailable")
+                raise _FindingsUnavailable(msg("the findings directory is unavailable"))
             paths = sorted(path for path in root.glob("*.json") if path.is_file())
         except _FindingsUnavailable:
             raise
         except (OSError, RuntimeError) as exc:
-            raise _FindingsUnavailable("the findings directory is unavailable") from exc
+            raise _FindingsUnavailable(msg("the findings directory is unavailable")) from exc
         if not paths:
             return []
         try:
@@ -1055,7 +1097,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         except AggregationError as exc:
             raise _FindingsUnavailable(_safe(str(exc))) from exc
         except OSError as exc:
-            raise _FindingsUnavailable("a findings bundle could not be read") from exc
+            raise _FindingsUnavailable(msg("a findings bundle could not be read")) from exc
 
     def _load_findings_catalogue() -> list[Finding]:
         """Load the configured current-findings directory (see :func:`_load_findings_from`)."""
@@ -1104,7 +1146,9 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
 
     def _check_csrf(session: WebSession, supplied: str | None) -> None:
         if supplied is None or not hmac.compare_digest(supplied, _csrf_token(session.nonce)):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="invalid CSRF token")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail=msg("invalid CSRF token")
+            )
 
     def _spend(session: WebSession, bucket: str, factor: int = 1) -> None:
         identity = registers.current().find(session.identity_id)
@@ -1113,7 +1157,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         if wait is not None:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="rate limit exceeded for this identity",
+                detail=msg("rate limit exceeded for this identity"),
                 headers={"Retry-After": str(max(1, math.ceil(wait)))},
             )
 
@@ -1243,15 +1287,24 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 await heartbeat
             concurrency.release(lease)
 
+    # Added last, so it is the outermost layer: every page, error included, knows the
+    # reader's language.
+    app.add_middleware(LanguageMiddleware)
+
     def _page(request: Request, name: str, context: dict[str, object], code: int = 200) -> Response:
         session = _load_session(request)
         payload: dict[str, object] = {
             "version": __version__,
             "nav_groups": visible_groups(session.scopes) if session is not None else (),
             "active_nav": active_href(request.url.path),
+            "language": current_language(),
+            "return_to": _return_path(request),
             **context,
         }
-        return templates.TemplateResponse(request, name, payload, status_code=code)
+        page = templates.TemplateResponse(request, name, payload, status_code=code)
+        page.headers["Content-Language"] = current_language()
+        page.headers["Vary"] = "Accept-Language, Cookie"
+        return page
 
     # -- Uniform error model (WEB-6) --------------------------------------- #
     # A browser gets a coherent HTML error page with an actionable, human message;
@@ -1263,12 +1316,14 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException) -> Response:
-        detail = exc.detail if isinstance(exc.detail, str) and exc.detail else "Request refused."
+        detail = (
+            exc.detail if isinstance(exc.detail, str) and exc.detail else msg("Request refused.")
+        )
         if not _wants_html(request):
             return JSONResponse(
                 {"detail": detail}, status_code=exc.status_code, headers=exc.headers
             )
-        title = _ERROR_TITLES.get(exc.status_code, "Something went wrong")
+        title = _ERROR_TITLES.get(exc.status_code, msg("Something went wrong"))
         page = _page(
             request,
             "error.html",
@@ -1282,7 +1337,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     async def _unhandled_error(request: Request, exc: Exception) -> Response:
         # Fail closed and opaque: the operator sees a generic message, never ``str(exc)``.
         del exc
-        message = "An unexpected error occurred. The request was not completed."
+        message = msg("An unexpected error occurred. The request was not completed.")
         if not _wants_html(request):
             return _harden(
                 request, JSONResponse({"detail": "internal server error"}, status_code=500)
@@ -1293,7 +1348,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             _page(
                 request,
                 "error.html",
-                {"status_code": 500, "title": "Something went wrong", "message": message},
+                {"status_code": 500, "title": msg("Something went wrong"), "message": message},
                 code=500,
             ),
         )
@@ -1307,6 +1362,25 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         if _load_session(request) is not None:
             return RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
         return _page(request, "login.html", {"error": None})
+
+    @app.post("/language", include_in_schema=False)
+    def choose_language(
+        lang: Annotated[str, Form()], next_path: Annotated[str, Form(alias="next")] = "/"
+    ) -> Response:
+        """Remember the interface language in this browser; it holds no other data."""
+        if lang not in LANGUAGES:
+            raise HTTPException(status_code=422, detail=msg("Choose English or Italian."))
+        response = RedirectResponse(local_path(next_path), status_code=status.HTTP_303_SEE_OTHER)
+        response.set_cookie(
+            LANGUAGE_COOKIE,
+            lang,
+            max_age=LANGUAGE_TTL_SECONDS,
+            httponly=True,
+            secure=True,
+            samesite="strict",
+            path="/",
+        )
+        return response
 
     @app.post("/login", include_in_schema=False)
     def login(
@@ -1323,7 +1397,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         wait = login_throttle.retry_after(origin)
         if wait is not None:
             refused = _page(
-                request, "login.html", {"error": "Too many attempts; wait a minute."}, code=429
+                request, "login.html", {"error": msg("Too many attempts; wait a minute.")}, code=429
             )
             refused.headers["Retry-After"] = str(max(1, math.ceil(wait)))
             return refused
@@ -1331,7 +1405,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             identity = registers.current().authenticate(api_key)
         except IdentityError:
             login_throttle.record_failure(origin)
-            return _page(request, "login.html", {"error": "Invalid credential."}, code=401)
+            return _page(request, "login.html", {"error": msg("Invalid credential.")}, code=401)
         token, _ = _mint_session_cookie(identity.identity_id)
         response = RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
         response.set_cookie(
@@ -1466,34 +1540,34 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         # up), the same flags the runtime docs describe — never a secret or a
         # target. The job store is always active (the dashboard just read it).
         subsystems = [
-            {"name": "Job store", "detail": "SQLite (always on)", "ready": True},
+            {"name": msg("Job store"), "detail": msg("SQLite (always on)"), "ready": True},
             {
-                "name": "Findings catalogue",
+                "name": msg("Findings catalogue"),
                 "detail": "--findings-directory",
                 "ready": findings_directory is not None,
             },
             {
-                "name": "Findings lifecycle store",
+                "name": msg("Findings lifecycle store"),
                 "detail": "--findings-storage",
                 "ready": findings_database is not None,
             },
             {
-                "name": "Baseline findings",
+                "name": msg("Baseline findings"),
                 "detail": "--baseline-findings-directory",
                 "ready": baseline_findings_directory is not None,
             },
             {
-                "name": "Engagements store",
+                "name": msg("Engagements store"),
                 "detail": "--engagement-storage",
                 "ready": engagements_database is not None,
             },
             {
-                "name": "Incidents",
+                "name": msg("Incidents"),
                 "detail": "--incidents-directory",
                 "ready": incidents_directory is not None,
             },
             {
-                "name": "Apollo rule pack",
+                "name": msg("Apollo rule pack"),
                 "detail": "--apollo-rules",
                 "ready": apollo_rules_directory is not None,
             },
@@ -1653,13 +1727,15 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         preflight_report: dict[str, object] | None = None
         if preflight_requested:
             if selected_engine and selected_engine not in manifests:
-                preflight_error = "Unknown governed engine; choose one from the manifest registry."
+                preflight_error = msg(
+                    "Unknown governed engine; choose one from the manifest registry."
+                )
             else:
                 preflight_report = _engine_preflight_summary(
                     selected_engine or None, allow_missing=allow_missing
                 )
                 if preflight_report is None:
-                    preflight_error = "Engine readiness could not be checked on this node."
+                    preflight_error = msg("Engine readiness could not be checked on this node.")
         return _page(
             request,
             "tools.html",
@@ -1731,7 +1807,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 _apollo_context(
                     session,
                     events_text=events,
-                    error="The configured Apollo rule pack is unavailable or invalid.",
+                    error=msg("The configured Apollo rule pack is unavailable or invalid."),
                 ),
                 code=503,
             )
@@ -1741,7 +1817,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             "windows-json": parse_windows_json,
         }
         if telemetry_format not in {"normalized", *parsers}:
-            raise HTTPException(status_code=422, detail="Unsupported telemetry format")
+            raise HTTPException(status_code=422, detail=msg("Unsupported telemetry format"))
         lines = events.splitlines()
         if not 1 <= len(lines) <= 500:
             return _page(
@@ -1751,7 +1827,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                     session,
                     events_text=events,
                     telemetry_format=telemetry_format,
-                    error="Provide between 1 and 500 telemetry lines.",
+                    error=msg("Provide between 1 and 500 telemetry lines."),
                 ),
                 code=422,
             )
@@ -1764,7 +1840,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 parsed = list(ingested.events)
                 skipped = ingested.skipped
             if not parsed and not skipped:
-                raise ValueError("No telemetry records")
+                raise ValueError(msg("No telemetry records"))
             alerts = evaluate_stream(list(rules), parsed, max_evaluations=500_000)
         except (ValidationError, TimeoutError, ValueError):
             return _page(
@@ -1774,7 +1850,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                     session,
                     events_text=events,
                     telemetry_format=telemetry_format,
-                    error="Telemetry is invalid for the selected format or evaluation failed.",
+                    error=msg("Telemetry is invalid for the selected format or evaluation failed."),
                 ),
                 code=422,
             )
@@ -1812,7 +1888,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 _minerva_context(
                     session,
                     ledger_text=ledger,
-                    error="Paste an olympus.custody ledger JSON document to verify.",
+                    error=msg("Paste an olympus.custody ledger JSON document to verify."),
                 ),
                 code=422,
             )
@@ -1831,7 +1907,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 _minerva_context(
                     session,
                     ledger_text=ledger,
-                    error=f"Verification failed: {exc}",
+                    error=msg("Verification failed: %(reason)s", reason=exc.args[0]),
                 ),
                 code=422,
             )
@@ -1856,7 +1932,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         _check_csrf(session, csrf_token)
         _rate_limit(session)
         if source_format not in EXTRACTION_FORMATS:
-            raise HTTPException(status_code=422, detail="Unsupported extraction format")
+            raise HTTPException(status_code=422, detail=msg("Unsupported extraction format"))
         try:
             result = extract_from_source(source_format, text)
         except ValueError:
@@ -1867,7 +1943,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                     session,
                     source_text=text,
                     source_format=source_format,
-                    error=(
+                    error=msg(
                         "Input is invalid for the selected format, malformed, or exceeds "
                         "the accepted bounds."
                     ),
@@ -1898,12 +1974,12 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 continue
             kind, separator, value = item.partition(":")
             if not separator or not value:
-                raise ValueError("each target must be 'kind:value' (domain:… or url:…)")
+                raise ValueError(msg("each target must be 'kind:value' (domain:… or url:…)"))
             if kind not in ("domain", "url"):
-                raise ValueError("target kind must be 'domain' or 'url'")
+                raise ValueError(msg("target kind must be 'domain' or 'url'"))
             targets.append(Target(kind=kind, value=value))  # type: ignore[arg-type]
         if not targets:
-            raise ValueError("at least one target is required")
+            raise ValueError(msg("at least one target is required"))
         return tuple(targets)
 
     @app.get("/athena", response_class=HTMLResponse, include_in_schema=False)
@@ -1949,14 +2025,19 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             # A profile never self-authorizes a run: the plan is marked authorized
             # only on an explicit, confirmed assertion by the operator.
             return _error(
-                "Authorization must be confirmed: tick the confirmation box only for an "
-                "engagement you are authorized to assess. A profile never self-authorizes a run."
+                msg(
+                    "Authorization must be confirmed: tick the confirmation box only for an "
+                    "engagement you are authorized to assess. A profile never self-authorizes "
+                    "a run."
+                )
             )
         domains = tuple(
             item.strip() for item in re.split(r"[\n,]", allowed_domains) if item.strip()
         )
         if not domains:
-            return _error("At least one allowed domain is required to embed the engagement scope.")
+            return _error(
+                msg("At least one allowed domain is required to embed the engagement scope.")
+            )
         formats = tuple(item.strip() for item in report_formats.split(",") if item.strip())
         try:
             # Static, structural messages that never echo the submitted value.
@@ -1975,13 +2056,15 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 report_formats=formats or None,
             )
         except UnknownProfileError:
-            return _error("Unknown profile: choose 'light' or 'deep'.")
+            return _error(msg("Unknown profile: choose 'light' or 'deep'."))
         except ValueError:
             # Static, structural: the inputs are out of shape or bounds (empty
             # scope, unknown report format, or a mismatched engagement id).
             return _error(
-                "The plan could not be built: check that the profile, scope and "
-                "report formats are valid and within the accepted bounds."
+                msg(
+                    "The plan could not be built: check that the profile, scope and "
+                    "report formats are valid and within the accepted bounds."
+                )
             )
         return _page(
             request,
@@ -2015,7 +2098,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                     session,
                     domain=domain,
                     payload_text=payload,
-                    error=(
+                    error=msg(
                         "The payload is not a valid Certificate Transparency JSON array "
                         "(crt.sh ?output=json). Paste the exact response and try again."
                     ),
@@ -2042,7 +2125,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 continue
             name, separator, value = item.partition(":")
             if not separator:
-                raise ValueError("each header line must be 'Name: value'")
+                raise ValueError(msg("each header line must be 'Name: value'"))
             headers[name.strip()] = value.strip()
         return headers
 
@@ -2081,9 +2164,9 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         try:
             status_code = int(status)
         except ValueError:
-            return _error("The status code must be an integer between 100 and 599.")
+            return _error(msg("The status code must be an integer between 100 and 599."))
         if not 100 <= status_code <= 599:
-            return _error("The status code must be an integer between 100 and 599.")
+            return _error(msg("The status code must be an integer between 100 and 599."))
         try:
             header_map = _parse_header_lines(headers)
         except ValueError as exc:
@@ -2153,11 +2236,11 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             try:
                 port_number = int(port)
             except ValueError:
-                return _error("The port must be an integer between 1 and 65535.")
+                return _error(msg("The port must be an integer between 1 and 65535."))
             if not 1 <= port_number <= 65535:
-                return _error("The port must be an integer between 1 and 65535.")
+                return _error(msg("The port must be an integer between 1 and 65535."))
         if not banner.strip() and port_number is None:
-            return _error("Provide a banner, a port, or both.")
+            return _error(msg("Provide a banner, a port, or both."))
 
         sanitized = sanitize_banner(banner.encode("utf-8", errors="replace"))
         banner_service, product = identify_banner(sanitized)
@@ -2215,7 +2298,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             return _page(
                 request,
                 "hermes.html",
-                _hermes_context(session, text=text, path=label, error="Provide text to scan."),
+                _hermes_context(session, text=text, path=label, error=msg("Provide text to scan.")),
                 code=422,
             )
         # The core masks every value before it is returned: a raw secret is never
@@ -2286,7 +2369,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             return _page(
                 request,
                 "proteus.html",
-                _proteus_context(session, form=form, error=str(exc)),
+                _proteus_context(session, form=form, error=exc.args[0]),
                 code=422,
             )
         result: dict[str, object] = {
@@ -2316,20 +2399,22 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         message rather than silently showing fewer findings than were submitted.
         """
         if len(text.encode("utf-8")) > MAX_KNOWLEDGE_INPUT_BYTES:
-            raise ValueError("input exceeds the accepted size")
+            raise ValueError(msg("input exceeds the accepted size"))
         try:
             raw = json.loads(text)
         except json.JSONDecodeError as exc:
-            raise ValueError("input is not valid JSON") from exc
+            raise ValueError(msg("input is not valid JSON")) from exc
         items = raw if isinstance(raw, list) else [raw]
         if not items:
-            raise ValueError("no findings were provided")
+            raise ValueError(msg("no findings were provided"))
         if len(items) > max_items:
-            raise ValueError(f"more than {max_items} findings were provided")
+            raise ValueError(
+                msg("more than %(max_items)s findings were provided", max_items=max_items)
+            )
         try:
             return [Finding.model_validate(item) for item in items]
         except ValidationError as exc:
-            raise ValueError("a finding does not match the olympus.finding contract") from exc
+            raise ValueError(msg("a finding does not match the olympus.finding contract")) from exc
 
     def _correlations_context(
         session: WebSession,
@@ -2367,7 +2452,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 _correlations_context(
                     session,
                     findings_text=findings,
-                    error=(
+                    error=msg(
                         "Paste a JSON array of olympus.finding objects (or one object). "
                         "The input was malformed, the wrong shape, or over the limit."
                     ),
@@ -2419,7 +2504,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 _explain_context(
                     session,
                     finding_text=finding,
-                    error=(
+                    error=msg(
                         "Paste a single olympus.finding JSON object. The input was "
                         "malformed or did not match the contract."
                     ),
@@ -2499,27 +2584,35 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         try:
             chosen_activity = ActivityType(activity)
         except ValueError:
-            return _back("Choose a valid activity type.", code=422)
+            return _back(msg("Choose a valid activity type."), code=422)
         if not activity_info(chosen_activity).themis_native:
-            hint = activity_info(chosen_activity).cli_hint or "the relevant Olympus module"
-            return _back(f"That activity is not run from the web yet; use {hint}.", code=422)
+            hint = activity_info(chosen_activity).cli_hint or msg("the relevant Olympus module")
+            return _back(
+                msg("That activity is not run from the web yet; use %(hint)s.", hint=hint), code=422
+            )
 
         ready = _ready_scanner_names()
         resolved = scanner.strip() or recommended_scanner(chosen_activity, ready)
         if resolved is None:
             return _back(
-                "No scanner for this activity is ready on this host. "
-                "Check the Tools page for what is missing.",
+                msg(
+                    "No scanner for this activity is ready on this host. "
+                    "Check the Tools page for what is missing."
+                ),
                 code=422,
             )
         scanner_profile = profile(resolved)
         if scanner_profile is None:
-            return _back("Unknown scanner.", code=422)
+            return _back(msg("Unknown scanner."), code=422)
         if scanner_profile.activity is not chosen_activity:
-            return _back("That scanner does not belong to the chosen activity.", code=422)
+            return _back(msg("That scanner does not belong to the chosen activity."), code=422)
         if resolved not in ready:
             return _back(
-                f"'{resolved}' is not ready on this host; pick a ready tool or automatic mode.",
+                msg(
+                    "'%(resolved)s' is not ready on this host; pick a ready tool or automatic "
+                    "mode.",
+                    resolved=resolved,
+                ),
                 code=422,
             )
 
@@ -2529,7 +2622,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             try:
                 parsed_manifest = SignedEngagementManifest.model_validate_json(signed_manifest)
             except ValueError:
-                return _back("The signed engagement manifest is not valid JSON.", code=422)
+                return _back(msg("The signed engagement manifest is not valid JSON."), code=422)
         try:
             submission = JobSubmission(
                 scanner=resolved,
@@ -2543,29 +2636,35 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 max_attempts=max_attempts,
             )
         except ValidationError:
-            return _back("The request is not valid; check target, scope and options.", code=422)
+            return _back(
+                msg("The request is not valid; check target, scope and options."), code=422
+            )
 
         engagement_name: str | None = None
         if submission.engagement_id is not None:
             if engagements_database is None:
-                return _back("No engagement store is configured on this server.", code=400)
+                return _back(msg("No engagement store is configured on this server."), code=400)
             try:
                 engagement = require_engagement(engagements_database, submission.engagement_id)
             except EngagementStoreError:
-                return _back("The selected engagement does not exist.", code=404)
+                return _back(msg("The selected engagement does not exist."), code=404)
             if not engagement_covers(engagement, submission.target, submission.target_kind):
-                return _back("That target is outside the selected engagement's scope.", code=422)
+                return _back(
+                    msg("That target is outside the selected engagement's scope."), code=422
+                )
             engagement_name = _safe(engagement.name)
 
         try:
             scope_path = _registered_scope(scope_root, submission.scope_id)
         except HTTPException as exc:
-            return _back(f"Scope rejected: {exc.detail}", code=exc.status_code)
+            return _back(msg("Scope rejected: %(detail)s", detail=exc.detail), code=exc.status_code)
 
         try:
             manifest_sha256 = authorize_submission_manifest(settings, submission)
         except HTTPException as exc:
-            return _back(f"Authorization rejected: {exc.detail}", code=exc.status_code)
+            return _back(
+                msg("Authorization rejected: %(detail)s", detail=exc.detail), code=exc.status_code
+            )
 
         # Redacted dry-run command (SEC-G): the exact argv the scan would run,
         # built offline from the same shared preview helper the CLI uses. Shown
@@ -2722,26 +2821,26 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         try:
             chosen_objective = ScanObjective(objective)
         except ValueError:
-            return _back("Choose a valid objective.", code=422)
+            return _back(msg("Choose a valid objective."), code=422)
         try:
             ceiling = RiskClass(max_risk)
         except ValueError:
-            return _back("Choose a valid risk ceiling.", code=422)
+            return _back(msg("Choose a valid risk ceiling."), code=422)
         if target_kind not in {"host", "domain", "url"}:
-            return _back("Target kind must be host, domain or url.", code=422)
+            return _back(msg("Target kind must be host, domain or url."), code=422)
         if not target.strip():
-            return _back("Enter a target.", code=422)
+            return _back(msg("Enter a target."), code=422)
 
         chosen_engagement = (engagement_id or "").strip() or None
         resolved_engagement = None
         engagement_name: str | None = None
         if chosen_engagement is not None:
             if engagements_database is None:
-                return _back("No engagement store is configured on this server.", code=400)
+                return _back(msg("No engagement store is configured on this server."), code=400)
             try:
                 resolved_engagement = require_engagement(engagements_database, chosen_engagement)
             except EngagementStoreError:
-                return _back("The selected engagement does not exist.", code=404)
+                return _back(msg("The selected engagement does not exist."), code=404)
             engagement_name = _safe(resolved_engagement.name)
 
         plan = propose_pipeline(
@@ -2794,14 +2893,14 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
 
         is_authorized = (authorized or "").strip().lower() in {"on", "true", "1", "yes"}
         if not is_authorized:
-            return _error("Documented authorization must be confirmed before an active scan.")
+            return _error(msg("Documented authorization must be confirmed before an active scan."))
         chosen_engagement = (engagement_id or "").strip() or None
         parsed_manifest = None
         if signed_manifest:
             try:
                 parsed_manifest = SignedEngagementManifest.model_validate_json(signed_manifest)
             except ValueError:
-                return _error("The signed engagement manifest is not valid JSON.", code=422)
+                return _error(msg("The signed engagement manifest is not valid JSON."), code=422)
         try:
             submission = JobSubmission(
                 scanner=scanner,
@@ -2815,24 +2914,32 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 max_attempts=max_attempts,
             )
         except ValidationError:
-            return _error("The request is not valid; check scanner, target and scope.", code=422)
+            return _error(
+                msg("The request is not valid; check scanner, target and scope."), code=422
+            )
         if submission.engagement_id is not None:
             if engagements_database is None:
-                return _error("No engagement store is configured on this server.", code=400)
+                return _error(msg("No engagement store is configured on this server."), code=400)
             try:
                 engagement = require_engagement(engagements_database, submission.engagement_id)
             except EngagementStoreError:
-                return _error("The selected engagement does not exist.", code=404)
+                return _error(msg("The selected engagement does not exist."), code=404)
             if not engagement_covers(engagement, submission.target, submission.target_kind):
-                return _error("That target is outside the selected engagement's scope.", code=422)
+                return _error(
+                    msg("That target is outside the selected engagement's scope."), code=422
+                )
         try:
             scope_path = _registered_scope(scope_root, submission.scope_id)
         except HTTPException as exc:
-            return _error(f"Scope rejected: {exc.detail}", code=exc.status_code)
+            return _error(
+                msg("Scope rejected: %(detail)s", detail=exc.detail), code=exc.status_code
+            )
         try:
             manifest_sha256 = authorize_submission_manifest(settings, submission)
         except HTTPException as exc:
-            return _error(f"Authorization rejected: {exc.detail}", code=exc.status_code)
+            return _error(
+                msg("Authorization rejected: %(detail)s", detail=exc.detail), code=exc.status_code
+            )
         try:
             job = store.submit(
                 scanner=submission.scanner,
@@ -2845,9 +2952,15 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 max_attempts=submission.max_attempts,
             )
         except IdempotencyConflict as exc:
-            return _error(f"Idempotency key already used for a different request: {exc}", code=409)
+            return _error(
+                msg(
+                    "Idempotency key already used for a different request: %(reason)s",
+                    reason=exc.args[0],
+                ),
+                code=409,
+            )
         except ValueError as exc:
-            return _error(f"Rejected: {exc}", code=422)
+            return _error(msg("Rejected: %(reason)s", reason=exc.args[0]), code=422)
         with telemetry.span("themis.job.queued", Correlation(job_id=job.job_id)):
             return RedirectResponse(f"/jobs/{job.job_id}", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -2865,7 +2978,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 evidence_view = {
                     "valid": False,
                     "pending": job.state not in TERMINAL_STATES,
-                    "message": _safe(str(exc.detail)),
+                    "message": _safe(exc.detail),
                 }
             else:
                 evidence_view = {
@@ -2982,7 +3095,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     ) -> Response:
         """Expose the existing offline CWE overlay without implying detection coverage."""
         if format not in {"html", "navigator"}:
-            raise HTTPException(status_code=422, detail="format must be html or navigator")
+            raise HTTPException(status_code=422, detail=msg("format must be html or navigator"))
         context: dict[str, object] = {
             "configured": findings_directory is not None,
             "error": None,
@@ -2994,7 +3107,9 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         }
         if findings_directory is None:
             if format == "navigator":
-                raise HTTPException(status_code=400, detail="no findings directory is configured")
+                raise HTTPException(
+                    status_code=400, detail=msg("no findings directory is configured")
+                )
             return _page(request, "findings_attack.html", context)
         try:
             catalogue = _load_findings_catalogue()
@@ -3009,8 +3124,8 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 counts,
                 name="Olympus Vulcan finding associations",
                 description=(
-                    f"Automatic CWE associations (map {ATTACK_MAP_VERSION}). "
-                    "Scores count associations, not verified attacks or detection coverage."
+                    f"Automatic CWE associations (map {ATTACK_MAP_VERSION}). Scores count "
+                    "associations, not verified attacks or detection coverage."
                 ),
             )
             return JSONResponse(
@@ -3069,10 +3184,10 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         renderers = {"json", "md", "markdown", "html", "sarif", "csv", "pdf"}
         if chosen not in renderers:
             raise HTTPException(
-                status_code=422, detail="format must be one of json, md, html, sarif, csv, pdf"
+                status_code=422, detail=msg("format must be one of json, md, html, sarif, csv, pdf")
             )
         if findings_directory is None:
-            raise HTTPException(status_code=400, detail="no findings directory is configured")
+            raise HTTPException(status_code=400, detail=msg("no findings directory is configured"))
         try:
             catalogue = _load_findings_catalogue()
         except _FindingsUnavailable as exc:
@@ -3143,6 +3258,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             headers={
                 "Content-Disposition": f'attachment; filename="olympus-report-{slug}.{extension}"',
                 "Cache-Control": "no-store",
+                "Vary": "Accept-Language, Cookie",
             },
         )
 
@@ -3162,7 +3278,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         """
         as_json = format.strip().lower()
         if as_json not in {"", "json"}:
-            raise HTTPException(status_code=422, detail="format must be json")
+            raise HTTPException(status_code=422, detail=msg("format must be json"))
         wants_json = as_json == "json"
         context: dict[str, object] = {
             "has_current": findings_directory is not None,
@@ -3179,7 +3295,9 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
             if wants_json:
                 raise HTTPException(
                     status_code=400,
-                    detail="scan diff needs both --findings-directory and --baseline-directory",
+                    detail=msg(
+                        "scan diff needs both --findings-directory and --baseline-directory"
+                    ),
                 )
             return _page(request, "findings_diff.html", context)
         try:
@@ -3283,7 +3401,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 "status": finding.status.value,
                 "status_label": _FINDING_STATUS_LABELS.get(finding.status, finding.status.value),
                 "severity": finding.severity.value,
-                "items": view.display_items(),
+                "items": _present_finding_items(view),
                 "evidence_rows": evidence.rows(),
                 "custody_signature": evidence.custody_signature(),
                 "transitions": transitions,
@@ -3320,10 +3438,11 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
         _check_csrf(session, csrf_token)
         _rate_limit(session)
         if findings_directory is None:
-            raise HTTPException(status_code=400, detail="no findings directory is configured")
+            raise HTTPException(status_code=400, detail=msg("no findings directory is configured"))
         if findings_database is None:
             raise HTTPException(
-                status_code=400, detail="no finding lifecycle store is configured on this server"
+                status_code=400,
+                detail=msg("no finding lifecycle store is configured on this server"),
             )
         try:
             catalogue = _load_findings_catalogue()
@@ -3335,16 +3454,16 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
 
         target_status = _as_finding_status(target)
         if target_status is None:
-            raise HTTPException(status_code=422, detail="unknown target status")
+            raise HTTPException(status_code=422, detail=msg("unknown target status"))
         if target_status in SUPPRESSED_STATUSES and not reason.strip():
             raise HTTPException(
                 status_code=422,
-                detail="a reason is required to accept or dismiss a finding",
+                detail=msg("a reason is required to accept or dismiss a finding"),
             )
         if target_status is FindingStatus.CLOSED and not retest_evidence.strip():
             raise HTTPException(
                 status_code=422,
-                detail=(
+                detail=msg(
                     "closing a finding requires retest evidence: an olympus.evidence "
                     "custody id (EVD-YYYY-NNNNN) or a SHA-256 digest"
                 ),
@@ -3389,6 +3508,7 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
     @app.get("/jobs/{job_id}/events", include_in_schema=False)
     def job_events(request: Request, job_id: str, session: WebSession = reads_jobs) -> Response:
         del session
+        language = current_language()
         # WEB-A-01 resume: on an automatic reconnect the browser re-sends the id
         # of the last event it delivered as ``Last-Event-ID``. Seeding the last
         # seen state from it means a dropped stream resumes without replaying the
@@ -3411,10 +3531,12 @@ def create_web_app(settings: ApiSettings, observability: Observability | None = 
                 view = _present_job(job)
                 if view["state"] != last_state:
                     last_state = str(view["state"])
-                    payload = (
-                        f'{{"state": "{view["state"]}", '
-                        f'"label": "{view["state_label"]}", '
-                        f'"terminal": {str(view["is_terminal"]).lower()}}}'
+                    payload = json.dumps(
+                        {
+                            "state": view["state"],
+                            "label": tr(str(view["state_label"]), language),
+                            "terminal": view["is_terminal"],
+                        }
                     )
                     yield f"id: {last_state}\nevent: state\ndata: {payload}\n\n"
                 if view["is_terminal"]:

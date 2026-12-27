@@ -17,6 +17,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from olympus.core.contracts import validate_contract_header
 from olympus.core.execution import Cancellation, ExecutionPolicy, NeverCancelled
+from olympus.core.i18n import msg
 from olympus.proteus.scope import (
     ProteusScopeError,
     enforce_landing_scope,
@@ -73,7 +74,12 @@ def _validate_header(value: str, field_name: str) -> str:
         or len(normalized) > 255
         or any(character in normalized for character in "\r\n\x00")
     ):
-        raise ValueError(f"{field_name} must be non-blank, at most 255 characters, and one line")
+        raise ValueError(
+            msg(
+                "%(field_name)s must be non-blank, at most 255 characters, and one line",
+                field_name=msg(field_name),
+            )
+        )
     return normalized
 
 

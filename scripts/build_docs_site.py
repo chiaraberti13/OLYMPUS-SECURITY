@@ -10,10 +10,11 @@ of ``public/`` (``default-src 'none'; style-src 'unsafe-inline'``): no scripts, 
 remote assets, so the Markdown is rendered **server-side** here, never in the
 browser.
 
-The site chrome (landing page, navigation, section labels) is **bilingual IT/EN**;
-each document is rendered in whatever language it is written in — no machine
-translation of the bodies. Internal ``*.md`` links are rewritten to ``*.html`` so
-navigation works in the static site.
+Each document is rendered in the language it is written in, never machine translated:
+``name.it.md`` is the Italian version of ``name.md``. The language is recognised from
+the text and declared on the page, and on any passage written in the other language,
+so that screen readers pronounce it correctly. Internal ``*.md`` links are rewritten
+to ``*.html`` so navigation works in the static site.
 
 Run ``python scripts/build_docs_site.py`` to (re)generate ``public/docs/``, or
 ``--check`` to verify the committed output is current (a drift gate, like the CLI
@@ -50,7 +51,8 @@ _CSP = (
 
 _STYLE = BASE_STYLE + (
     ".skip-link:not(:focus){position:absolute;clip-path:inset(50%)}"
-    "table{display:block;overflow:auto}"
+    ".scroll{overflow-x:auto}body{overflow-wrap:break-word}img{max-width:100%;height:auto}"
+    "small{color:var(--muted)}"
     "blockquote{border-left:.25rem solid var(--stroke);margin:.8rem 0;padding:.2rem 1rem;"
     "color:var(--muted)}"
     "hr{border:none;border-top:1px solid var(--stroke);margin:2rem 0}"
@@ -162,12 +164,12 @@ def _render_table(rows: list[str]) -> str:
 
     header = cells(rows[0])
     body = [cells(r) for r in rows[2:]]
-    out = ["<table><thead><tr>"]
+    out = ["<div class='scroll' tabindex='0'><table><thead><tr>"]
     out += [f"<th>{_inline(c)}</th>" for c in header]
     out.append("</tr></thead><tbody>")
     for line in body:
         out.append("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in line) + "</tr>")
-    out.append("</tbody></table>")
+    out.append("</tbody></table></div>")
     return "".join(out)
 
 
@@ -193,7 +195,56 @@ def _render_list(items: list[tuple[int, str, str]], start: int) -> tuple[str, in
     return "".join(out), i
 
 
+# --------------------------------------------------------------------------- #
+# Language of a page and of its parts (WCAG 3.1.1 and 3.1.2)
+# --------------------------------------------------------------------------- #
+
+_ENGLISH = (
+    "the of and to is are with for that this not from by an be on when which its it as only "
+    "into without before after each"
+)
+_ITALIAN = (
+    "il lo la gli le di che per con una un non sono dei della delle del dal nel nella è e si da "
+    "al alla ogni senza prima dopo solo"
+)
+_NOT_PROSE = re.compile(r"<pre.*?</pre>|<code>.*?</code>|<[^>]*>", re.DOTALL)
+_WORD = re.compile(r"[a-zàèéìòù]+")
+
+
+def _language_scores(fragment: str) -> tuple[int, int]:
+    """Count the common English and Italian words of a piece of HTML."""
+    words = _WORD.findall(_NOT_PROSE.sub(" ", fragment).lower())
+    english, italian = set(_ENGLISH.split()), set(_ITALIAN.split())
+    return sum(w in english for w in words), sum(w in italian for w in words)
+
+
+def _page_language(rendered: str) -> str:
+    english, italian = _language_scores(rendered)
+    return "it" if italian > english else "en"
+
+
+def _mark_language(block: str, page_language: str) -> str:
+    """Declare the language of a block written in the other one, when it is evident."""
+    english, italian = _language_scores(block)
+    other, own = (english, italian) if page_language == "it" else (italian, english)
+    if other < 3 or other < 4 * own or not block.startswith("<"):
+        return block
+    code = "en" if page_language == "it" else "it"
+    return re.sub(r"^<(\w+)", rf"<\1 lang='{code}'", block, count=1)
+
+
+def render_page_body(md: str) -> tuple[str, str]:
+    """Return the document as HTML and the language to declare for the page."""
+    blocks = render_blocks(md)
+    language = _page_language("".join(blocks))
+    return "".join(_mark_language(block, language) for block in blocks), language
+
+
 def render_markdown(md: str) -> str:
+    return "".join(render_blocks(md))
+
+
+def render_blocks(md: str) -> list[str]:
     md = re.sub(r"<!--.*?-->", "", md, flags=re.DOTALL)
     lines = md.replace("\r\n", "\n").split("\n")
     out: list[str] = []
@@ -219,7 +270,8 @@ def render_markdown(md: str) -> str:
                 buf.append(lines[i])
                 i += 1
             i += 1  # closing fence
-            out.append(f"<pre><code>{html.escape(chr(10).join(buf), quote=False)}</code></pre>")
+            code = html.escape("\n".join(buf), quote=False)
+            out.append(f"<pre tabindex='0'><code>{code}</code></pre>")
             continue
         heading = _HEADING.match(line)
         if heading:
@@ -256,8 +308,16 @@ def render_markdown(md: str) -> str:
             continue
         if _LIST_ITEM.match(line):
             items: list[tuple[int, str, str]] = []
-            while i < n and (m := _LIST_ITEM.match(lines[i])) is not None:
-                items.append((len(m.group("indent")), m.group("marker"), m.group("body")))
+            while i < n and lines[i].strip():
+                m = _LIST_ITEM.match(lines[i])
+                if m is not None:
+                    items.append((len(m.group("indent")), m.group("marker"), m.group("body")))
+                elif lines[i][0].isspace() and not _block_starts(lines[i], lines, i):
+                    # A wrapped line continues the item above it.
+                    indent, marker, text = items[-1]
+                    items[-1] = (indent, marker, f"{text} {lines[i].strip()}")
+                else:
+                    break
                 i += 1
             rendered, _ = _render_list(items, 0)
             out.append(rendered)
@@ -269,7 +329,7 @@ def render_markdown(md: str) -> str:
             buf.append(lines[i])
             i += 1
         out.append(f"<p>{_inline(' '.join(s.strip() for s in buf))}</p>")
-    return "".join(out)
+    return out
 
 
 def _block_starts(line: str, lines: list[str], i: int) -> bool:
@@ -291,6 +351,7 @@ def _block_starts(line: str, lines: list[str], i: int) -> bool:
 class Doc:
     rel: str  # posix path relative to docs/, e.g. "architecture/adr-009.md"
     title: str
+    language: str
 
     @property
     def href(self) -> str:
@@ -313,7 +374,8 @@ def _discover() -> list[Doc]:
     docs = []
     for path in sorted(DOCS.rglob("*.md")):
         rel = path.relative_to(DOCS).as_posix()
-        docs.append(Doc(rel=rel, title=_title_of(path)))
+        _, language = render_page_body(path.read_text(encoding="utf-8"))
+        docs.append(Doc(rel=rel, title=_title_of(path), language=language))
     return docs
 
 
@@ -322,23 +384,38 @@ def _depth_prefix(rel: str) -> str:
     return "../" * rel.count("/")
 
 
-def _page(title: str, body: str, *, up: str, lang: str = "en") -> str:
-    skip_label = "Vai al contenuto" if lang == "it" else "Skip to content"
+_CHROME = {
+    "en": ("Skip to content", "Main", "All documents", "Demo", "Code", "Generated from"),
+    "it": ("Vai al contenuto", "Principale", "Tutti i documenti", "Demo", "Codice", "Generata da"),
+}
+
+
+def _page(
+    title: str, body: str, *, up: str, lang: str = "en", description: str = "", other: str = ""
+) -> str:
+    skip, main, every, demo, code, source = _CHROME[lang]
+    home = f"{up}../it/index.html" if lang == "it" else f"{up}../index.html"
+    if other:
+        target = "en" if lang == "it" else "it"
+        name = "English" if lang == "it" else "Italiano"
+        other = f"<a href='{other}' lang='{target}' hreflang='{target}'>{name}</a>"
+    summary = html.escape(description or f"Olympus Security — {title}")
     return (
         f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
         f'<meta http-equiv="Content-Security-Policy" content="{_CSP}">'
-        f"<title>{html.escape(title)}</title>{ICON_LINK}<style>{_STYLE}</style></head><body>"
-        f"<a class='skip-link' href='#main-content'>{skip_label}</a>"
-        f"<header lang='en'><p class='brand'>{BRAND}</p>"
-        f"<nav><a href='{up}index.html'>Index</a>"
-        f"<a href='{up}../index.html'>Site home</a>"
-        "<a href='https://github.com/chiaraberti13/OLYMPUS-SECURITY'>Code</a></nav>"
+        f"<title>{html.escape(title)}</title><meta name='description' content='{summary}'>"
+        f"{ICON_LINK}<style>{_STYLE}</style></head><body>"
+        f"<a class='skip-link' href='#main-content'>{skip}</a>"
+        f"<header><p class='brand'>{BRAND}</p>"
+        # "../docs/" and not "": the host serves the index at /docs, without a final slash.
+        f"<nav aria-label='{main}'><a href='{up}../docs/index.html'>{every}</a>"
+        f"<a href='{home}'>{demo}</a>"
+        f"<a href='https://github.com/chiaraberti13/OLYMPUS-SECURITY'>{code}</a>{other}</nav>"
         "</header>"
         f"<main id='main-content' tabindex='-1'>{body}</main>"
-        "<footer lang='en'>Generated by <code>scripts/build_docs_site.py</code> · "
-        f"{_GENERATED.strftime('%Y-%m-%d')} · source of truth: <code>docs/</code>.</footer>"
-        "</body></html>"
+        f"<footer>{source} <code>docs/</code> · <code>scripts/build_docs_site.py</code> · "
+        f"{_GENERATED.strftime('%Y-%m-%d')}</footer></body></html>"
     )
 
 
@@ -355,27 +432,40 @@ def _section_of(rel: str) -> str:
     return rel.split("/", 1)[0] if "/" in rel else ""
 
 
+_LANGUAGE_NAMES = {"en": "English", "it": "Italiano"}
+
+
 def _index_html(docs: Iterable[Doc]) -> str:
     groups: dict[str, list[Doc]] = {}
     for doc in docs:
         groups.setdefault(_section_of(doc.rel), []).append(doc)
     body = [
-        "<p class='lead'>Static, offline documentation rendered from the "
-        "<code>docs/</code> source tree. &mdash; Documentazione statica e offline "
-        "generata dalla sorgente <code>docs/</code>.</p>"
+        "<h1>Documentation · <span lang='it'>Documentazione</span></h1>"
+        "<p class='lead'>Each document shows the language it is written in.</p>"
+        "<p class='lead' lang='it'>Accanto a ogni documento è indicata la lingua in cui è "
+        "scritto.</p>"
     ]
     for key in sorted(groups, key=lambda k: (k != "", k)):
         en, it = _SECTIONS.get(key, (key or "General", key or "Generale"))
-        label = en if en == it else f"{en} · {it}"
-        body.append(f"<div class='section'><h2>{html.escape(label)}</h2><ul class='docs'>")
+        label = html.escape(en)
+        if en != it:
+            label += f" · <span lang='it'>{html.escape(it)}</span>"
+        body.append(f"<div class='section'><h2>{label}</h2><ul class='docs'>")
         for doc in sorted(groups[key], key=lambda d: d.title.lower()):
+            lang = "" if doc.language == "en" else f" lang='{doc.language}'"
             body.append(
-                f"<li><a href='{html.escape(doc.href, quote=True)}'>"
-                f"{html.escape(doc.title)}</a> "
-                f"<code>{html.escape(doc.rel)}</code></li>"
+                f"<li><a href='../docs/{html.escape(doc.href, quote=True)}'{lang}>"
+                f"{html.escape(doc.title)}</a> <small>{_LANGUAGE_NAMES[doc.language]} · "
+                f"<code>{html.escape(doc.rel)}</code></small></li>"
             )
         body.append("</ul></div>")
-    return _page("OLYMPUS-SECURITY — Documentation", "".join(body), up="")
+    return _page("Olympus Security — Documentation", "".join(body), up="")
+
+
+def _counterpart(rel: str) -> str:
+    """Return the file name of the same guide in the other language, if there is one."""
+    name = rel.removesuffix(".it.md") + ".md" if rel.endswith(".it.md") else rel[:-3] + ".it.md"
+    return posixpath.basename(name) if (DOCS / name).is_file() else ""
 
 
 def _build() -> dict[Path, str]:
@@ -386,8 +476,11 @@ def _build() -> dict[Path, str]:
         md = (DOCS / doc.rel).read_text(encoding="utf-8")
         up = _depth_prefix(doc.rel)
         _BASE_DIR = posixpath.dirname(f"docs/{doc.rel}")
-        lang = "it" if md.startswith("<!-- lang: it -->\n") else "en"
-        files[doc.out_path] = _page(doc.title, render_markdown(md), up=up, lang=lang)
+        body, lang = render_page_body(md)
+        other = _counterpart(doc.rel)
+        files[doc.out_path] = _page(
+            doc.title, body, up=up, lang=lang, other=other and other[:-3] + ".html"
+        )
     _BASE_DIR = "docs"
     return files
 

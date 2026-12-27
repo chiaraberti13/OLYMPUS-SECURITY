@@ -48,7 +48,7 @@
     // state. Surface the drop instead of silently freezing the live feed.
     status.setAttribute("data-connection", "reconnecting");
     if (note) {
-      note.textContent = "Connessione interrotta — riconnessione in corso…";
+      note.textContent = note.getAttribute("data-reconnecting") || "";
     }
   };
 })();

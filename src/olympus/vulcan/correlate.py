@@ -37,6 +37,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from olympus.core.enums import Confidence, EpistemicClass
+from olympus.core.i18n import msg
 from olympus.core.models import Event, Finding
 from olympus.metis.models import Indicator
 from olympus.vulcan.aggregate import merge_duplicate_findings
@@ -218,9 +219,12 @@ def correlate_findings(findings: Sequence[Finding]) -> tuple[Correlation, ...]:
                 key=asset,
                 members=tuple(sorted(members_by_asset[asset])),
                 sources=source_list,
-                reason=(
-                    f"Asset {asset} is reported by {len(source_list)} distinct tool "
-                    f"sources ({', '.join(source_list)})."
+                reason=msg(
+                    "Asset %(asset)s is reported by %(source_list)s distinct tool sources "
+                    "(%(source_list_2)s).",
+                    asset=asset,
+                    source_list=len(source_list),
+                    source_list_2=", ".join(source_list),
                 ),
                 confidence=Confidence.HIGH,
                 epistemic_class=EpistemicClass.DETERMINISTIC_RESULT,
@@ -237,8 +241,11 @@ def correlate_findings(findings: Sequence[Finding]) -> tuple[Correlation, ...]:
                 key=cve,
                 members=tuple(sorted(members_by_cve[cve])),
                 sources=asset_list,
-                reason=(
-                    f"{cve} affects {len(asset_list)} distinct assets ({', '.join(asset_list)})."
+                reason=msg(
+                    "%(cve)s affects %(asset_list)s distinct assets (%(asset_list_2)s).",
+                    cve=cve,
+                    asset_list=len(asset_list),
+                    asset_list_2=", ".join(asset_list),
                 ),
                 confidence=Confidence.HIGH,
                 epistemic_class=EpistemicClass.DETERMINISTIC_RESULT,
@@ -255,10 +262,13 @@ def correlate_findings(findings: Sequence[Finding]) -> tuple[Correlation, ...]:
                 key=cwe,
                 members=tuple(sorted(members_by_cwe[cwe])),
                 sources=asset_list,
-                reason=(
-                    f"Weakness class {cwe} appears on {len(asset_list)} distinct assets "
-                    f"({', '.join(asset_list)}) — a lead that this weakness may be systemic, "
-                    "to review; not proof the assets share the same vulnerability."
+                reason=msg(
+                    "Weakness class %(cwe)s appears on %(asset_list)s distinct assets "
+                    "(%(asset_list_2)s) — a lead that this weakness may be systemic, to review; not"
+                    " proof the assets share the same vulnerability.",
+                    cwe=cwe,
+                    asset_list=len(asset_list),
+                    asset_list_2=", ".join(asset_list),
                 ),
                 confidence=Confidence.LOW,
                 epistemic_class=EpistemicClass.UNVERIFIED_HYPOTHESIS,
@@ -276,9 +286,13 @@ def correlate_findings(findings: Sequence[Finding]) -> tuple[Correlation, ...]:
                 key=evidence_ref,
                 members=member_list,
                 sources=source_list,
-                reason=(
-                    f"Evidence {evidence_ref} corroborates {len(member_list)} distinct "
-                    f"findings from {len(source_list)} source(s) ({', '.join(source_list)})."
+                reason=msg(
+                    "Evidence %(evidence_ref)s corroborates %(member_list)s distinct findings from "
+                    "%(source_list)s source(s) (%(source_list_2)s).",
+                    evidence_ref=evidence_ref,
+                    member_list=len(member_list),
+                    source_list=len(source_list),
+                    source_list_2=", ".join(source_list),
                 ),
                 confidence=Confidence.HIGH,
                 epistemic_class=EpistemicClass.DETERMINISTIC_RESULT,
@@ -352,11 +366,15 @@ def correlate_indicators_with_events(
                 key=f"{indicator_type}:{value}",
                 members=member_list,
                 sources=source_list,
-                reason=(
-                    f"Indicator {value} ({indicator_type}) from CTI source(s) "
-                    f"[{cti_source_list}] was observed in {len(member_list)} Apollo "
-                    f"event(s) from source(s) ({', '.join(source_list)}); a lead to "
-                    f"verify, not a proven compromise."
+                reason=msg(
+                    "Indicator %(value)s (%(indicator_type)s) from CTI source(s) "
+                    "[%(cti_source_list)s] was observed in %(member_list)s Apollo event(s) from "
+                    "source(s) (%(source_list)s); a lead to verify, not a proven compromise.",
+                    value=value,
+                    indicator_type=indicator_type,
+                    cti_source_list=cti_source_list,
+                    member_list=len(member_list),
+                    source_list=", ".join(source_list),
                 ),
                 confidence=Confidence.MEDIUM,
                 epistemic_class=EpistemicClass.SUGGESTED_CORRELATION,

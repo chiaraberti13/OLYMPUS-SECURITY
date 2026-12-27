@@ -1,50 +1,48 @@
 {% extends "base.html" %}
-{% block title %}Argus CT subdomains · Olympus{% endblock %}
+{% block title %}{{ _("Argus CT subdomains") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Argus Certificate Transparency workbench</h1>
+  <h1>{{ _("Argus Certificate Transparency workbench") }}</h1>
   <p class="muted">
-    Extract in-domain subdomains from a Certificate Transparency export, offline.
+    {% trans trimmed %}Extract in-domain subdomains from a Certificate Transparency export, offline.
     Paste the exact JSON array returned by crt.sh (<code>?output=json</code>) for a
     domain and this page parses it locally with the same core as
     <code>olympus argus ct</code>. No Certificate Transparency query is issued from
     here — only names that are a subdomain of the given domain and are conservative
-    ASCII DNS hostnames are returned, deduplicated and sorted.
+    ASCII DNS hostnames are returned, deduplicated and sorted.{% endtrans %}
   </p>
   <p class="risk-banner risk-passive">
-    Educational, training and research use only, on domains you own or are
-    explicitly authorized to assess. Passive OSINT parsing of data you provide; no
-    network access.
+    {{ _("Educational, training and research use only, on domains you own or are explicitly authorized to assess. Passive OSINT parsing of data you provide; no network access.") }}
   </p>
 </section>
 
 <section class="card">
-  <h2>Extract subdomains</h2>
+  <h2>{{ _("Extract subdomains") }}</h2>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/argus/ct-subdomains">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="domain">Domain</label>
+    <label for="domain">{{ _("Domain") }}</label>
     <input id="domain" name="domain" value="{{ domain }}" required placeholder="example.com">
-    <label for="payload">crt.sh JSON response</label>
+    <label for="payload">{{ _("crt.sh JSON response") }}</label>
     <textarea id="payload" name="payload" rows="12" required placeholder='[{"name_value":"www.example.com\nmail.example.com"}]'>{{ payload_text }}</textarea>
-    <button type="submit">Extract</button>
+    <button type="submit">{{ _("Extract") }}</button>
   </form>
 </section>
 
 {% if result is not none %}
 <section class="card">
-  <h2>Result</h2>
+  <h2>{{ _("Result") }}</h2>
   <p>
-    Domain <code>{{ result.domain }}</code> ·
-    {{ result.subdomain_count }} subdomain(s)
+    {% trans trimmed domain=result.domain %}Domain <code>{{ domain }}</code>{% endtrans %} ·
+    {% trans trimmed subdomain_count=result.subdomain_count %}{{ subdomain_count }} subdomain(s){% endtrans %}
   </p>
   {% if result.subdomains %}
-  <div class="table-wrap" tabindex="0" role="group" aria-label="Result table"><table>
-    <thead><tr><th>Subdomain</th></tr></thead>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Result table') }}"><table>
+    <thead><tr><th>{{ _("Subdomain") }}</th></tr></thead>
     <tbody>{% for name in result.subdomains %}<tr><td><code>{{ name }}</code></td></tr>{% endfor %}</tbody>
   </table></div>
   {% else %}
-  <p class="muted">No in-domain subdomains were found in the submitted export.</p>
+  <p class="muted">{{ _("No in-domain subdomains were found in the submitted export.") }}</p>
   {% endif %}
 </section>
 {% endif %}

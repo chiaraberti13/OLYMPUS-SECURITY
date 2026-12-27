@@ -1,65 +1,64 @@
 {% extends "base.html" %}
-{% block title %}Metis CTI extraction · Olympus{% endblock %}
+{% block title %}{{ _("Metis CTI extraction") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Metis CTI extraction workbench</h1>
+  <h1>{{ _("Metis CTI extraction workbench") }}</h1>
   <p class="muted">
-    Extract and normalize indicators of compromise from a free-text report, a
+    {% trans trimmed %}Extract and normalize indicators of compromise from a free-text report, a
     <code>STIX 2.1</code> bundle or a <code>MISP</code> event. Parsing is local and
     offline: this page performs no collection, enrichment or network access. Any
     input that cannot be faithfully imported is listed as <em>skipped</em> with a
-    reason — it is never silently dropped.
+    reason — it is never silently dropped.{% endtrans %}
   </p>
   <p class="risk-banner risk-passive">
-    Educational, training and research use only, on data you own or are explicitly
-    authorized to process.
+    {{ _("Educational, training and research use only, on data you own or are explicitly authorized to process.") }}
   </p>
 </section>
 
 <section class="card">
-  <h2>Extract indicators</h2>
+  <h2>{{ _("Extract indicators") }}</h2>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/metis/extract">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="source_format">Input format</label>
+    <label for="source_format">{{ _("Input format") }}</label>
     <select id="source_format" name="source_format">
       {% for value, label in formats %}
       <option value="{{ value }}" {% if source_format == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <label for="text">Threat-intel input</label>
-    <textarea id="text" name="text" rows="12" required placeholder="Paste a report, a STIX bundle, or a MISP event…">{{ source_text }}</textarea>
-    <button type="submit">Extract</button>
+    <label for="text">{{ _("Threat-intel input") }}</label>
+    <textarea id="text" name="text" rows="12" required placeholder="{{ _('Paste a report, a STIX bundle, or a MISP event…') }}">{{ source_text }}</textarea>
+    <button type="submit">{{ _("Extract") }}</button>
   </form>
 </section>
 
 {% if result is not none %}
 <section class="card">
-  <h2>Result</h2>
+  <h2>{{ _("Result") }}</h2>
   <p>
-    Format <code>{{ result.source_format }}</code> ·
-    {{ result.indicators | length }} indicator(s) ·
-    {{ result.skipped | length }} skipped
+    {% trans trimmed source_format=result.source_format %}Format <code>{{ source_format }}</code>{% endtrans %} ·
+    {% trans trimmed indicators=result.indicators | length %}{{ indicators }} indicator(s){% endtrans %} ·
+    {% trans trimmed skipped=result.skipped | length %}{{ skipped }} skipped{% endtrans %}
   </p>
   {% if result.indicators %}
-  <div class="table-wrap" tabindex="0" role="group" aria-label="Result table"><table>
-    <thead><tr><th>Type</th><th>Value</th></tr></thead>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Result table') }}"><table>
+    <thead><tr><th>{{ _("Type") }}</th><th>{{ _("Value") }}</th></tr></thead>
     <tbody>{% for item in result.indicators %}<tr>
       <td><code>{{ item.indicator_type.value }}</code></td>
       <td>{{ item.value }}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}
-  <p class="muted">No indicators were extracted from the submitted input.</p>
+  <p class="muted">{{ _("No indicators were extracted from the submitted input.") }}</p>
   {% endif %}
 
   {% if result.skipped %}
   <p role="status">
-    {{ result.skipped | length }} element(s) skipped. Unparsed or unmapped input has
-    not been imported; an empty indicator set does not imply the input was clean.
+    {% trans trimmed skipped=result.skipped | length %}{{ skipped }} element(s) skipped. Unparsed or unmapped input has
+    not been imported; an empty indicator set does not imply the input was clean.{% endtrans %}
   </p>
-  <div class="table-wrap" tabindex="0" role="group" aria-label="Result table"><table>
-    <thead><tr><th>Element</th><th>Reason</th></tr></thead>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Result table') }}"><table>
+    <thead><tr><th>{{ _("Element") }}</th><th>{{ _("Reason") }}</th></tr></thead>
     <tbody>{% for item in result.skipped %}<tr>
       <td>{{ item.value }}</td><td>{{ item.reason }}</td>
     </tr>{% endfor %}</tbody>

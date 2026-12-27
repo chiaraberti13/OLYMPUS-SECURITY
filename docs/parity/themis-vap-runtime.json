@@ -742,6 +742,12 @@
     {
       "surface": "web",
       "method": "POST",
+      "path": "/language",
+      "handler": "choose_language"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
       "path": "/logout",
       "handler": "logout"
     },

@@ -14,7 +14,7 @@
 
 > Un’unica CLI con controllo dello scope per assessment, rilevamento, raccolta delle evidenze e reporting di sicurezza.
 
-<p align="center"><a href="https://olympus-security-phi.vercel.app"><strong>Demo live</strong></a> · <a href="SECURITY.md">Sicurezza</a> · <a href="LICENSE">Licenza principale</a> · <a href="THIRD_PARTY_NOTICES.md">Licenze di terze parti</a></p>
+<p align="center"><a href="https://olympus-security-phi.vercel.app/it"><strong>Demo live</strong></a> · <a href="SECURITY.md">Sicurezza</a> · <a href="LICENSE">Licenza principale</a> · <a href="THIRD_PARTY_NOTICES.md">Licenze di terze parti</a></p>
 
 ---
 
@@ -200,7 +200,7 @@ Un'esecuzione parziale non viene mai riportata come pulita; vedi
   `OLYMPUS_NUMVERIFY_KEY`) e **non** vengono mai loggati, esportati o inseriti
   nei report.
 
-Vedi [`docs/configuration.md`](docs/configuration.md) per precedenza e validazione
+Vedi [`docs/configuration.it.md`](docs/configuration.it.md) per precedenza e validazione
 e [`docs/observability.md`](docs/observability.md) per metriche limitate, scraping
 autenticato e correlazione delle trace.
 
@@ -223,7 +223,7 @@ examples/             # file di scope, piani, input/output di esempio
 tests/                # test unitari e di contratto, offline e deterministici
 ```
 
-Vedi la [guida dell'interfaccia terminale](docs/tui.md) per navigazione,
+Vedi la [guida dell'interfaccia terminale](docs/tui.it.md) per navigazione,
 esecuzione e comportamento di sicurezza.
 
 ## 🧪 Sviluppo
@@ -395,7 +395,7 @@ Transparency **Argus** (`/argus`, `POST /api/v1/argus/ct-subdomains`) che estrae
 sottodomini in-dominio da un export crt.sh JSON incollato, offline; e il workbench
 di fingerprint **Artemis** (`/artemis`, `POST /api/v1/artemis/fingerprint`) che
 confronta passivamente una risposta HTTP acquisita con le signature tecnologiche.
-Vedi [`docs/web.md`](docs/web.md).
+Vedi la [guida all'interfaccia Web](docs/web-guide.it.md) e il [riferimento tecnico](docs/web.md).
 
 Per i deployment multiutente l'API accetta anche bearer OIDC verificati offline
 con issuer, audience e JWKS locale fissati (`--oidc-issuer`,

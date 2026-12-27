@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Advanced · Olympus{% endblock %}
+{% block title %}{{ _("Advanced") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Advanced mode</h1>
+  <h1>{{ _("Advanced mode") }}</h1>
   <p class="muted">
-    Expert entry points on the <strong>same backend and the same controls</strong> as the
+    {% trans trimmed %}Expert entry points on the <strong>same backend and the same controls</strong> as the
     guided flow. Every tool here is authorized server-side; this page only shows which ones
     your identity may reach. A tool you lack the scope for is listed but not linked — opening
-    it would still be refused by that endpoint.
+    it would still be refused by that endpoint.{% endtrans %}
   </p>
   {% for group in groups %}
   <h2>{{ group.name }}</h2>
@@ -18,7 +18,7 @@
       <a href="{{ tool.href }}">{{ tool.label }}</a>
       {% else %}
       <span class="muted">{{ tool.label }}</span>
-      <span class="badge badge-warn">requires <code>{{ tool.scope }}</code></span>
+      <span class="badge badge-warn">{% trans trimmed scope=tool.scope %}requires <code>{{ scope }}</code>{% endtrans %}</span>
       {% endif %}
       <br><span class="muted">{{ tool.description }}</span>
     </li>

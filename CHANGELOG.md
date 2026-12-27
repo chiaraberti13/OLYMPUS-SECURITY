@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — English and Italian (I18N-1, DEMO-4, DOCS-3)
+
+- **Web interface:** every page, form, message and downloaded HTML, Markdown or PDF
+  report is available in English and Italian. The first visit follows the browser; the
+  button in the header changes the language and remembers it. The API, JSON, CSV and
+  SARIF stay unchanged.
+- **Public demo:** English at `/`, Italian at `/it`, with a new first page that says who
+  Olympus is for, a description and a preview image for shared links, one notice per page
+  and tables that scroll inside the page on a phone.
+- **Documentation:** installation, configuration, terminal interface and a new Web user
+  guide in both languages. Every page declares the language it is written in.
+
+### Fixed
+
+- The links of the online documentation index returned 404, because the host serves that
+  page without a final slash.
+- Exported HTML reports adapt to phone screens.
+
 ### Security — scope exclusions and sign-in (SEC-7, SEC-8, SEC-9, SEC-10)
 
 - **Scope exclusions (SEC-10):** Helios and Artemis now enforce `excluded_networks`;

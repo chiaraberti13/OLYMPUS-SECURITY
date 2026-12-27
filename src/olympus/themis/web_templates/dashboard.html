@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Overview · Olympus{% endblock %}
+{% block title %}{{ _("Overview") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Overview</h1>
+  <h1>{{ _("Overview") }}</h1>
   <p class="muted">
-    Signed in as <strong>{{ identity_id }}</strong>
+    {% trans trimmed identity_id %}Signed in as <strong>{{ identity_id }}</strong>{% endtrans %}
   </p>
   <details>
-    <summary>Your permissions</summary>
+    <summary>{{ _("Your permissions") }}</summary>
     <p class="muted">{{ scopes | join(", ") }}</p>
   </details>
   <div class="tiles">
-    <div class="tile"><span class="tile-value">{{ total }}</span><span class="tile-label">jobs total</span></div>
+    <div class="tile"><span class="tile-value">{{ total }}</span><span class="tile-label">{{ _("jobs total") }}</span></div>
     {% for state, count in histogram.items() %}
     <div class="tile"><span class="tile-value">{{ count }}</span><span class="tile-label">{{ state | label }}</span></div>
     {% endfor %}
@@ -19,53 +19,53 @@
 </section>
 {% if system_status %}
 <section class="card">
-  <h2>System status</h2>
+  <h2>{{ _("System status") }}</h2>
   <p class="muted">
     Olympus <code>{{ system_status.version }}</code> ·
-    ATT&CK map <code>{{ system_status.attack_map_version }}</code> ·
-    {{ system_status.configured }} of {{ system_status.subsystems | length }} optional subsystems configured
+    {% trans trimmed attack_map_version=system_status.attack_map_version %}ATT&CK map <code>{{ attack_map_version }}</code>{% endtrans %} ·
+    {% trans trimmed configured=system_status.configured, subsystems=system_status.subsystems | length %}{{ configured }} of {{ subsystems }} optional subsystems configured{% endtrans %}
   </p>
-  <div class="table-wrap" role="region" aria-label="System status table" tabindex="0"><table>
-    <thead><tr><th>Subsystem</th><th>Source</th><th>Status</th></tr></thead>
+  <div class="table-wrap" role="region" aria-label="{{ _('System status table') }}" tabindex="0"><table>
+    <thead><tr><th>{{ _("Subsystem") }}</th><th>{{ _("Source") }}</th><th>{{ _("Status") }}</th></tr></thead>
     <tbody>{% for item in system_status.subsystems %}<tr>
       <td>{{ item.name }}</td>
       <td><code>{{ item.detail }}</code></td>
-      <td>{% if item.ready %}<span class="risk-tag risk-passive">configured</span>{% else %}<span class="risk-tag">not configured</span>{% endif %}</td>
+      <td>{% if item.ready %}<span class="risk-tag risk-passive">{{ _("configured") }}</span>{% else %}<span class="risk-tag">{{ _("not configured") }}</span>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
 </section>
 {% endif %}
 {% if assessment_progress %}
 <section class="card">
-  <h2>Assessment progress</h2>
+  <h2>{{ _("Assessment progress") }}</h2>
   <div class="tiles">
-    <div class="tile"><span class="tile-value">{{ assessment_progress.percent }}%</span><span class="tile-label">complete</span></div>
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/jobs">{{ assessment_progress.active }}</a></span><span class="tile-label">in flight</span></div>
-    <div class="tile"><span class="tile-value">{{ assessment_progress.done }}</span><span class="tile-label">finished</span></div>
-    <div class="tile"><span class="tile-value">{{ assessment_progress.clean }}</span><span class="tile-label">clean completions</span></div>
+    <div class="tile"><span class="tile-value">{{ assessment_progress.percent }}%</span><span class="tile-label">{{ _("complete") }}</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/jobs">{{ assessment_progress.active }}</a></span><span class="tile-label">{{ _("in flight") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ assessment_progress.done }}</span><span class="tile-label">{{ _("finished") }}</span></div>
+    <div class="tile"><span class="tile-value">{{ assessment_progress.clean }}</span><span class="tile-label">{{ _("clean completions") }}</span></div>
   </div>
 </section>
 {% endif %}
 {% if findings_summary %}
 <section class="card">
-  <h2>ATT&CK finding associations</h2>
-  <p>{{ findings_summary.attack_mapped }} mapped findings · {{ findings_summary.attack_techniques }} distinct techniques.</p>
+  <h2>{% trans trimmed %}ATT&CK finding associations{% endtrans %}</h2>
+  <p>{% trans trimmed attack_mapped=findings_summary.attack_mapped %}{{ attack_mapped }} mapped findings{% endtrans %} · {% trans trimmed attack_techniques=findings_summary.attack_techniques %}{{ attack_techniques }} distinct techniques.{% endtrans %}</p>
   {% if findings_summary.attack_tactics %}
-  <h3>Tactic coverage</h3>
-  <div class="table-wrap" tabindex="0" role="group" aria-label="Tactic coverage table"><table>
-    <thead><tr><th>Tactic</th><th>Techniques</th></tr></thead>
+  <h3>{{ _("Tactic coverage") }}</h3>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Tactic coverage table') }}"><table>
+    <thead><tr><th>{{ _("Tactic") }}</th><th>{{ _("Techniques") }}</th></tr></thead>
     <tbody>{% for item in findings_summary.attack_tactics %}<tr>
       <td>{{ item.tactic }}</td><td>{{ item.techniques }}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% endif %}
-  <p class="muted">Automatic CWE associations, not verified attacks or detection coverage.</p>
-  <a href="/findings/attack">Review mapping evidence and export Navigator layer</a>
+  <p class="muted">{{ _("Automatic CWE associations, not verified attacks or detection coverage.") }}</p>
+  <a href="/findings/attack">{{ _("Review mapping evidence and export Navigator layer") }}</a>
 </section>
 <section class="card">
-  <h2>Findings by severity</h2>
+  <h2>{{ _("Findings by severity") }}</h2>
   <div class="tiles">
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/findings">{{ findings_summary.total }}</a></span><span class="tile-label">findings total</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/findings">{{ findings_summary.total }}</a></span><span class="tile-label">{{ _("findings total") }}</span></div>
     {% for level in findings_summary.levels %}
     <div class="tile">
       <span class="tile-value"><a class="button-link" href="/findings?severity={{ level.severity }}">{{ level.count }}</a></span>
@@ -74,7 +74,7 @@
     {% endfor %}
   </div>
   {% if findings_summary.sources %}
-  <h3>By source</h3>
+  <h3>{{ _("By source") }}</h3>
   <div class="tiles">
     {% for item in findings_summary.sources %}
     <div class="tile">
@@ -85,7 +85,7 @@
   </div>
   {% endif %}
   {% if findings_summary.assets %}
-  <h3>Top assets by exposure</h3>
+  <h3>{{ _("Top assets by exposure") }}</h3>
   <div class="tiles">
     {% for item in findings_summary.assets %}
     <div class="tile">
@@ -99,26 +99,26 @@
 {% endif %}
 {% if findings_unavailable %}
 <section class="card" role="alert">
-  <h2>Findings unavailable</h2>
-  <p>The configured findings store could not be read. Overview totals are not available.</p>
+  <h2>{{ _("Findings unavailable") }}</h2>
+  <p>{{ _("The configured findings store could not be read. Overview totals are not available.") }}</p>
 </section>
 {% endif %}
 {% if scanner_readiness %}
 <section class="card">
-  <h2>Scanner readiness</h2>
+  <h2>{{ _("Scanner readiness") }}</h2>
   <div class="tiles">
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.ready }}</a></span><span class="tile-label">ready to run</span></div>
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.available }}</a></span><span class="tile-label">installed</span></div>
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.adapted }}</a></span><span class="tile-label">adapted</span></div>
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.catalogued }}</a></span><span class="tile-label">catalogued</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.ready }}</a></span><span class="tile-label">{{ _("ready to run") }}</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.available }}</a></span><span class="tile-label">{{ _("installed") }}</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.adapted }}</a></span><span class="tile-label">{{ _("adapted") }}</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/tools">{{ scanner_readiness.catalogued }}</a></span><span class="tile-label">{{ _("catalogued") }}</span></div>
   </div>
 </section>
 {% endif %}
 {% if incident_summary %}
 <section class="card">
-  <h2>Incidents by status</h2>
+  <h2>{{ _("Incidents by status") }}</h2>
   <div class="tiles">
-    <div class="tile"><span class="tile-value"><a class="button-link" href="/incidents">{{ incident_summary.total }}</a></span><span class="tile-label">incidents total</span></div>
+    <div class="tile"><span class="tile-value"><a class="button-link" href="/incidents">{{ incident_summary.total }}</a></span><span class="tile-label">{{ _("incidents total") }}</span></div>
     {% for item in incident_summary.statuses %}
     <div class="tile">
       <span class="tile-value">{{ item.count }}</span>
@@ -130,15 +130,15 @@
 {% endif %}
 {% if incidents_unavailable %}
 <section class="card" role="alert">
-  <h2>Incidents unavailable</h2>
-  <p>The configured incident store could not be read. Overview totals are not available. <a href="/incidents">Review incident store status</a>.</p>
+  <h2>{{ _("Incidents unavailable") }}</h2>
+  <p>{% trans trimmed %}The configured incident store could not be read. Overview totals are not available. <a href="/incidents">Review incident store status</a>.{% endtrans %}</p>
 </section>
 {% endif %}
 <section class="card">
-  <h2>Recent jobs</h2>
+  <h2>{{ _("Recent jobs") }}</h2>
   {% if recent %}
-  <div class="table-wrap" role="region" aria-label="Recent jobs" tabindex="0"><table>
-    <thead><tr><th>Job</th><th>Scanner</th><th>Target</th><th>State</th><th>Updated</th></tr></thead>
+  <div class="table-wrap" role="region" aria-label="{{ _('Recent jobs') }}" tabindex="0"><table>
+    <thead><tr><th>{{ _("Job") }}</th><th>{{ _("Scanner") }}</th><th>{{ _("Target") }}</th><th>{{ _("State") }}</th><th>{{ _("Updated") }}</th></tr></thead>
     <tbody>
       {% for job in recent %}
       <tr>
@@ -152,7 +152,7 @@
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted">No jobs yet. <a href="/assessments/new">Start an assessment</a>.</p>
+  <p class="muted">{% trans trimmed %}No jobs yet. <a href="/assessments/new">Start an assessment</a>.{% endtrans %}</p>
   {% endif %}
 </section>
 {% endblock %}

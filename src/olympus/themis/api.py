@@ -44,6 +44,7 @@ from olympus.athena.application.profiles import profiles as scan_profiles
 from olympus.athena.application.registry import active_adapters
 from olympus.athena.domain.contracts import AssessmentPlan, Target
 from olympus.core.execution import StructuredAuditRecord, append_structured_audit
+from olympus.core.i18n import msg
 from olympus.core.models import Alert, Engagement, Event, Finding
 from olympus.core.observability import Correlation, Observability, observability_from_config
 from olympus.core.signing import SigningError, validate_public_key
@@ -1712,7 +1713,7 @@ def _require_engagements_database(settings: ApiSettings) -> Path:
     if settings.engagements_database is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="engagement store is not configured on this server",
+            detail=msg("engagement store is not configured on this server"),
         )
     return settings.engagements_database
 
@@ -1724,7 +1725,7 @@ def _enforce_engagement_scope(
     if database is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="engagement_id was supplied but no engagement store is configured",
+            detail=msg("engagement_id was supplied but no engagement store is configured"),
         )
     try:
         engagement = require_engagement(database, engagement_id)
@@ -1733,7 +1734,7 @@ def _enforce_engagement_scope(
     if not engagement_covers(engagement, target, target_kind):
         raise HTTPException(
             status_code=422,
-            detail="target is outside the engagement scope",
+            detail=msg("target is outside the engagement scope"),
         )
 
 
@@ -1744,15 +1745,17 @@ def authorize_submission_manifest(settings: ApiSettings, body: JobSubmission) ->
         if body.signed_manifest is not None:
             raise HTTPException(
                 status_code=400,
-                detail="signed manifest supplied but no trusted approver key is configured",
+                detail=msg("signed manifest supplied but no trusted approver key is configured"),
             )
         return None
     if body.signed_manifest is None:
-        raise HTTPException(status_code=403, detail="a signed engagement manifest is required")
+        raise HTTPException(status_code=403, detail=msg("a signed engagement manifest is required"))
     if body.engagement_id is None:
-        raise HTTPException(status_code=422, detail="signed manifest requires engagement_id")
+        raise HTTPException(status_code=422, detail=msg("signed manifest requires engagement_id"))
     if body.signed_manifest.manifest.engagement_id != body.engagement_id:
-        raise HTTPException(status_code=422, detail="manifest engagement does not match submission")
+        raise HTTPException(
+            status_code=422, detail=msg("manifest engagement does not match submission")
+        )
     database = _require_engagements_database(settings)
     store = SqliteEngagementStore(database)
     try:
@@ -1773,12 +1776,12 @@ def authorize_submission_manifest(settings: ApiSettings, body: JobSubmission) ->
 def _registered_scope(root: Path, scope_id: str) -> Path:
     unresolved = root / f"{scope_id}.json"
     if unresolved.is_symlink():
-        raise HTTPException(status_code=404, detail="registered scope not found")
+        raise HTTPException(status_code=404, detail=msg("registered scope not found"))
     candidate = unresolved.resolve()
     if not candidate.is_relative_to(root):
-        raise HTTPException(status_code=400, detail="invalid scope identifier")
+        raise HTTPException(status_code=400, detail=msg("invalid scope identifier"))
     if not candidate.exists() or not candidate.is_file() or candidate.is_symlink():
-        raise HTTPException(status_code=404, detail="registered scope not found")
+        raise HTTPException(status_code=404, detail=msg("registered scope not found"))
     return candidate
 
 
@@ -1796,19 +1799,21 @@ def verified_job_evidence(settings: ApiSettings, job: ThemisJob) -> EvidenceVeri
     if directory is None or public_key is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="signed run evidence is not configured on this server",
+            detail=msg("signed run evidence is not configured on this server"),
         )
     if job.attempts < 1:
-        raise HTTPException(status_code=404, detail="job evidence has not been produced yet")
+        raise HTTPException(status_code=404, detail=msg("job evidence has not been produced yet"))
     try:
         path = attempt_evidence_path(directory, job.job_id, job.attempts)
     except EvidenceError as exc:  # persisted ids/attempts should already be canonical
-        raise HTTPException(status_code=409, detail="job evidence reference is invalid") from exc
+        raise HTTPException(
+            status_code=409, detail=msg("job evidence reference is invalid")
+        ) from exc
     if not path.exists() and not path.with_name(path.name + ".sig").exists():
         detail = (
-            "signed evidence is missing for this terminal job attempt"
+            msg("signed evidence is missing for this terminal job attempt")
             if job.state in TERMINAL_STATES
-            else "job evidence has not been produced yet"
+            else msg("job evidence has not been produced yet")
         )
         raise HTTPException(
             status_code=409 if job.state in TERMINAL_STATES else 404,
@@ -1819,11 +1824,11 @@ def verified_job_evidence(settings: ApiSettings, job: ThemisJob) -> EvidenceVeri
     except EvidenceError as exc:
         raise HTTPException(
             status_code=409,
-            detail="signed job evidence failed integrity verification",
+            detail=msg("signed job evidence failed integrity verification"),
         ) from exc
     if report.evidence.authorization.job_id != job.job_id:
         raise HTTPException(
             status_code=409,
-            detail="signed job evidence is bound to a different job",
+            detail=msg("signed job evidence is bound to a different job"),
         )
     return report

@@ -40,6 +40,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from olympus.core.execution import safe_terminal_text
+from olympus.core.i18n import msg
 from olympus.core.models import Evidence, Finding
 from olympus.minerva.custody import CustodyEntry, CustodyRecord
 from olympus.vulcan.view import ABSENT
@@ -155,11 +156,11 @@ class FindingEvidenceView:
     def custody_signature(self) -> str:
         """A human label for the ledger's chain-of-custody signature posture."""
         if not self.evidence_anchored:
-            return "legacy ledger (not digest-anchored)"
+            return msg("legacy ledger (not digest-anchored)")
         if self.signed and self.signature_verified:
-            return "HMAC-SHA256 signature verified"
+            return msg("HMAC-SHA256 signature verified")
         if self.signed:
-            return "SIGNED but not verified (no key)"
+            return msg("SIGNED but not verified (no key)")
         return "unsigned"
 
     def rows(self) -> list[dict[str, str]]:

@@ -20,6 +20,8 @@ import shutil
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from olympus.core.i18n import msg
+
 
 @dataclass(frozen=True)
 class ScannerSpec:
@@ -97,7 +99,7 @@ KIND: dict[str, str] = {
 _CATALOGUE: tuple[ScannerSpec, ...] = (
     ScannerSpec(
         "nmap",
-        "Network port & service enumeration",
+        msg("Network port & service enumeration"),
         "network",
         "nmap",
         "Nmap Public Source License 0.95 (non-OSI)",
@@ -107,7 +109,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "nikto",
-        "Web server misconfiguration scan",
+        msg("Web server misconfiguration scan"),
         "web",
         "nikto",
         "GPL-2.0",
@@ -117,7 +119,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "whatweb",
-        "Web technology fingerprinting",
+        msg("Web technology fingerprinting"),
         "web",
         "whatweb",
         "GPL-2.0",
@@ -127,7 +129,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "wafw00f",
-        "WAF detection",
+        msg("WAF detection"),
         "web",
         "wafw00f",
         "BSD-3-Clause",
@@ -137,7 +139,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "sqlmap",
-        "SQL injection detection/exploitation",
+        msg("SQL injection detection/exploitation"),
         "web",
         "sqlmap",
         "GPL-2.0",
@@ -147,7 +149,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "arjun",
-        "HTTP parameter discovery",
+        msg("HTTP parameter discovery"),
         "web",
         "arjun",
         "AGPL-3.0",
@@ -157,7 +159,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "wapiti",
-        "Web application vulnerability scan",
+        msg("Web application vulnerability scan"),
         "web",
         "wapiti",
         "GPL-2.0",
@@ -167,7 +169,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "commix",
-        "Command-injection detection",
+        msg("Command-injection detection"),
         "web",
         "commix",
         "GPL-3.0",
@@ -177,7 +179,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "xsstrike",
-        "XSS detection",
+        msg("XSS detection"),
         "web",
         "xsstrike",
         "GPL-3.0",
@@ -187,7 +189,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "dirsearch",
-        "Content/path discovery",
+        msg("Content/path discovery"),
         "web",
         "dirsearch",
         "GPL-2.0",
@@ -197,7 +199,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "nosqlmap",
-        "NoSQL injection detection",
+        msg("NoSQL injection detection"),
         "web",
         "nosqlmap",
         "GPL-3.0",
@@ -207,7 +209,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "nuclei",
-        "Template-based vulnerability scan",
+        msg("Template-based vulnerability scan"),
         "web",
         "nuclei",
         "MIT",
@@ -217,7 +219,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "httpx",
-        "Fast HTTP probing/toolkit",
+        msg("Fast HTTP probing/toolkit"),
         "web",
         "httpx",
         "MIT",
@@ -227,7 +229,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "katana",
-        "Crawling / endpoint discovery",
+        msg("Crawling / endpoint discovery"),
         "web",
         "katana",
         "MIT",
@@ -237,7 +239,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "subfinder",
-        "Passive subdomain enumeration",
+        msg("Passive subdomain enumeration"),
         "dns",
         "subfinder",
         "MIT",
@@ -247,7 +249,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "dalfox",
-        "XSS scanning/parameter analysis",
+        msg("XSS scanning/parameter analysis"),
         "web",
         "dalfox",
         "MIT",
@@ -257,7 +259,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "testssl",
-        "TLS/SSL configuration analysis",
+        msg("TLS/SSL configuration analysis"),
         "tls",
         "testssl.sh",
         "GPL-2.0",
@@ -267,7 +269,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "theharvester",
-        "OSINT email/subdomain harvesting",
+        msg("OSINT email/subdomain harvesting"),
         "dns",
         "theHarvester",
         "GPL-2.0",
@@ -277,7 +279,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "wpscan",
-        "WordPress vulnerability scan",
+        msg("WordPress vulnerability scan"),
         "web",
         "wpscan",
         "WPScan Public Source (non-OSI)",
@@ -287,7 +289,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "zap",
-        "OWASP ZAP DAST (API/daemon)",
+        msg("OWASP ZAP DAST (API/daemon)"),
         "web",
         None,
         "Apache-2.0",
@@ -297,7 +299,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "openvas",
-        "OpenVAS/GVM network vulnerability scan",
+        msg("OpenVAS/GVM network vulnerability scan"),
         "vuln",
         None,
         "GPL-2.0",
@@ -307,7 +309,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "nessus",
-        "Tenable Nessus vulnerability scan",
+        msg("Tenable Nessus vulnerability scan"),
         "vuln",
         None,
         "Commercial (Tenable)",
@@ -317,7 +319,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "burp",
-        "PortSwigger Burp Suite (Pro API)",
+        msg("PortSwigger Burp Suite (Pro API)"),
         "web",
         None,
         "Commercial (PortSwigger)",
@@ -327,7 +329,7 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
     ),
     ScannerSpec(
         "acunetix",
-        "Invicti/Acunetix DAST",
+        msg("Invicti/Acunetix DAST"),
         "web",
         None,
         "Commercial (Invicti)",

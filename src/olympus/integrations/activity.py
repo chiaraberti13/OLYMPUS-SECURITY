@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from olympus.core.i18n import msg
 from olympus.integrations.scanners import REGISTRY, ScannerSpec, by_name
 
 
@@ -63,18 +64,18 @@ class ActivityType(StrEnum):
 #: Plain-language explanation of each risk class, shown in the preview so the
 #: operator understands the consequence before authorizing.
 RISK_EXPLANATION: dict[RiskClass, str] = {
-    RiskClass.PASSIVE: (
+    RiskClass.PASSIVE: msg(
         "Observes public information and sends little or no traffic to the target. Lowest impact."
     ),
-    RiskClass.ACTIVE: (
+    RiskClass.ACTIVE: msg(
         "Sends requests directly to the target to enumerate and probe it. "
         "Non-destructive, but clearly visible to the target."
     ),
-    RiskClass.INTRUSIVE: (
+    RiskClass.INTRUSIVE: msg(
         "Attempts injection or exploitation techniques against the target. "
         "Only run this with explicit, written authorization."
     ),
-    RiskClass.DESTRUCTIVE_PROHIBITED: (
+    RiskClass.DESTRUCTIVE_PROHIBITED: msg(
         "Out of product scope and never executed: denial of service, persistence, "
         "real credential harvesting and defensive evasion. Declared here so the "
         "boundary is explicit — no catalogued scanner is classified this way."
@@ -167,30 +168,30 @@ _RISK_CLASS: dict[str, RiskClass] = {
 #: Anything without an entry falls back to the registry ``purpose`` string, so a
 #: new scanner is still described honestly rather than left blank.
 _PLAIN_SUMMARY: dict[str, str] = {
-    "nmap": "Finds which network ports and services a host exposes.",
-    "testssl": "Checks how a server's TLS/SSL encryption is configured.",
-    "subfinder": "Discovers subdomains of a domain from public sources.",
-    "theharvester": "Collects public emails and subdomains for a domain (OSINT).",
-    "httpx": "Probes web servers to see which respond and how.",
-    "whatweb": "Identifies the technologies a website is built with.",
-    "wafw00f": "Detects whether a web application firewall is in front of a site.",
-    "katana": "Crawls a website to map its pages and endpoints.",
-    "nikto": "Scans a web server for common misconfigurations.",
-    "nuclei": "Checks a target against a large library of known-vulnerability templates.",
-    "dirsearch": "Looks for hidden files and directories on a web server.",
-    "arjun": "Discovers hidden HTTP parameters a web page accepts.",
-    "wpscan": "Checks a WordPress site for known vulnerable plugins and themes.",
-    "wapiti": "Scans a web application for common vulnerabilities.",
-    "zap": "Runs the OWASP ZAP dynamic web-application scanner (service).",
-    "openvas": "Runs the OpenVAS/GVM network vulnerability scanner (service).",
-    "nessus": "Runs a Tenable Nessus vulnerability scan (licensed service).",
-    "acunetix": "Runs an Invicti/Acunetix web vulnerability scan (licensed service).",
-    "burp": "Drives a PortSwigger Burp Suite scan (licensed service).",
-    "sqlmap": "Actively tests a site for SQL-injection weaknesses.",
-    "commix": "Actively tests a site for command-injection weaknesses.",
-    "xsstrike": "Actively tests a site for cross-site-scripting (XSS) weaknesses.",
-    "dalfox": "Actively tests a site for cross-site-scripting (XSS) weaknesses.",
-    "nosqlmap": "Actively tests a site for NoSQL-injection weaknesses.",
+    "nmap": msg("Finds which network ports and services a host exposes."),
+    "testssl": msg("Checks how a server's TLS/SSL encryption is configured."),
+    "subfinder": msg("Discovers subdomains of a domain from public sources."),
+    "theharvester": msg("Collects public emails and subdomains for a domain (OSINT)."),
+    "httpx": msg("Probes web servers to see which respond and how."),
+    "whatweb": msg("Identifies the technologies a website is built with."),
+    "wafw00f": msg("Detects whether a web application firewall is in front of a site."),
+    "katana": msg("Crawls a website to map its pages and endpoints."),
+    "nikto": msg("Scans a web server for common misconfigurations."),
+    "nuclei": msg("Checks a target against a large library of known-vulnerability templates."),
+    "dirsearch": msg("Looks for hidden files and directories on a web server."),
+    "arjun": msg("Discovers hidden HTTP parameters a web page accepts."),
+    "wpscan": msg("Checks a WordPress site for known vulnerable plugins and themes."),
+    "wapiti": msg("Scans a web application for common vulnerabilities."),
+    "zap": msg("Runs the OWASP ZAP dynamic web-application scanner (service)."),
+    "openvas": msg("Runs the OpenVAS/GVM network vulnerability scanner (service)."),
+    "nessus": msg("Runs a Tenable Nessus vulnerability scan (licensed service)."),
+    "acunetix": msg("Runs an Invicti/Acunetix web vulnerability scan (licensed service)."),
+    "burp": msg("Drives a PortSwigger Burp Suite scan (licensed service)."),
+    "sqlmap": msg("Actively tests a site for SQL-injection weaknesses."),
+    "commix": msg("Actively tests a site for command-injection weaknesses."),
+    "xsstrike": msg("Actively tests a site for cross-site-scripting (XSS) weaknesses."),
+    "dalfox": msg("Actively tests a site for cross-site-scripting (XSS) weaknesses."),
+    "nosqlmap": msg("Actively tests a site for NoSQL-injection weaknesses."),
 }
 
 
@@ -216,46 +217,46 @@ class ActivityInfo:
 ACTIVITY_CATALOGUE: tuple[ActivityInfo, ...] = (
     ActivityInfo(
         ActivityType.RECON,
-        "Reconnaissance",
-        "Map the target's public footprint: subdomains, hosts and exposed services.",
+        msg("Reconnaissance"),
+        msg("Map the target's public footprint: subdomains, hosts and exposed services."),
         themis_native=True,
     ),
     ActivityInfo(
         ActivityType.NETWORK,
-        "Network",
-        "Enumerate open ports, services and transport-layer (TLS) configuration.",
+        msg("Network"),
+        msg("Enumerate open ports, services and transport-layer (TLS) configuration."),
         themis_native=True,
     ),
     ActivityInfo(
         ActivityType.WEB,
-        "Web application",
-        "Probe a website or web application for misconfigurations and weaknesses.",
+        msg("Web application"),
+        msg("Probe a website or web application for misconfigurations and weaknesses."),
         themis_native=True,
     ),
     ActivityInfo(
         ActivityType.VULNERABILITY,
-        "Vulnerability assessment",
-        "Run a dedicated vulnerability scanner against the target.",
+        msg("Vulnerability assessment"),
+        msg("Run a dedicated vulnerability scanner against the target."),
         themis_native=True,
     ),
     ActivityInfo(
         ActivityType.SECRET,
-        "Secret scan",
-        "Search source or filesystems for leaked credentials and secrets.",
+        msg("Secret scan"),
+        msg("Search source or filesystems for leaked credentials and secrets."),
         themis_native=False,
         cli_hint="olympus hermes scan",
     ),
     ActivityInfo(
         ActivityType.DETECTION,
-        "Detection engineering",
-        "Validate detection rules against ingested telemetry.",
+        msg("Detection engineering"),
+        msg("Validate detection rules against ingested telemetry."),
         themis_native=False,
         cli_hint="olympus apollo run",
     ),
     ActivityInfo(
         ActivityType.FULL,
-        "Full assessment",
-        "Chain recon → scan → enrich → report in one orchestrated playbook.",
+        msg("Full assessment"),
+        msg("Chain recon → scan → enrich → report in one orchestrated playbook."),
         themis_native=False,
         cli_hint="olympus athena run",
     ),

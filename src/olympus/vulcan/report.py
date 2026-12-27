@@ -14,6 +14,7 @@ from typing import Literal
 
 from olympus.core.execution import safe_terminal_text
 from olympus.core.fileio import atomic_write_text
+from olympus.core.i18n import current_language, say, tr
 from olympus.core.models import (
     Alert,
     Asset,
@@ -72,22 +73,74 @@ def _executive_summary_sentence(report: SecurityReport) -> str:
     findings = len(report.findings)
     urgent = breakdown["critical"] + breakdown["high"]
     if findings == 0:
-        return (
-            f"No findings were identified across {assets} assessed asset(s) within the "
-            "authorized scope and window."
+        return say(
+            "No findings were identified across %(assets)s assessed asset(s) within the "
+            "authorized scope and window.",
+            assets=assets,
         )
     distribution = ", ".join(
-        f"{breakdown[level]} {level}" for level in ("critical", "high", "medium", "low", "info")
+        f"{breakdown[level]} {tr(level)}" for level in ("critical", "high", "medium", "low", "info")
     )
     urgency = (
-        f" {urgent} finding(s) at high or critical severity warrant prompt remediation."
+        say(
+            "%(urgent)s finding(s) at high or critical severity warrant prompt remediation.",
+            urgent=urgent,
+        )
         if urgent
-        else " No finding reached high or critical severity."
+        else say("No finding reached high or critical severity.")
     )
-    return (
-        f"This assessment examined {assets} asset(s) and identified {findings} finding(s) "
-        f"({distribution})." + urgency
+    examined = say(
+        "This assessment examined %(assets)s asset(s) and identified %(findings)s finding(s) "
+        "(%(distribution)s).",
+        assets=assets,
+        findings=findings,
+        distribution=distribution,
     )
+    return f"{examined} {urgency}"
+
+
+def _disclaimer(
+    *, client: str, valid_from: str, expires_at: str, approver: str, contract: str
+) -> str:
+    """Return the confidentiality paragraph; the caller escapes every value."""
+    return say(
+        "This report is confidential to %(client)s and describes the state of the authorized "
+        "systems during the engagement window (%(valid_from)s to %(expires_at)s). Testing was "
+        "authorized by %(approver)s under contract %(contract)s. Findings may not be exhaustive "
+        "and represent the systems only at the time of assessment.",
+        client=client,
+        valid_from=valid_from,
+        expires_at=expires_at,
+        approver=approver,
+        contract=contract,
+    )
+
+
+def _authorized_by(approver: str, owner: str) -> str:
+    return say(
+        "Authorized by: %(approver)s (owner %(owner)s)",
+        approver=approver,
+        owner=owner,
+    )
+
+
+def _period(name: str, start: str, end: str) -> str:
+    if name == "Window":
+        return say("Window: %(start)s to %(end)s", start=start, end=end)
+    return say("Validity: %(start)s to %(end)s", start=start, end=end)
+
+
+def _limits(context: EngagementReportContext) -> str:
+    return say(
+        "Limits: targets %(targets)s, concurrency %(concurrency)s, runtime %(runtime)ss",
+        targets=context.max_targets,
+        concurrency=context.max_concurrency,
+        runtime=context.max_runtime_seconds,
+    )
+
+
+def _risk(finding: Finding) -> str:
+    return say("(risk %(risk)s)", risk=f"{finding.risk_score():.0f}")
 
 
 def _engagement_markdown(context: EngagementReportContext, report: SecurityReport) -> list[str]:
@@ -99,38 +152,49 @@ def _engagement_markdown(context: EngagementReportContext, report: SecurityRepor
     like any other untrusted text.
     """
     valid_from, expires_at = context.window_utc()
-    included = ", ".join(_markdown_text(item) for item in context.scope_included) or "_none_"
-    excluded = ", ".join(_markdown_text(item) for item in context.scope_excluded) or "_none_"
-    techniques = ", ".join(_markdown_text(item) for item in context.allowed_techniques) or "_none_"
+    included = (
+        ", ".join(_markdown_text(item) for item in context.scope_included) or f"_{say('none')}_"
+    )
+    excluded = (
+        ", ".join(_markdown_text(item) for item in context.scope_excluded) or f"_{say('none')}_"
+    )
+    techniques = (
+        ", ".join(_markdown_text(item) for item in context.allowed_techniques) or f"_{say('none')}_"
+    )
     return [
         "",
-        "## Scope",
-        f"- Engagement: {_markdown_text(context.engagement_id)}",
-        f"- Client: {_markdown_text(context.client)}",
-        f"- Contract: {_markdown_text(context.contract_id)}",
-        f"- Authorized by: {_markdown_text(context.approver)} (owner "
-        f"{_markdown_text(context.owner)})",
-        f"- Window: {valid_from} to {expires_at}",
-        f"- In scope: {included}",
-        f"- Out of scope: {excluded}",
-        f"- Limits: targets {context.max_targets}, concurrency {context.max_concurrency}, "
-        f"runtime {context.max_runtime_seconds}s",
+        f"## {say('Scope')}",
+        f"- {say('Engagement')}: {_markdown_text(context.engagement_id)}",
+        f"- {say('Client')}: {_markdown_text(context.client)}",
+        f"- {say('Contract')}: {_markdown_text(context.contract_id)}",
+        f"- {_authorized_by(_markdown_text(context.approver), _markdown_text(context.owner))}",
+        f"- {_period('Window', valid_from, expires_at)}",
+        f"- {say('In scope')}: {included}",
+        f"- {say('Out of scope')}: {excluded}",
+        f"- {_limits(context)}",
         "",
-        "## Methodology",
-        "Only techniques authorized by the signed engagement manifest were exercised, "
-        "within the scope and window above:",
-        f"- Authorized techniques: {techniques}",
-        "- Each manifest-bound result carries an Ed25519 signature, verified target scope "
-        "and verified technique (see Authorization provenance).",
+        f"## {say('Methodology')}",
+        say(
+            "Only techniques authorized by the signed engagement manifest were exercised, "
+            "within the scope and window above:"
+        ),
+        f"- {say('Authorized techniques')}: {techniques}",
+        "- "
+        + say(
+            "Each manifest-bound result carries an Ed25519 signature, verified target scope "
+            "and verified technique (see Authorization provenance)."
+        ),
         "",
-        "## Disclaimer",
-        f"This report is confidential to {_markdown_text(context.client)} and describes the "
-        f"state of the authorized systems during the engagement window ({valid_from} to "
-        f"{expires_at}). Testing was authorized by {_markdown_text(context.approver)} under "
-        f"contract {_markdown_text(context.contract_id)}. Findings may not be exhaustive and "
-        "represent the systems only at the time of assessment.",
+        f"## {say('Disclaimer')}",
+        _disclaimer(
+            client=_markdown_text(context.client),
+            valid_from=valid_from,
+            expires_at=expires_at,
+            approver=_markdown_text(context.approver),
+            contract=_markdown_text(context.contract_id),
+        ),
         "",
-        "## Executive summary",
+        f"## {say('Executive summary')}",
         _markdown_text(_executive_summary_sentence(report)),
     ]
 
@@ -138,33 +202,38 @@ def _engagement_markdown(context: EngagementReportContext, report: SecurityRepor
 def _engagement_html(context: EngagementReportContext, report: SecurityReport) -> list[str]:
     """Render the reusable, manifest-parametrized sections as escaped HTML parts."""
     valid_from, expires_at = context.window_utc()
-    included = ", ".join(_html_text(item) for item in context.scope_included) or "none"
-    excluded = ", ".join(_html_text(item) for item in context.scope_excluded) or "none"
-    techniques = ", ".join(_html_text(item) for item in context.allowed_techniques) or "none"
+    included = ", ".join(_html_text(item) for item in context.scope_included) or say("none")
+    excluded = ", ".join(_html_text(item) for item in context.scope_excluded) or say("none")
+    techniques = ", ".join(_html_text(item) for item in context.allowed_techniques) or say("none")
     return [
-        "<h2>Scope</h2><ul>",
-        f"<li>Engagement: {_html_text(context.engagement_id)}</li>",
-        f"<li>Client: {_html_text(context.client)}</li>",
-        f"<li>Contract: {_html_text(context.contract_id)}</li>",
-        f"<li>Authorized by: {_html_text(context.approver)} (owner "
-        f"{_html_text(context.owner)})</li>",
-        f"<li>Window: {_html_text(valid_from)} to {_html_text(expires_at)}</li>",
-        f"<li>In scope: {included}</li>",
-        f"<li>Out of scope: {excluded}</li>",
-        f"<li>Limits: targets {context.max_targets}, concurrency {context.max_concurrency}, "
-        f"runtime {context.max_runtime_seconds}s</li></ul>",
-        "<h2>Methodology</h2>",
-        "<p>Only techniques authorized by the signed engagement manifest were exercised, "
-        "within the scope and window above.</p>",
-        f"<p>Authorized techniques: {techniques}</p>",
-        "<h2>Disclaimer</h2>",
-        f"<p>This report is confidential to {_html_text(context.client)} and describes the "
-        f"state of the authorized systems during the engagement window "
-        f"({_html_text(valid_from)} to {_html_text(expires_at)}). Testing was authorized by "
-        f"{_html_text(context.approver)} under contract {_html_text(context.contract_id)}. "
-        "Findings may not be exhaustive and represent the systems only at the time of "
-        "assessment.</p>",
-        "<h2>Executive summary</h2>",
+        f"<h2>{say('Scope')}</h2><ul>",
+        f"<li>{say('Engagement')}: {_html_text(context.engagement_id)}</li>",
+        f"<li>{say('Client')}: {_html_text(context.client)}</li>",
+        f"<li>{say('Contract')}: {_html_text(context.contract_id)}</li>",
+        f"<li>{_authorized_by(_html_text(context.approver), _html_text(context.owner))}</li>",
+        f"<li>{_period('Window', _html_text(valid_from), _html_text(expires_at))}</li>",
+        f"<li>{say('In scope')}: {included}</li>",
+        f"<li>{say('Out of scope')}: {excluded}</li>",
+        f"<li>{_limits(context)}</li></ul>",
+        f"<h2>{say('Methodology')}</h2>",
+        "<p>"
+        + say(
+            "Only techniques authorized by the signed engagement manifest were exercised, "
+            "within the scope and window above."
+        )
+        + "</p>",
+        f"<p>{say('Authorized techniques')}: {techniques}</p>",
+        f"<h2>{say('Disclaimer')}</h2>",
+        "<p>"
+        + _disclaimer(
+            client=_html_text(context.client),
+            valid_from=_html_text(valid_from),
+            expires_at=_html_text(expires_at),
+            approver=_html_text(context.approver),
+            contract=_html_text(context.contract_id),
+        )
+        + "</p>",
+        f"<h2>{say('Executive summary')}</h2>",
         f"<p>{_html_text(_executive_summary_sentence(report))}</p>",
     ]
 
@@ -189,39 +258,43 @@ def render_report_markdown(
     """
     breakdown = report.summary.severity_breakdown
     lines: list[str] = [
-        f"# Security report — {_markdown_text(report.engagement)}",
+        f"# {say('Security report')} — {_markdown_text(report.engagement)}",
         "",
-        f"_Generated {report.generated_at.astimezone(UTC).strftime('%Y-%m-%d %H:%M UTC')} "
-        "by Olympus Vulcan._",
+        "_"
+        + say(
+            "Generated %(when)s by Olympus Vulcan",
+            when=report.generated_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        )
+        + "._",
         "",
-        "## Summary",
-        f"- Assets: {len(report.assets)}",
-        f"- Findings: {len(report.findings)}",
-        f"- Alerts: {len(report.alerts)}",
+        f"## {say('Summary')}",
+        f"- {say('Assets')}: {len(report.assets)}",
+        f"- {say('Findings')}: {len(report.findings)}",
+        f"- {say('Alerts')}: {len(report.alerts)}",
         "",
-        "| Severity | Count |",
+        f"| {say('Severity')} | {say('Count')} |",
         "| --- | --- |",
     ]
     for level in ("critical", "high", "medium", "low", "info"):
-        lines.append(f"| {level} | {breakdown[level]} |")
+        lines.append(f"| {tr(level)} | {breakdown[level]} |")
 
     if engagement is not None:
         lines += _engagement_markdown(engagement, report)
 
     if section == "executive":
-        lines += ["", "## Findings (ranked)"]
+        lines += ["", f"## {say('Findings (ranked)')}"]
         if not report.findings:
-            lines.append("_No findings._")
+            lines.append(f"_{say('No findings.')}_")
         for finding in report.findings:
             lines.append(
-                f"- [{finding.severity.value.upper()}] {_markdown_text(finding.title)} "
-                f"— {_markdown_text(finding.asset_id)} (risk {finding.risk_score():.0f})"
+                f"- [{tr(finding.severity.value).upper()}] {_markdown_text(finding.title)} "
+                f"— {_markdown_text(finding.asset_id)} {_risk(finding)}"
             )
         return "\n".join(lines) + "\n"
 
-    lines += ["", "## Assets"]
+    lines += ["", f"## {say('Assets')}"]
     if not report.assets:
-        lines.append("_No assets._")
+        lines.append(f"_{say('No assets.')}_")
     for asset in report.assets:
         label = asset.hostname or ", ".join(asset.ip_addresses) or asset.asset_id
         lines.append(
@@ -229,56 +302,73 @@ def render_report_markdown(
             f"({_markdown_text(asset.asset_type.value)}, {_markdown_text(asset.source.value)})"
         )
 
-    lines += ["", "## Findings (ranked)"]
+    lines += ["", f"## {say('Findings (ranked)')}"]
     if not report.findings:
-        lines.append("_No findings._")
+        lines.append(f"_{say('No findings.')}_")
     for finding in report.findings:
         lines += [
             "",
-            f"### [{finding.severity.value.upper()}] {_markdown_text(finding.title)}",
+            f"### [{tr(finding.severity.value).upper()}] {_markdown_text(finding.title)}",
             f"- ID: {_markdown_text(finding.finding_id)}",
-            f"- Source: {_markdown_text(finding.source.value)}",
-            f"- Asset: {_markdown_text(finding.asset_id)}",
+            f"- {say('Source')}: {_markdown_text(finding.source.value)}",
+            f"- {say('Asset')}: {_markdown_text(finding.asset_id)}",
         ]
         if finding.cvss is not None:
             lines.append(f"- CVSS: {finding.cvss}")
         if finding.description:
             lines.append(f"- {_markdown_text(finding.description)}")
         if finding.remediation:
-            lines.append(f"- **Remediation:** {_markdown_text(finding.remediation)}")
+            lines.append(f"- **{say('Remediation')}:** {_markdown_text(finding.remediation)}")
 
-    lines += ["", "## Alerts"]
+    lines += ["", f"## {say('Alerts')}"]
     if not report.alerts:
-        lines.append("_No alerts._")
+        lines.append(f"_{say('No alerts.')}_")
     for alert in report.alerts:
         provenance = (
-            f"rule {_markdown_text(alert.rule_id)}" if alert.rule_id else "rule unavailable"
+            say("rule %(rule)s", rule=_markdown_text(alert.rule_id))
+            if alert.rule_id
+            else say("rule unavailable")
         )
         if alert.mitre_attack:
             provenance += "; MITRE " + ", ".join(
                 _markdown_text(item) for item in alert.mitre_attack
             )
         lines.append(
-            f"- [{alert.severity.value.upper()}] {_markdown_text(alert.title)} "
+            f"- [{tr(alert.severity.value).upper()}] {_markdown_text(alert.title)} "
             f"({_markdown_text(alert.alert_id)}; {provenance})"
         )
-    lines += ["", "## Authorization provenance"]
+    lines += ["", f"## {say('Authorization provenance')}"]
     if not report.authorization_provenance:
-        lines.append("_No manifest-bound scanner results supplied._")
+        lines.append(f"_{say('No manifest-bound scanner results supplied.')}_")
     for item in report.authorization_provenance:
         lines += [
             "",
             f"### Job {_markdown_text(item.job_id)}",
             f"- Manifest SHA-256: `{item.manifest_sha256}`",
-            f"- Manifest: {_markdown_text(item.manifest_id)}; engagement "
-            f"{_markdown_text(item.engagement_id)}",
-            f"- Scanner/result: {_markdown_text(item.scanner)} / "
+            "- "
+            + say(
+                "Manifest: %(manifest)s; engagement %(engagement)s",
+                manifest=_markdown_text(item.manifest_id),
+                engagement=_markdown_text(item.engagement_id),
+            ),
+            f"- {say('Scanner/result')}: {_markdown_text(item.scanner)} / "
             f"{_markdown_text(item.result_state)}",
-            "- Verification: Ed25519 signature, target scope and technique verified",
-            f"- Validity: {item.valid_from.astimezone(UTC).isoformat()} to "
-            f"{item.expires_at.astimezone(UTC).isoformat()}",
-            f"- Policy limits: targets={item.max_targets}, concurrency={item.max_concurrency}, "
-            f"runtime={item.max_runtime_seconds}s",
+            f"- {say('Verification')}: "
+            + say("Ed25519 signature, target scope and technique verified"),
+            "- "
+            + _period(
+                "Validity",
+                item.valid_from.astimezone(UTC).isoformat(),
+                item.expires_at.astimezone(UTC).isoformat(),
+            ),
+            "- "
+            + say(
+                "Policy limits: targets=%(targets)s, concurrency=%(concurrency)s, "
+                "runtime=%(runtime)ss",
+                targets=item.max_targets,
+                concurrency=item.max_concurrency,
+                runtime=item.max_runtime_seconds,
+            ),
         ]
     return "\n".join(lines) + "\n"
 
@@ -329,21 +419,29 @@ def render_report_html(
     breakdown = report.summary.severity_breakdown
     generated = report.generated_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = [
-        "<!doctype html><html lang='en'><head><meta charset='utf-8'>",
+        f"<!doctype html><html lang='{current_language()}'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>",
         f'<meta http-equiv="Content-Security-Policy" content="{_REPORT_CSP}">',
-        f"<title>Security report — {_html_text(report.engagement)}</title>",
+        f"<title>{say('Security report')} — {_html_text(report.engagement)}</title>",
         "<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;"
-        "padding:0 1rem;color:#111}h1{margin-bottom:0}.meta{color:#666}"
+        "padding:0 1rem;color:#111;overflow-wrap:anywhere}h1{margin-bottom:0}.meta{color:#666}"
         ".sev{display:inline-block;padding:.1rem .5rem;border-radius:.3rem;color:#fff;"
         "font-size:.8rem}.card{border:1px solid #ddd;border-radius:.5rem;padding:1rem;"
         "margin:.75rem 0}table{border-collapse:collapse}td,th{border:1px solid #ddd;"
-        "padding:.3rem .6rem;text-align:left}</style></head><body>",
-        f"<h1>Security report — {_html_text(report.engagement)}</h1>",
-        f"<p class='meta'>Generated {generated} by Olympus Vulcan · "
-        f"{len(report.assets)} assets · {len(report.findings)} findings · "
-        f"{len(report.alerts)} alerts</p>",
-        "<h2>Severity breakdown</h2><table><tr>"
-        + "".join(f"<th>{level}</th>" for level in _SEVERITY_COLORS)
+        "padding:.3rem .6rem;text-align:left}</style></head><body><main>",
+        f"<h1>{say('Security report')} — {_html_text(report.engagement)}</h1>",
+        "<p class='meta'>"
+        + say("Generated %(when)s by Olympus Vulcan", when=generated)
+        + " · "
+        + say(
+            "%(assets)s assets · %(findings)s findings · %(alerts)s alerts",
+            assets=len(report.assets),
+            findings=len(report.findings),
+            alerts=len(report.alerts),
+        )
+        + "</p>",
+        f"<h2>{say('Severity breakdown')}</h2><table><tr>"
+        + "".join(f"<th>{tr(level)}</th>" for level in _SEVERITY_COLORS)
         + "</tr><tr>"
         + "".join(f"<td>{breakdown[level]}</td>" for level in _SEVERITY_COLORS)
         + "</tr></table>",
@@ -351,25 +449,25 @@ def render_report_html(
     if engagement is not None:
         parts += _engagement_html(engagement, report)
     if section == "executive":
-        parts.append("<h2>Findings (ranked)</h2>")
+        parts.append(f"<h2>{say('Findings (ranked)')}</h2>")
         if not report.findings:
-            parts.append("<p>No findings.</p>")
+            parts.append(f"<p>{say('No findings.')}</p>")
         else:
             parts.append("<ul>")
             for finding in report.findings:
                 color = _SEVERITY_COLORS[finding.severity.value]
                 parts.append(
                     f"<li><span class='sev' style='background:{color}'>"
-                    f"{finding.severity.value.upper()}</span> "
+                    f"{tr(finding.severity.value).upper()}</span> "
                     f"{_html_text(finding.title)} — {_html_text(finding.asset_id)} "
-                    f"(risk {finding.risk_score():.0f})</li>"
+                    f"{_risk(finding)}</li>"
                 )
             parts.append("</ul>")
-        parts.append("</body></html>")
+        parts.append("</main></body></html>")
         return "".join(parts)
-    parts.append("<h2>Assets</h2>")
+    parts.append(f"<h2>{say('Assets')}</h2>")
     if not report.assets:
-        parts.append("<p>No assets.</p>")
+        parts.append(f"<p>{say('No assets.')}</p>")
     else:
         parts.append("<ul>")
         for asset in report.assets:
@@ -379,14 +477,14 @@ def render_report_html(
                 f"({_html_text(asset.asset_type.value)}, {_html_text(asset.source.value)})</li>"
             )
         parts.append("</ul>")
-    parts.append("<h2>Findings (ranked)</h2>")
+    parts.append(f"<h2>{say('Findings (ranked)')}</h2>")
     if not report.findings:
-        parts.append("<p>No findings.</p>")
+        parts.append(f"<p>{say('No findings.')}</p>")
     for finding in report.findings:
         color = _SEVERITY_COLORS[finding.severity.value]
         parts.append(
             f"<div class='card'><span class='sev' style='background:{color}'>"
-            f"{finding.severity.value.upper()}</span> "
+            f"{tr(finding.severity.value).upper()}</span> "
             f"<strong>{_html_text(finding.title)}</strong>"
             f"<p class='meta'>{_html_text(finding.finding_id)} · "
             f"{_html_text(finding.source.value)} · {_html_text(finding.asset_id)}"
@@ -394,27 +492,29 @@ def render_report_html(
             + "</p>"
             + (f"<p>{_html_text(finding.description)}</p>" if finding.description else "")
             + (
-                f"<p><strong>Remediation:</strong> {_html_text(finding.remediation)}</p>"
+                f"<p><strong>{say('Remediation')}:</strong> {_html_text(finding.remediation)}</p>"
                 if finding.remediation
                 else ""
             )
             + "</div>"
         )
-    parts.append("<h2>Alerts</h2>")
+    parts.append(f"<h2>{say('Alerts')}</h2>")
     if not report.alerts:
-        parts.append("<p>No alerts.</p>")
+        parts.append(f"<p>{say('No alerts.')}</p>")
     for alert in report.alerts:
-        provenance = f"rule {alert.rule_id}" if alert.rule_id else "rule unavailable"
+        provenance = (
+            say("rule %(rule)s", rule=alert.rule_id) if alert.rule_id else say("rule unavailable")
+        )
         if alert.mitre_attack:
             provenance += "; MITRE " + ", ".join(alert.mitre_attack)
         parts.append(
-            f"<div class='card'><strong>[{alert.severity.value.upper()}] "
+            f"<div class='card'><strong>[{tr(alert.severity.value).upper()}] "
             f"{_html_text(alert.title)}</strong><p class='meta'>{_html_text(alert.alert_id)} · "
             f"{_html_text(alert.source.value)} · {_html_text(provenance)}</p></div>"
         )
-    parts.append("<h2>Authorization provenance</h2>")
+    parts.append(f"<h2>{say('Authorization provenance')}</h2>")
     if not report.authorization_provenance:
-        parts.append("<p>No manifest-bound scanner results supplied.</p>")
+        parts.append(f"<p>{say('No manifest-bound scanner results supplied.')}</p>")
     for item in report.authorization_provenance:
         parts.append(
             "<div class='card'><strong>Job "
@@ -422,12 +522,20 @@ def render_report_html(
             f"<p class='meta'>Manifest SHA-256 {_html_text(item.manifest_sha256)} · "
             f"{_html_text(item.manifest_id)} · {_html_text(item.engagement_id)}</p>"
             f"<p>{_html_text(item.scanner)} / {_html_text(item.result_state)} · "
-            "Ed25519 signature, target scope and technique verified</p>"
-            f"<p class='meta'>Valid {item.valid_from.astimezone(UTC).isoformat()} to "
-            f"{item.expires_at.astimezone(UTC).isoformat()} · targets {item.max_targets} · "
-            f"concurrency {item.max_concurrency} · runtime {item.max_runtime_seconds}s</p></div>"
+            + say("Ed25519 signature, target scope and technique verified")
+            + "</p><p class='meta'>"
+            + say(
+                "Valid %(start)s to %(end)s · targets %(targets)s · concurrency %(concurrency)s "
+                "· runtime %(runtime)ss",
+                start=item.valid_from.astimezone(UTC).isoformat(),
+                end=item.expires_at.astimezone(UTC).isoformat(),
+                targets=item.max_targets,
+                concurrency=item.max_concurrency,
+                runtime=item.max_runtime_seconds,
+            )
+            + "</p></div>"
         )
-    parts.append("</body></html>")
+    parts.append("</main></body></html>")
     return "".join(parts)
 
 

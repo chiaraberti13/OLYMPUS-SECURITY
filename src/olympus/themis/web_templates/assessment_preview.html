@@ -1,12 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Preview · Olympus{% endblock %}
+{% block title %}{{ _("Preview") }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Olympus is about to run</h1>
+  <h1>{{ _("Olympus is about to run") }}</h1>
   <p class="muted">
-    Nothing has run yet. Review exactly what will happen, then authorize and
-    launch. The scan goes through the same scope gate, authorization check and
-    sandbox as the command line.
+    {{ _("Nothing has run yet. Review exactly what will happen, then authorize and launch. The scan goes through the same scope gate, authorization check and sandbox as the command line.") }}
   </p>
 
   <p class="risk-banner risk-{{ risk }}">
@@ -14,56 +12,56 @@
   </p>
 
   <dl class="preview">
-    <dt>Activity</dt>
+    <dt>{{ _("Activity") }}</dt>
     <dd>{{ activity_title }}</dd>
-    <dt>Tool</dt>
+    <dt>{{ _("Tool") }}</dt>
     <dd>
-      <code>{{ scanner }}</code>{% if automatic %} <span class="muted">(chosen automatically)</span>{% endif %}
+      <code>{{ scanner }}</code>{% if automatic %} <span class="muted">{{ _("(chosen automatically)") }}</span>{% endif %}
       <br><span class="muted">{{ summary }}</span>
     </dd>
-    <dt>Target</dt>
+    <dt>{{ _("Target") }}</dt>
     <dd><code>{{ target_display }}</code> <span class="muted">({{ target_kind }})</span></dd>
-    <dt>Planned command</dt>
+    <dt>{{ _("Planned command") }}</dt>
     <dd>
       {% if planned_command %}
       <code>{{ planned_command | join(" ") }}</code>
-      <br><span class="muted">The exact command that would run (redacted). Nothing has run yet.</span>
+      <br><span class="muted">{{ _("The exact command that would run (redacted). Nothing has run yet.") }}</span>
       {% else %}
-      <span class="muted">No native command (remote-API or unimplemented scanner).</span>
+      <span class="muted">{{ _("No native command (remote-API or unimplemented scanner).") }}</span>
       {% endif %}
     </dd>
-    <dt>Engine readiness</dt>
+    <dt>{{ _("Engine readiness") }}</dt>
     <dd>
       {% if engine_preflight is none %}
-      <span class="muted">Engine readiness could not be checked on this node.</span>
+      <span class="muted">{{ _("Engine readiness could not be checked on this node.") }}</span>
       {% elif engine_preflight.ready %}
-      <span class="badge badge-ok">All required engines are installed and pinned.</span>
-      <br><span class="muted">Checked offline: the mandatory engines{% if scanner %} and <code>{{ scanner }}</code>{% endif %} are present at the pinned version.</span>
+      <span class="badge badge-ok">{{ _("All required engines are installed and pinned.") }}</span>
+      <br><span class="muted">{% trans trimmed scanner %}Checked offline: the mandatory engines and <code>{{ scanner }}</code> are present at the pinned version.{% endtrans %}</span>
       {% else %}
-      <span class="badge badge-warn">A required engine is not ready on this node.</span>
+      <span class="badge badge-warn">{{ _("A required engine is not ready on this node.") }}</span>
       <ul class="muted">
         {% for item in engine_preflight.blocking %}
-        <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} — install: <code>{{ item.install_command }}</code>{% endif %}</li>
+        <li><code>{{ item.name }}</code> ({{ item.state | label }}){% if item.install_command %} {% trans trimmed install_command=item.install_command %}— install: <code>{{ install_command }}</code>{% endtrans %}{% endif %}</li>
         {% endfor %}
       </ul>
-      <span class="muted">The worker runs this check again and refuses the job (fail-closed) if a required engine is still missing, so it will not produce a clean or partial result.</span>
+      <span class="muted">{{ _("The worker runs this check again and refuses the job (fail-closed) if a required engine is still missing, so it will not produce a clean or partial result.") }}</span>
       {% endif %}
     </dd>
-    <dt>Registered scope</dt>
+    <dt>{{ _("Registered scope") }}</dt>
     <dd><code>{{ scope_id }}</code></dd>
     {% if engagement_id %}
-    <dt>Engagement</dt>
+    <dt>{{ _("Engagement") }}</dt>
     <dd><code>{{ engagement_id }}</code>{% if engagement_name %} — {{ engagement_name }}{% endif %}
-      <br><span class="muted">The target was verified inside this engagement's authorized scope.</span>
+      <br><span class="muted">{{ _("The target was verified inside this engagement's authorized scope.") }}</span>
     </dd>
     {% endif %}
     {% if manifest_sha256 %}
-    <dt>Authorization manifest</dt>
+    <dt>{{ _("Authorization manifest") }}</dt>
     <dd><code>{{ manifest_sha256 }}</code>
-      <br><span class="muted">Signature and policy verified; the document is rechecked at launch.</span>
+      <br><span class="muted">{{ _("Signature and policy verified; the document is rechecked at launch.") }}</span>
     </dd>
     {% endif %}
-    <dt>Max attempts</dt>
+    <dt>{{ _("Max attempts") }}</dt>
     <dd>{{ max_attempts }}</dd>
   </dl>
 
@@ -80,20 +78,20 @@
 
     {% if needs_confirmation %}
     <p class="alert" role="alert">
-      This is an <strong>{{ risk_label|lower }}</strong> operation against
+      {% trans trimmed risk_label=risk_label|t|lower, target_display %}This is an <strong>{{ risk_label }}</strong> operation against
       <code>{{ target_display }}</code>. Only continue if you hold documented
-      authorization to test this target.
+      authorization to test this target.{% endtrans %}
     </p>
     {% endif %}
     <label class="checkbox">
       <input type="checkbox" name="authorized" value="on" required>
-      I confirm documented authorization to run this scan against
-      <code>{{ target_display }}</code>.
+      {% trans trimmed target_display %}I confirm documented authorization to run this scan against
+      <code>{{ target_display }}</code>.{% endtrans %}
     </label>
 
     <div class="actions">
-      <button type="submit">Launch scan</button>
-      <a class="button-link" href="/assessments/new">Back</a>
+      <button type="submit">{{ _("Launch scan") }}</button>
+      <a class="button-link" href="/assessments/new">{{ _("Back") }}</a>
     </div>
   </form>
 </section>

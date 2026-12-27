@@ -5,31 +5,30 @@
   <h1>{{ engagement.name }}</h1>
   <p class="muted">{{ engagement.engagement_id }}</p>
   <dl class="detail">
-    <dt>Status</dt>
+    <dt>{{ _("Status") }}</dt>
     <dd><span class="state state-{{ engagement.status }}">{{ engagement.status | label }}</span></dd>
-    <dt>Client</dt><dd>{{ engagement.client or '—' }}</dd>
-    <dt>Authorization reference</dt><dd>{{ engagement.authorization_reference or '—' }}</dd>
-    <dt>In scope</dt>
+    <dt>{{ _("Client") }}</dt><dd>{{ engagement.client or '—' }}</dd>
+    <dt>{{ _("Authorization reference") }}</dt><dd>{{ engagement.authorization_reference or '—' }}</dd>
+    <dt>{{ _("In scope") }}</dt>
     <dd>
       {% if engagement.included %}
       <ul>{% for entry in engagement.included %}<li>{{ entry }}</li>{% endfor %}</ul>
       {% else %}—{% endif %}
     </dd>
-    <dt>Out of scope</dt>
+    <dt>{{ _("Out of scope") }}</dt>
     <dd>
       {% if engagement.excluded %}
       <ul>{% for entry in engagement.excluded %}<li>{{ entry }}</li>{% endfor %}</ul>
       {% else %}—{% endif %}
     </dd>
-    <dt>Tags</dt><dd>{{ engagement.tags | join(', ') if engagement.tags else '—' }}</dd>
-    <dt>Created</dt><dd>{{ engagement.created_at }}</dd>
-    <dt>Updated</dt><dd>{{ engagement.updated_at }}</dd>
-    <dt>Digest</dt><dd class="target">{{ engagement.digest }}</dd>
+    <dt>{{ _("Tags") }}</dt><dd>{{ engagement.tags | join(', ') if engagement.tags else '—' }}</dd>
+    <dt>{{ _("Created") }}</dt><dd>{{ engagement.created_at }}</dd>
+    <dt>{{ _("Updated") }}</dt><dd>{{ engagement.updated_at }}</dd>
+    <dt>{{ _("Digest") }}</dt><dd class="target">{{ engagement.digest }}</dd>
   </dl>
   <p class="muted">
-    A job launched against a target outside this engagement's scope is refused
-    before it is queued — the same enforcement on every interface.
+    {{ _("A job launched against a target outside this engagement's scope is refused before it is queued — the same enforcement on every interface.") }}
   </p>
-  <p><a href="/engagements">← All engagements</a></p>
+  <p><a href="/engagements">{{ _("← All engagements") }}</a></p>
 </section>
 {% endblock %}

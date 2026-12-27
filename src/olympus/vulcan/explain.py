@@ -31,6 +31,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from olympus.core.enums import Confidence, EpistemicClass, FindingStatus
+from olympus.core.i18n import msg
 from olympus.core.models import (
     CONFIDENCE_RISK_MODIFIER,
     KEV_RISK_FLOOR,
@@ -250,14 +251,23 @@ def _risk_factors(finding: Finding) -> tuple[RiskFactor, ...]:
     if finding.cvss is not None:
         base_value = finding.cvss * 10.0
         base = RiskFactor(
-            "cvss-base", f"CVSS {finding.cvss:g} sets the base at {base_value:g}/100."
+            "cvss-base",
+            msg(
+                "CVSS %(cvss)s sets the base at %(base_value)s/100.",
+                cvss=f"{finding.cvss:g}",
+                base_value=f"{base_value:g}",
+            ),
         )
     else:
         base_value = SEVERITY_RISK_BASE[finding.severity]
         base = RiskFactor(
             "severity-base",
-            f"No CVSS recorded; the {finding.severity.value} severity band "
-            f"sets the base at {base_value:g}/100.",
+            msg(
+                "No CVSS recorded; the %(severity)s severity band sets the base at "
+                "%(base_value)s/100.",
+                severity=msg(finding.severity.value),
+                base_value=f"{base_value:g}",
+            ),
         )
 
     escalation: RiskFactor | None = None
@@ -265,28 +275,45 @@ def _risk_factors(finding: Finding) -> tuple[RiskFactor, ...]:
     if finding.kev:
         escalation_value = max(base_value, KEV_RISK_FLOOR)
         note = (
-            "raises"
+            msg("raises")
             if base_value < KEV_RISK_FLOOR
-            else "already below the base, so it does not raise"
+            else msg("already below the base, so it does not raise")
         )
         escalation = RiskFactor(
             "kev",
-            "Listed in the CISA KEV catalogue (confirmed in-the-wild exploitation); "
-            f"its {KEV_RISK_FLOOR:g}/100 floor {note} the score.",
+            msg(
+                "Listed in the CISA KEV catalogue (confirmed in-the-wild exploitation); its "
+                "%(kev_risk_floor)s/100 floor %(note)s the score.",
+                kev_risk_floor=f"{KEV_RISK_FLOOR:g}",
+                note=note,
+            ),
         )
     elif finding.epss is not None:
         epss_floor = finding.epss * 100.0
         escalation_value = max(base_value, epss_floor)
         percentile = (
-            f" (≈{finding.epss_percentile * 100:g}th percentile)"
+            msg(
+                " (≈%(epss_percentile)sth percentile)",
+                epss_percentile=f"{finding.epss_percentile * 100:g}",
+            )
             if finding.epss_percentile is not None
             else ""
         )
-        note = "lifts" if epss_floor > base_value else "stays below the base, so it does not lift"
+        note = (
+            msg("lifts")
+            if epss_floor > base_value
+            else msg("stays below the base, so it does not lift")
+        )
         escalation = RiskFactor(
             "epss",
-            f"EPSS predicts a {finding.epss * 100:g}% chance of exploitation{percentile}; "
-            f"its {epss_floor:g}/100 floor {note} the score.",
+            msg(
+                "EPSS predicts a %(epss)s%% chance of exploitation%(percentile)s; its "
+                "%(epss_floor)s/100 floor %(note)s the score.",
+                epss=f"{finding.epss * 100:g}",
+                percentile=percentile,
+                epss_floor=f"{epss_floor:g}",
+                note=note,
+            ),
         )
 
     # The decisive factor is the one equal to the pre-confidence maximum.
@@ -303,8 +330,12 @@ def _risk_factors(finding: Finding) -> tuple[RiskFactor, ...]:
         factors.append(
             RiskFactor(
                 "confidence",
-                f"{finding.confidence.value.capitalize()} confidence adjusts the "
-                f"score by {modifier:+g} (a nudge, never decisive).",
+                msg(
+                    "%(confidence)s confidence adjusts the score by %(modifier)s (a nudge, never "
+                    "decisive).",
+                    confidence=msg(finding.confidence.value.capitalize()),
+                    modifier=f"{modifier:+g}",
+                ),
             )
         )
     return tuple(factors)
@@ -316,9 +347,9 @@ def _summary(finding: Finding, cwes: tuple[str, ...]) -> str:
     if cwes:
         what += f" ({', '.join(cwes)})"
     if finding.kev:
-        return f"{what}, a vulnerability under confirmed active exploitation."
+        return msg("%(what)s, a vulnerability under confirmed active exploitation.", what=what)
     if finding.epss is not None and finding.epss >= 0.5:
-        return f"{what}, with a high predicted likelihood of exploitation."
+        return msg("%(what)s, with a high predicted likelihood of exploitation.", what=what)
     return f"{what}."
 
 
@@ -340,28 +371,31 @@ def _statements(
     if finding.evidence:
         items.append(
             Statement(
-                f"{len(finding.evidence)} evidence reference(s) attached to the finding.",
+                msg(
+                    "%(evidence)s evidence reference(s) attached to the finding.",
+                    evidence=len(finding.evidence),
+                ),
                 EpistemicClass.OBSERVED_EVIDENCE,
             )
         )
     if finding.kev:
         items.append(
             Statement(
-                "CISA KEV: confirmed in-the-wild exploitation.",
+                msg("CISA KEV: confirmed in-the-wild exploitation."),
                 EpistemicClass.OBSERVED_EVIDENCE,
             )
         )
     if finding.cvss is not None:
         items.append(
             Statement(
-                f"Vendor/scanner CVSS score of {finding.cvss:g}.",
+                msg("Vendor/scanner CVSS score of %(cvss)s.", cvss=f"{finding.cvss:g}"),
                 EpistemicClass.OBSERVED_EVIDENCE,
             )
         )
     if finding.epss is not None:
         items.append(
             Statement(
-                f"EPSS exploitation probability: {finding.epss * 100:g}%.",
+                msg("EPSS exploitation probability: %(epss)s%%.", epss=f"{finding.epss * 100:g}"),
                 EpistemicClass.OBSERVED_EVIDENCE,
             )
         )
@@ -370,8 +404,9 @@ def _statements(
         structured = bool(finding.cve)
         items.append(
             Statement(
-                f"Linked CVE(s): {', '.join(cves)}"
-                + ("." if structured else " (parsed from free text)."),
+                msg("Linked CVE(s): %(cves)s.", cves=", ".join(cves))
+                if structured
+                else msg("Linked CVE(s): %(cves)s (parsed from free text).", cves=", ".join(cves)),
                 EpistemicClass.OBSERVED_EVIDENCE if structured else EpistemicClass.INFERENCE,
             )
         )
@@ -379,24 +414,37 @@ def _statements(
         structured = bool(finding.cwe)
         items.append(
             Statement(
-                f"Weakness class(es): {', '.join(cwes)}"
-                + ("." if structured else " (parsed from free text)."),
+                msg("Weakness class(es): %(cwes)s.", cwes=", ".join(cwes))
+                if structured
+                else msg(
+                    "Weakness class(es): %(cwes)s (parsed from free text).", cwes=", ".join(cwes)
+                ),
                 EpistemicClass.OBSERVED_EVIDENCE if structured else EpistemicClass.INFERENCE,
             )
         )
     items.append(
         Statement(
-            f"Contextual risk score {finding.risk_score():g}/100, computed from the "
-            "factors above (KEV > EPSS > CVSS > severity, with a confidence nudge).",
+            msg(
+                "Contextual risk score %(risk_score)s/100, computed from the factors above (KEV"
+                " > EPSS > CVSS > severity, with a confidence nudge).",
+                risk_score=f"{finding.risk_score():g}",
+            ),
             EpistemicClass.DETERMINISTIC_RESULT,
         )
     )
     for association in attack:
         items.append(
             Statement(
-                f"ATT&CK {association.technique} ({association.name}, {association.tactic}) "
-                f"— {association.source.value} CWE mapping, {association.confidence.value} "
-                "confidence; the technique an attacker would use, not observed exploitation.",
+                msg(
+                    "ATT&CK %(technique)s (%(name)s, %(tactic)s) — %(source)s CWE mapping, "
+                    "%(confidence)s confidence; the technique an attacker would use, not observed "
+                    "exploitation.",
+                    technique=association.technique,
+                    name=association.name,
+                    tactic=association.tactic,
+                    source=msg(association.source.value),
+                    confidence=msg(association.confidence.value),
+                ),
                 EpistemicClass.SUGGESTED_CORRELATION,
             )
         )
@@ -419,34 +467,45 @@ def _verifications(
     steps: list[str] = []
     if attack:
         steps.append(
-            "Confirm each ATT&CK technique against collected telemetry (e.g. Apollo "
-            "detections) before treating it as observed behaviour rather than a CWE-derived lead."
+            msg(
+                "Confirm each ATT&CK technique against collected telemetry (e.g. Apollo "
+                "detections) before treating it as observed behaviour rather than a "
+                "CWE-derived lead."
+            )
         )
     if not finding.cve and cves:
         steps.append(
-            "Confirm the CVE id(s) parsed from free text and record them in the structured "
-            "`cve` field, so the match is no longer only an inference."
+            msg(
+                "Confirm the CVE id(s) parsed from free text and record them in the structured "
+                "`cve` field, so the match is no longer only an inference."
+            )
         )
     if not finding.cwe and cwes:
         steps.append(
-            "Confirm the CWE id(s) parsed from free text against the actual weakness, not "
-            "only the text match."
+            msg(
+                "Confirm the CWE id(s) parsed from free text against the actual weakness, not "
+                "only the text match."
+            )
         )
     if not finding.evidence:
         steps.append(
-            "Attach a custody-tracked evidence artifact (an `olympus.evidence` reference) so the "
-            "finding is independently verifiable, not resting on its source's report alone."
+            msg(
+                "Attach a custody-tracked evidence artifact (an `olympus.evidence` reference) so "
+                "the finding is independently verifiable, not resting on its source's report alone."
+            )
         )
     if finding.kev:
         steps.append(
-            "KEV records in-the-wild exploitation externally; confirm this asset is actually "
-            "affected and reachable with an authorized check before acting on that risk floor."
+            msg(
+                "KEV records in-the-wild exploitation externally; confirm this asset is actually "
+                "affected and reachable with an authorized check before acting on that risk floor."
+            )
         )
     if finding.status is FindingStatus.NEW:
-        steps.append("Validate the finding on the asset to move it past the NEW triage state.")
+        steps.append(msg("Validate the finding on the asset to move it past the NEW triage state."))
     if finding.confidence is None or finding.confidence is Confidence.LOW:
         steps.append(
-            "Re-test to raise confidence before acting; treat it as a lead until confirmed."
+            msg("Re-test to raise confidence before acting; treat it as a lead until confirmed.")
         )
     return tuple(steps)
 
@@ -466,26 +525,32 @@ def explain_finding(finding: Finding) -> FindingExplanation:
     attack = associate_attack(finding).associations
 
     limits: list[str] = [
-        "Derived only from the finding's stored fields — no new scanning or "
-        "network lookup was performed.",
+        msg(
+            "Derived only from the finding's stored fields — no new scanning or "
+            "network lookup was performed."
+        ),
     ]
     if attack:
         limits.append(
-            "ATT&CK techniques are suggested from the CWE→ATT&CK map, not evidence "
-            "of exploitation; confirm against telemetry before treating them as fact."
+            msg(
+                "ATT&CK techniques are suggested from the CWE→ATT&CK map, not evidence "
+                "of exploitation; confirm against telemetry before treating them as fact."
+            )
         )
     if finding.cvss is None:
-        limits.append("No CVSS recorded; the base comes from the severity band alone.")
+        limits.append(msg("No CVSS recorded; the base comes from the severity band alone."))
     if not finding.cve and cves:
-        limits.append("CVE id(s) were parsed from free text, not a structured field.")
+        limits.append(msg("CVE id(s) were parsed from free text, not a structured field."))
     if not finding.cwe and cwes:
-        limits.append("CWE id(s) were parsed from free text, not a structured field.")
+        limits.append(msg("CWE id(s) were parsed from free text, not a structured field."))
     if not finding.evidence:
-        limits.append("No evidence is attached; the finding rests on its source's report alone.")
+        limits.append(
+            msg("No evidence is attached; the finding rests on its source's report alone.")
+        )
     if finding.confidence is None:
-        limits.append("No confidence was recorded for this finding.")
+        limits.append(msg("No confidence was recorded for this finding."))
     elif finding.confidence is Confidence.LOW:
-        limits.append("Confidence is low: treat as a lead to verify, not a confirmed issue.")
+        limits.append(msg("Confidence is low: treat as a lead to verify, not a confirmed issue."))
 
     return FindingExplanation(
         finding_id=finding.finding_id,

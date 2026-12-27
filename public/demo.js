@@ -8,7 +8,7 @@
   root.classList.add("js");
   function setState(stage, state) {
     stage.setAttribute("data-state", state);
-    stage.querySelector(".state").textContent = state;
+    stage.querySelector(".state").textContent = root.getAttribute("data-" + state);
   }
   function reset() {
     stages.forEach(function (s) { setState(s, "queued"); });

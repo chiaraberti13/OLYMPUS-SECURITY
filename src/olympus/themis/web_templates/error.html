@@ -3,10 +3,10 @@
 {% block content %}
 <section class="card narrow" role="alert" aria-labelledby="error-heading">
   <h1 id="error-heading">{{ title }}</h1>
-  <p class="badge badge-bad">Error {{ status_code }}</p>
+  <p class="badge badge-bad">{% trans trimmed status_code %}Error {{ status_code }}{% endtrans %}</p>
   <p>{{ message }}</p>
   <div class="actions">
-    <a class="button-link" href="/">Back to overview</a>
+    <a class="button-link" href="/">{{ _("Back to overview") }}</a>
   </div>
 </section>
 {% endblock %}

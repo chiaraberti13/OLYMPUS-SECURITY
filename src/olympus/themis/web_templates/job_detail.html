@@ -2,51 +2,51 @@
 {% block title %}{{ job.job_id }} · Olympus{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Job {{ job.job_id }}</h1>
+  <h1>{% trans trimmed job_id=job.job_id %}Job {{ job_id }}{% endtrans %}</h1>
   <p id="job-status" class="status-line"
      data-job-id="{{ job.job_id }}"
-     data-terminal="{{ 'true' if job.is_terminal else 'false' }}">
+     data-terminal="{{ "true" if job.is_terminal else "false" }}">
     <span class="state state-{{ job.state }}" id="job-state">{{ job.state_label }}</span>
   </p>
-  <p id="job-stream-note" class="stream-note" role="status" aria-live="polite"></p>
+  <p id="job-stream-note" class="stream-note" data-reconnecting="{{ _('Connection lost. Reconnecting…') }}" role="status" aria-live="polite"></p>
 
   <dl class="detail">
-    <dt>Scanner</dt><dd>{{ job.scanner }}</dd>
-    <dt>Target</dt><dd class="target">{{ job.target }} ({{ job.target_kind }})</dd>
-    <dt>Scope</dt><dd>{{ job.scope_name }}</dd>
-    <dt>Attempts</dt><dd>{{ job.attempts }}/{{ job.max_attempts }}</dd>
-    <dt>Created</dt><dd>{{ job.created_at }}</dd>
-    <dt>Updated</dt><dd>{{ job.updated_at }}</dd>
-    {% if job.finished_at %}<dt>Finished</dt><dd>{{ job.finished_at }}</dd>{% endif %}
-    {% if job.finding_count is not none %}<dt>Findings</dt><dd>{{ job.finding_count }}</dd>{% endif %}
-    {% if job.error %}<dt>Error</dt><dd class="target">{{ job.error }}</dd>{% endif %}
+    <dt>{{ _("Scanner") }}</dt><dd>{{ job.scanner }}</dd>
+    <dt>{{ _("Target") }}</dt><dd class="target">{{ job.target }} ({{ job.target_kind }})</dd>
+    <dt>{{ _("Scope") }}</dt><dd>{{ job.scope_name }}</dd>
+    <dt>{{ _("Attempts") }}</dt><dd>{{ job.attempts }}/{{ job.max_attempts }}</dd>
+    <dt>{{ _("Created") }}</dt><dd>{{ job.created_at }}</dd>
+    <dt>{{ _("Updated") }}</dt><dd>{{ job.updated_at }}</dd>
+    {% if job.finished_at %}<dt>{{ _("Finished") }}</dt><dd>{{ job.finished_at }}</dd>{% endif %}
+    {% if job.finding_count is not none %}<dt>{{ _("Findings") }}</dt><dd>{{ job.finding_count }}</dd>{% endif %}
+    {% if job.error %}<dt>{{ _("Error") }}</dt><dd class="target">{{ job.error }}</dd>{% endif %}
   </dl>
 
   {% if can_cancel and not job.is_terminal %}
   <form method="post" action="/jobs/{{ job.job_id }}/cancel">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="danger">Cancel job</button>
+    <button type="submit" class="danger">{{ _("Cancel job") }}</button>
   </form>
   {% endif %}
 </section>
 
 {% if evidence %}
 <section class="card" aria-labelledby="evidence-heading">
-  <h2 id="evidence-heading">Signed run evidence</h2>
+  <h2 id="evidence-heading">{{ _("Signed run evidence") }}</h2>
   {% if evidence.valid %}
-  <p class="badge badge-success">Signature verified with the pinned Ed25519 key</p>
+  <p class="badge badge-success">{{ _("Signature verified with the pinned Ed25519 key") }}</p>
   <dl class="detail">
-    <dt>Run</dt><dd><code>{{ evidence.run_id }}</code></dd>
-    <dt>Engine</dt><dd>{{ evidence.engine }}</dd>
-    <dt>Outcome</dt><dd>{{ evidence.state | label }}</dd>
-    <dt>Created</dt><dd>{{ evidence.created_at }}</dd>
-    <dt>Evidence SHA-256</dt><dd class="target"><code>{{ evidence.sha256 }}</code></dd>
+    <dt>{{ _("Run") }}</dt><dd><code>{{ evidence.run_id }}</code></dd>
+    <dt>{{ _("Engine") }}</dt><dd>{{ evidence.engine }}</dd>
+    <dt>{{ _("Outcome") }}</dt><dd>{{ evidence.state | label }}</dd>
+    <dt>{{ _("Created") }}</dt><dd>{{ evidence.created_at }}</dd>
+    <dt>{{ _("Evidence SHA-256") }}</dt><dd class="target"><code>{{ evidence.sha256 }}</code></dd>
   </dl>
   {% elif evidence.pending %}
-  <p class="muted" role="status">Signed evidence has not been produced for the active attempt yet.</p>
+  <p class="muted" role="status">{{ _("Signed evidence has not been produced for the active attempt yet.") }}</p>
   {% else %}
   <p class="alert" role="alert">
-    Evidence integrity warning: {{ evidence.message }}. Do not treat this job as independently verifiable.
+    {% trans trimmed message=evidence.message|t %}Evidence integrity warning: {{ message }}. Do not treat this job as independently verifiable.{% endtrans %}
   </p>
   {% endif %}
 </section>
@@ -54,23 +54,22 @@
 
 {% if outcome %}
 <section class="card" aria-labelledby="outcome-heading">
-  <h2 id="outcome-heading">Outcome</h2>
+  <h2 id="outcome-heading">{{ _("Outcome") }}</h2>
   <p class="badge badge-{{ outcome.tone }}">{{ outcome.headline }}</p>
   <p>{{ outcome.explanation }}</p>
   {% if outcome.partial %}
   <p class="alert" role="alert">
-    Partial coverage: this result is not exhaustive{% if outcome.reason %} — {{ outcome.reason }}{% endif %}.
-    Do not read it as a clean result.
+    {{ _("Partial coverage: this result is not exhaustive") }}{% if outcome.reason %} — {{ outcome.reason }}{% endif %}{{ _(". Do not read it as a clean result.") }}
   </p>
   {% elif outcome.reason %}
-  <p class="muted">Reason: {{ outcome.reason }}</p>
+  <p class="muted">{% trans trimmed reason=outcome.reason|t %}Reason: {{ reason }}{% endtrans %}</p>
   {% endif %}
   {% if outcome.finding_count is not none %}
-  <p>{{ outcome.finding_count }} finding(s) reported.</p>
+  <p>{% trans trimmed finding_count=outcome.finding_count %}{{ finding_count }} finding(s) reported.{% endtrans %}</p>
   {% endif %}
   <div class="actions">
-    <a class="button-link" href="/assessments/new">Start another assessment</a>
-    <a class="button-link" href="/jobs">All jobs</a>
+    {% trans trimmed %}<a class="button-link" href="/assessments/new">Start another assessment</a>
+    <a class="button-link" href="/jobs">All jobs</a>{% endtrans %}
   </div>
 </section>
 {% endif %}
