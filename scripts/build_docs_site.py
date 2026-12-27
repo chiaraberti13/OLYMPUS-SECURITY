@@ -102,6 +102,8 @@ def _strip_inline(text: str) -> str:
     return text.replace("*", "").replace("_", "").strip()
 
 
+_ANCHOR_LINE = re.compile(r'^\s*(?:<a id="[A-Za-z0-9_.-]+"></a>\s*)+$')
+
 _REPO_BLOB = "https://github.com/chiaraberti13/OLYMPUS-SECURITY/blob/main/"
 
 #: Repo-relative directory of the doc currently being rendered (e.g. "docs/engines").
@@ -213,6 +215,12 @@ def render_markdown(md: str) -> str:
         if not line.strip():
             i += 1
             continue
+        # A line holding only explicit anchors is a link target, not text. The
+        # pattern admits nothing but a plain id, so no other markup passes through.
+        if _ANCHOR_LINE.match(line):
+            out.append(line.strip())
+            i += 1
+            continue
         if line.lstrip().startswith("```"):
             fence = line.lstrip()[:3]
             buf: list[str] = []
@@ -275,6 +283,8 @@ def render_markdown(md: str) -> str:
 
 
 def _block_starts(line: str, lines: list[str], i: int) -> bool:
+    if _ANCHOR_LINE.match(line):
+        return True
     if line.lstrip().startswith(("```", ">")):
         return True
     if _HEADING.match(line) or _HR.match(line) or _LIST_ITEM.match(line):

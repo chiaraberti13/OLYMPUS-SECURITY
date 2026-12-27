@@ -55,8 +55,9 @@ Gravità: **A** alta, **M** media, **B** bassa. «Corretto» indica una correzio
 | 16 | B | `DET-1` e l'export GraphML di `OSINT-4` erano già presenti nel codice ma segnati come da iniziare | Ciclo J · corretto |
 | 17 | B | Una connessione SQLite restava aperta a ogni avvio del limitatore di concorrenza | `QA-5` · corretto in parte |
 | 18 | B | Circa 1,4 secondi per mostrare `olympus --help` | `PERF-2` |
+| 19 | M | Tre guide online si aprivano mostrando codice HTML, il riferimento della roadmap esponeva le ancore come testo e due collegamenti davano errore 404 | `DOCS-3` · corretto |
 
-**Limiti dell'analisi.** La demo pubblicata non è raggiungibile da questo ambiente: sono stati verificati i file che la compongono e l'esito del deploy riportato da GitHub, non il sito online. I lookup verso Internet non sono stati provati per lo stesso motivo. Non sono state eseguite prove con screen reader, scansioni in laboratorio o la suite di mutazione. L'analisi non equivale a un penetration test indipendente.
+**Limiti dell'analisi.** La demo pubblicata è stata verificata online: le pagine corrispondono ai file del repository e i collegamenti interni funzionano, tranne i due corretti al punto 19. I lookup verso Internet non sono stati provati, perché la rete di questo ambiente è limitata. Non sono state eseguite prove con screen reader, scansioni in laboratorio o la suite di mutazione. L'analisi non equivale a un penetration test indipendente.
 
 ## Ordine di lavoro
 
@@ -82,7 +83,7 @@ Stima relativa: S fino a mezza giornata, M uno o due giorni, L da tre a cinque g
 
 | ID | Stato · Priorità | Stima e dipendenze | Lavoro e criterio di chiusura | Test |
 |---|---|---|---|---|
-| **CI-1** | READY_TO_CLOSE · P0 | S | Riportare `main` in verde: ancore HTML esplicite riconosciute dal controllo dei link, sito rigenerato, lint e formato corretti. Chiusa con il run verde sul commit pubblicato. | `test_doc_links.py`, `test_docs_site.py`, Ruff |
+| **CI-1** | FEATURE_DONE · P0 | S | Riportare `main` in verde: ancore HTML esplicite riconosciute dal controllo dei link, sito rigenerato, lint e formato corretti. Evidenza: run `ci` 52149944292 su `8568e70`, superati tutti i job tranne uno macOS (Python 3.11) ancora in coda alla registrazione; diventa DONE con il run completo. | `test_doc_links.py`, `test_docs_site.py`, Ruff |
 | **SEC-6** | FEATURE_DONE · P0 | S | Il logout revoca la sessione sul server e non tocca quelle degli altri utenti. Limite: registro per processo, come il segreto che firma i cookie. | `test_logout_revokes_the_session_server_side_and_leaves_others_signed_in` |
 | **CLI-1** | FEATURE_DONE · P1 | S | Rete o provider non raggiungibili escono con 6; il codice 4 resta riservato all'autorizzazione mancante. | Test CLI di `dns`, `whois`, `web`, `myip` |
 | **WEB-10** | FEATURE_DONE · P1 | S | Dopo il login ogni identità con `capabilities:read` arriva a una pagina utilizzabile. | `test_sign_in_with_the_default_scope_lands_on_a_usable_page` |
@@ -627,7 +628,8 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 
 - **Fatto:** analisi completa, riformulazione della roadmap, correzioni di `CI-1`, `SEC-6`, `CLI-1`, `WEB-10`, `DOCS-6` e parte di `QA-5`.
 - **Verifiche eseguite:** Ruff, formato, mypy strict, catalogo dei contratti, suite locale e 65 test nel browser con Chromium. Cinque test della sandbox e uno del runner non possono riuscire in questo ambiente, perché l'interprete si trova in una cartella non leggibile dall'utente isolato; in CI risultavano superati su `b408c85`.
-- **Differito:** suite di mutazione e test container, affidati alla CI sul commit pubblicato.
+- **In CI su `8568e70`:** superati mutazione, container, copertura, gitleaks, pip-audit, CodeQL e pytest su Python 3.11–3.14.
+- **Demo online:** 16 pagine confrontate con il repository, identiche; 60 collegamenti interni provati.
 - **Ripresa:** `SEC-7`.
 
 ---

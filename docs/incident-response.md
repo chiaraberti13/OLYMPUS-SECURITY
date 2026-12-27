@@ -1,6 +1,6 @@
 # Incident Response Runbook — Key & Credential Compromise
 
-<p align="center"><a href="#english">🇬🇧 English</a> · <a href="#italiano">🇮🇹 Italiano</a></p>
+[🇬🇧 English](#english) · [🇮🇹 Italiano](#italiano)
 
 This runbook covers suspected or confirmed compromise of the three credential
 classes Olympus uses: **Ed25519 signing keys** (engagement manifests, Minerva

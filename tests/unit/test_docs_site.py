@@ -99,3 +99,19 @@ def test_renderer_handles_core_markdown_constructs() -> None:
 def test_renderer_drops_html_comments() -> None:
     render = _load_module().render_markdown
     assert "SECRET" not in render("before <!-- SECRET --> after")
+
+
+def test_explicit_anchor_line_becomes_a_link_target_and_nothing_else_passes() -> None:
+    render = _load_module().render_markdown
+    assert '<a id="old-section"></a>' in render('<a id="old-section"></a>\n\n## Title\n')
+    after_text = render('Prose.\n<a id="sec-4.1"></a>\n### Title\n')
+    assert "<p>Prose.</p>" in after_text and '<a id="sec-4.1"></a>' in after_text
+    hostile = render('<a id="x" onclick="alert(1)"></a>\n')
+    assert "<a id=" not in hostile and "&lt;a id=" in hostile
+
+
+def test_no_page_shows_raw_layout_markup_to_the_reader() -> None:
+    # Code samples may quote HTML; prose must not open with an escaped layout tag.
+    for page in OUT.rglob("*.html"):
+        text = re.sub(r"<(pre|code)>.*?</\1>", "", page.read_text(encoding="utf-8"), flags=re.S)
+        assert not re.search(r"<p>&lt;(p|div|h[1-6]|img|a) ", text), page.name

@@ -1,6 +1,6 @@
 # Design system — Olympus Security
 
-<p align="center"><a href="#english">English</a> · <a href="#italiano">Italiano</a></p>
+[English](#english) · [Italiano](#italiano)
 
 > Standard grafici e identità visiva di **Olympus Security**. Questo documento è una **specifica da applicare**, non una dichiarazione di completamento: la sezione *Stato di implementazione / Implementation status* distingue ciò che è realizzato da ciò che resta da verificare.
 

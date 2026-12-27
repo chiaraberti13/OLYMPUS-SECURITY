@@ -1,29 +1,14 @@
-<p align="center">
-  <img src="assets/banner.svg" alt="Olympus Security" width="100%">
-</p>
+# Olympus Security — reference / riferimento
 
-<h1 align="center">⛰️ Olympus Security</h1>
+**A penetration-testing and blue-team platform for Python — one command to install it, one CLI to run it all.**
 
-<p align="center">
-  <b>A penetration-testing and blue-team platform for Python — one command to install it, one CLI to run it all.</b><br>
-  <b>Piattaforma di penetration testing e blue team per Python — un comando per installarla, un CLI per usarla tutta.</b>
-</p>
+**Piattaforma di penetration testing e blue team per Python — un comando per installarla, una CLI per usarla tutta.**
 
-<p align="center">
-  🇬🇧 <a href="#english">English</a> · 🇮🇹 <a href="#italiano">Italiano</a>
-</p>
+🇬🇧 [English](#english) · 🇮🇹 [Italiano](#italiano)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/CI-ruff%20%7C%20mypy%20%7C%20pytest-informational" alt="CI">
-  <img src="https://img.shields.io/badge/coverage-%E2%89%A590%25-brightgreen" alt="Coverage">
-  <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="License: MIT"></a>
-</p>
+Free, open-source software under the [MIT licence](../LICENSE). See "Warnings, responsibility and licence" below.
 
-<p align="center">
-  <b>Free, open-source software, under the <a href="LICENSE">MIT licence</a>. See "Warnings, responsibility and licence" below.</b><br>
-  <b>Software libero e gratuito, licenza <a href="LICENSE">MIT</a>. Vedi «Avvertenze, responsabilità e licenza» qui sotto.</b>
-</p>
+Software libero e gratuito, licenza [MIT](../LICENSE). Vedi «Avvertenze, responsabilità e licenza» qui sotto.
 
 ---
 
