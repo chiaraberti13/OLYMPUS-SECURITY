@@ -11,6 +11,19 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — abuse.ch ThreatFox/URLhaus feed import in Metis (INTEL-1 complete)
+
+- New `src/olympus/metis/abusech.py` and `olympus metis case threatfox-import` /
+  `urlhaus-import` commands: import the abuse.ch ThreatFox (`get_iocs`: domains, URLs,
+  `ip:port` endpoints → IP, file hashes) and URLhaus (malicious URLs) feed exports into a
+  Metis case. The parsers are deterministic and offline (no live-server call in CI); they
+  map the faithful subset onto exact `IndicatorType` values and **skip the rest with an
+  explicit reason** — the same honesty boundary as the STIX and MISP importers — with
+  deduplication. The commands reuse `CaseStore.add_indicators` and carry analyst-visible
+  provenance. Italian translations added. Tests in `tests/unit/test_metis_abusech.py`
+  (unit + CLI; 91% branch). This completes INTEL-1 (FEATURE_DONE): Argus IP reputation
+  enrichment plus Metis CTI feed import.
+
 ### Added — IP reputation enrichment in Argus (INTEL-1, Argus side)
 
 - New `olympus argus reputation` command and `src/olympus/argus/reputation.py`: enrich an

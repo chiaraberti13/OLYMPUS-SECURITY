@@ -22,6 +22,7 @@ from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, read_regular_text
 from olympus.core.i18n import msg, say
+from olympus.metis.abusech import AbuseChError, parse_threatfox, parse_urlhaus
 from olympus.metis.cases import (
     MAX_INGEST_BYTES,
     BackupError,
@@ -435,6 +436,104 @@ def case_stix_import(
                     "metis: skipped %(reason)s: %(pattern)s",
                     reason=item.reason,
                     pattern=item.pattern,
+                )
+            ),
+            err=True,
+        )
+
+
+@case_app.command("threatfox-import")
+def case_threatfox_import(
+    database: Path = typer.Argument(...),
+    case_id: str = typer.Argument(...),
+    export: Path = typer.Argument(..., help="ThreatFox get_iocs JSON export to import."),
+    source: str = typer.Option("abuse.ch ThreatFox", help="Analyst-visible provenance."),
+    confidence: int = typer.Option(50, min=0, max=100),
+    max_bytes: int = typer.Option(DEFAULT_MAX_STIX_BYTES, "--max-bytes"),
+) -> None:
+    """Import the faithful IOCs from an abuse.ch ThreatFox export into a case.
+
+    ThreatFox ioc_types Olympus does not represent are reported as skipped, never guessed.
+    """
+    try:
+        parsed = parse_threatfox(
+            read_regular_text(export, max_bytes=max_bytes, label="ThreatFox export")
+        )
+        indicators = [
+            _indicator(item.indicator_type, item.value, source, confidence)
+            for item in parsed.indicators
+        ]
+        with CaseStore(database) as store:
+            inserted = store.add_indicators(case_id, indicators)
+    except (AbuseChError, ValueError, LookupError, OSError, sqlite3.Error) as exc:
+        _fail(exc)
+    typer.echo(
+        json.dumps(
+            {
+                "case_id": case_id,
+                "imported": len(parsed.indicators),
+                "inserted": inserted,
+                "skipped": len(parsed.skipped),
+            }
+        )
+    )
+    for item in parsed.skipped:
+        typer.echo(
+            safe_terminal_text(
+                say(
+                    "metis: skipped %(ioc_type)s (%(reason)s): %(item)s",
+                    ioc_type=item.ioc_type,
+                    reason=item.reason,
+                    item=item.value,
+                )
+            ),
+            err=True,
+        )
+
+
+@case_app.command("urlhaus-import")
+def case_urlhaus_import(
+    database: Path = typer.Argument(...),
+    case_id: str = typer.Argument(...),
+    export: Path = typer.Argument(..., help="URLhaus JSON export (malicious URLs) to import."),
+    source: str = typer.Option("abuse.ch URLhaus", help="Analyst-visible provenance."),
+    confidence: int = typer.Option(50, min=0, max=100),
+    max_bytes: int = typer.Option(DEFAULT_MAX_STIX_BYTES, "--max-bytes"),
+) -> None:
+    """Import the malicious URLs from an abuse.ch URLhaus export into a case.
+
+    Entries without an http(s) URL are reported as skipped, never guessed.
+    """
+    try:
+        parsed = parse_urlhaus(
+            read_regular_text(export, max_bytes=max_bytes, label="URLhaus export")
+        )
+        indicators = [
+            _indicator(item.indicator_type, item.value, source, confidence)
+            for item in parsed.indicators
+        ]
+        with CaseStore(database) as store:
+            inserted = store.add_indicators(case_id, indicators)
+    except (AbuseChError, ValueError, LookupError, OSError, sqlite3.Error) as exc:
+        _fail(exc)
+    typer.echo(
+        json.dumps(
+            {
+                "case_id": case_id,
+                "imported": len(parsed.indicators),
+                "inserted": inserted,
+                "skipped": len(parsed.skipped),
+            }
+        )
+    )
+    for item in parsed.skipped:
+        typer.echo(
+            safe_terminal_text(
+                say(
+                    "metis: skipped %(ioc_type)s (%(reason)s): %(item)s",
+                    ioc_type=item.ioc_type,
+                    reason=item.reason,
+                    item=item.value,
                 )
             ),
             err=True,
