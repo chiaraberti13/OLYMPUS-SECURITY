@@ -11,6 +11,21 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — passive ASN → announced-prefix mapping in Argus (OSINT-5)
+
+- New `olympus argus asn` command and `src/olympus/argus/asn.py`: map an autonomous
+  system number to the IP prefixes it announces, to size the authorised surface. The
+  core is a deterministic **offline** parser of a RIPEstat `announced-prefixes` JSON
+  payload (CIDR-validated with the standard library, deduplicated, IPv4-then-IPv6
+  sorted); a live fetch is available through the injectable `AsnResolver` port
+  (`RipeStatAsnResolver`, passive routing data, never a scan) so tests stay offline with
+  recorded responses. The command parses `--input` offline or fetches live with
+  `--fetch` (mutually exclusive), gates on an ASN allowlist (`asn_scope.py`, new
+  `allowed_asns`/`excluded_asns` scope fields) and uses canonical exit codes. A matching
+  paste form on the `/argus` web page is at CLI/Web parity. Results map onto the shared
+  `Asset`/`Finding` contract and the Argus graph `ASN` entity. Italian translations added.
+  Tests in `tests/unit/test_argus_asn.py` (unit + contract + CLI + web; 97%/81% branch).
+
 ### Added — passive published-file metadata extraction in Argus (OSINT-1)
 
 - New `olympus argus metadata` command and `src/olympus/argus/metadata.py`: a

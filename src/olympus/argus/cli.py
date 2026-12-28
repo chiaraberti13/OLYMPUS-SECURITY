@@ -50,6 +50,16 @@ from olympus.argus.application import (
     authorize_web_url,
     web_address_policy,
 )
+from olympus.argus.asn import (
+    AsnError,
+    AsnParseError,
+    RipeStatAsnResolver,
+    build_asn_intel,
+    export_asn_intel,
+    normalize_asn,
+    parse_announced_prefixes,
+)
+from olympus.argus.asn_scope import AsnOutOfScopeError, AsnScopeError, enforce_asn_scope
 from olympus.argus.assets import export_assets, recon_to_assets
 from olympus.argus.correlation import (
     connected_components,
@@ -855,6 +865,72 @@ def metadata(
     if output is not None:
         export_metadata_intel(intel, output)
         typer.echo(say("argus: wrote metadata intel to %(output)s", output=output), err=True)
+    raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
+
+
+@app.command()
+def asn(
+    number: str = typer.Option(..., "--asn", help="Autonomous system number, e.g. AS13335."),
+    input_file: Path | None = typer.Option(
+        None,
+        "--input",
+        help="Parse a saved RIPEstat announced-prefixes JSON payload offline (no network).",
+    ),
+    fetch: bool = typer.Option(
+        False, "--fetch", help="Fetch announced prefixes live from RIPEstat (passive, network)."
+    ),
+    holder: str = typer.Option("", "--holder", help="Optional AS holder/organisation label."),
+    scope: Path | None = typer.Option(
+        None, "--scope", help="JSON scope file whose ASN allowlist authorizes this lookup."
+    ),
+    log: Path = typer.Option(
+        DEFAULT_BLOCK_LOG_PATH, "--log", help="Path to the out-of-scope audit log."
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="If set, export the owner-only ASN-intel bundle as JSON here."
+    ),
+) -> None:
+    """Map an ASN to its announced IP prefixes passively (offline parse or live fetch)."""
+    try:
+        normalized = normalize_asn(number)
+    except AsnParseError as exc:
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    if fetch == (input_file is not None):
+        typer.echo(
+            say("argus: choose exactly one of --input (offline) or --fetch (live)"), err=True
+        )
+        raise typer.Exit(code=ExitCode.USAGE)
+    if scope is not None:
+        try:
+            enforce_asn_scope(normalized, scope, log)
+        except AsnScopeError as exc:
+            typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
+            raise typer.Exit(code=ExitCode.USAGE) from exc
+        except AsnOutOfScopeError as exc:
+            typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
+            raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
+    elif fetch:
+        typer.echo(say("argus: --fetch requires --scope to authorize the lookup"), err=True)
+        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED)
+    try:
+        if input_file is not None:
+            report = parse_announced_prefixes(
+                normalized, input_file.read_text(encoding="utf-8"), holder=holder
+            )
+        else:
+            report = RipeStatAsnResolver(UrllibHttpClient.from_config()).resolve(normalized)
+    except OSError as exc:
+        typer.echo(say("argus: cannot read input: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    except AsnError as exc:
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.FAILED) from exc
+    intel = build_asn_intel(report)
+    typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
+    if output is not None:
+        export_asn_intel(intel, output)
+        typer.echo(say("argus: wrote ASN intel to %(output)s", output=output), err=True)
     raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
 
 

@@ -16,6 +16,7 @@ from collections.abc import Mapping
 #: modules, so a field that only another module uses is legitimate.
 KNOWN_SCOPE_FIELDS = frozenset(
     {
+        "allowed_asns",
         "allowed_cidrs",
         "allowed_domains",
         "allowed_handles",
@@ -28,6 +29,7 @@ KNOWN_SCOPE_FIELDS = frozenset(
         "allowed_path_prefixes",
         "allowed_ports",
         "allowed_prefixes",
+        "excluded_asns",
         "excluded_domains",
         "excluded_networks",
         "excluded_ouis",
