@@ -11,6 +11,20 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — live OpenCTI validation for the Metis CTI client (BLUE-3)
+
+- New `labs/metis/opencti_lab.sh` + `labs/metis/opencti/server.py`: drive
+  `olympus metis opencti pull` against a real, separate OpenCTI GraphQL endpoint
+  process over the pinned HTTPS stack, and prove the live pull yields exactly the IOCs
+  an offline `metis case stix-import` of the same bundle does. Validates real Relay
+  pagination (`first`/`after`), the `updated_at` incremental cursor, `opencti://host`
+  provenance, TLS verification, **exclusion of revoked indicators** (a revoked node is
+  fetched but never mapped, so nodes > IOCs), and **fail-closed auth** (401 and a
+  non-zero exit without the Bearer token). The token is generated at run time and
+  never committed. Pinned by `tests/unit/test_metis_opencti_lab.py`. See
+  `docs/verify/2026-12-28-blue3-opencti-live.md`. With this, all three BLUE-3 CTI
+  connectors (TAXII 2.1, MISP, OpenCTI) are validated live over the pinned stack.
+
 ### Added — live MISP validation for the Metis CTI client (BLUE-3)
 
 - New `labs/metis/misp_lab.sh` + `labs/metis/misp/server.py`: drive
