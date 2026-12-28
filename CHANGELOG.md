@@ -11,9 +11,23 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — WordPress lab for the `wpscan` engine (TOOLS-3 / QA-3)
+
+- New `labs/wordpress/wp_lab.sh`: stands up a real, freshly-installed WordPress
+  (MariaDB + `wordpress`, installed with `wp-cli`) on an `--internal` Docker network
+  and drives `wpscan` against it through the existing engagement-signed runner
+  (`labs/l3/run_engagement.sh`), producing signed evidence. Credentials are generated
+  at run time and never committed; the target never routes off the machine. Pinned by
+  `tests/unit/test_wordpress_lab.py`.
+- `wpscan` is confirmed functional in the canonical scanner image (the `docker-build`
+  smoke test runs its `presence_probe` and is green on HEAD). The signed *live-tested*
+  promotion is blocked only in the restricted session network (the Debian scanner
+  image cannot be rebuilt — `deb.debian.org` is not allowlisted — and `wpscan 4.2.1`
+  requires Ruby ≥ 3.3). See `docs/verify/2026-12-28-wordpress-wpscan.md`.
+
 ### Added — OWASP ZAP as a first-class API/daemon engine (QA-3)
 
-- New subsystem `src/olympus/themis/api/`: `ApiScanEngine` (the scope-safe HTTP
+- New subsystem `src/olympus/themis/api_engines/`: `ApiScanEngine` (the scope-safe HTTP
   execution spine), `ZapScanEngine` (the ZAP REST conversation), a bounded `urllib`
   transport, and a manifest-gated registry. It reuses the subprocess adapters'
   security spine — explicit `--i-am-authorized`, the live-enable gate, and defensive
