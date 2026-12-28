@@ -74,7 +74,7 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
-**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 sono chiuse `ARCH-5`, `API-3`, `TOOLS-4.3` e `WEB-6`.
+**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 restano `TOOLS-4.6` (confronto fra due build, parere sulle licenze), `TOOLS-5` (con `QA-3`) e la prova con lettore di schermo di `QA-6`.
 
 **Prima attività da riprendere:** confronto fra due build dell'immagine (`TOOLS-4.6`), poi ondata 4 con `QA-3`, che chiude anche `TOOLS-5`. Le prove manuali del proprietario sono in [manual-testing.it.md](manual-testing.it.md).
 
@@ -673,6 +673,7 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **CI su `923c857`:** due job rossi per un difetto vero: a 320 px, con un carattere largo, l'intestazione andava su due righe. Corretto, e il test impone ora il carattere largo nelle due lingue.
 - **CI su `c80bc05`:** immagine, audit dei motori e SBOM superati alla prima costruzione reale. Rosso Python 3.11: tutti i test passano, ma la misura di carico invia 2.000 job e la coda ne accetta 1.000 da quando esiste il limite (`API-3`). La misura usa ora un limite adatto al proprio carico; il limite del prodotto non cambia.
 - **CI su `e92a371`:** due impedimenti distinti. I job macOS sono stati annullati da GitHub per mancanza di macchine. Il job WebKit non era mai arrivato in fondo dalla sua introduzione: Safari rifiuta i cookie `Secure` su HTTP anche in locale, quindi ogni test aspettava un accesso impossibile. I test usano ora HTTPS; con il motore reale nell'immagine Playwright sono 85 superati su 85, in due minuti e mezzo.
+- **CI su `9f45a47`:** superati tutti i job di prodotto eseguiti, compresi WebKit (per la prima volta), Firefox, Chromium, Windows, Python 3.11–3.14 e macOS con Python 3.11, 3.12 e 3.14. Il job macOS con Python 3.13 è stato annullato da GitHub per mancanza di macchine: era passato su `923c857`. Da questo dipende il rosso dei job CLI che lo aspettano.
 - **Limite:** la base Debian dell'immagine non è scaricabile in questo ambiente. La ricetta è stata provata su Ubuntu 24.04 con lo stesso Python; la prova sulla base reale è il job CI `scanner-image`.
 
 ---
