@@ -11,6 +11,26 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — passive data-breach exposure in Argus (OSINT-3)
+
+- New `olympus argus breach` command and `src/olympus/argus/breach.py`: assess how an
+  in-scope domain or e-mail is exposed in known data breaches — which breaches, when,
+  and which *categories* of data — as a complement to the phone-exposure check. The
+  core is a deterministic **offline** parser of a HIBP-style JSON array; a live,
+  key-gated lookup is available through the injectable `BreachSource` port
+  (`HibpBreachSource`), so tests stay offline with recorded doubles. Two invariants:
+  (1) **no secrets** — only breach names, dates, aggregate counts and declared data-class
+  *labels* (e.g. "Passwords") are kept, never a password, hash or leaked record, even
+  from a hostile payload; (2) **observed vs hypothesis** — every returned breach is an
+  observed record, never a promoted guess. The command parses `--input` offline or
+  fetches live with `--fetch` (mutually exclusive), gates on the Argus domain scope
+  (e-mails are validated on their domain part) and uses canonical exit codes; findings
+  scale from INFO/LOW (present in breaches) to MEDIUM (credential-category exposure). A
+  `/argus` web paste form is at CLI/Web parity and never echoes the submitted payload
+  back. Results map onto the shared `Asset`/`Finding` contract. Italian translations
+  added. Tests in `tests/unit/test_argus_breach.py` (unit + contract + CLI + web,
+  including a no-secret-leak assertion; 97% branch).
+
 ### Added — passive web-archive URL discovery in Argus (OSINT-2)
 
 - New `olympus argus archive` command and `src/olympus/argus/archive.py`: recover a

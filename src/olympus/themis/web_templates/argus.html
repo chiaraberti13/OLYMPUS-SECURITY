@@ -151,6 +151,47 @@
 </section>
 {% endif %}
 
+<section class="card">
+  <h2>{{ _("Data-breach exposure") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Assess how a domain or e-mail is exposed in known data breaches — which
+    breaches, when, and which <em>categories</em> of data — with the same offline core as
+    <code>olympus argus breach</code>. Paste a HIBP-style JSON array for the subject; it is parsed
+    locally. Metadata and category labels only: no password, hash or leaked record is ever read
+    or shown.{% endtrans %}
+  </p>
+  <p class="risk-banner risk-passive">
+    {{ _("Educational, training and research use only, on identities you own or are explicitly authorized to assess. Passive parsing of breach-index data you provide; no network access.") }}
+  </p>
+  {% if brc_error %}<p class="alert" role="alert">{{ brc_error }}</p>{% endif %}
+  <form method="post" action="/argus/breach">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="brc_subject">{{ _("Domain or e-mail") }}</label>
+    <input id="brc_subject" name="subject" value="{{ brc_subject }}" required placeholder="example.com">
+    <label for="brc_payload">{{ _("HIBP-style breach JSON") }}</label>
+    <textarea id="brc_payload" name="payload" rows="10" required placeholder='[{"Name":"Example","BreachDate":"2019-01-01","DataClasses":["Email addresses"]}]'>{{ brc_payload_text }}</textarea>
+    <button type="submit">{{ _("Assess exposure") }}</button>
+  </form>
+</section>
+
+{% if brc_result is not none %}
+<section class="card">
+  <h2>{{ _("Breach result") }}</h2>
+  <p>
+    <code>{{ brc_result.subject }}</code> ·
+    {% trans trimmed breach_count=brc_result.breach_count, credential_breach_count=brc_result.credential_breach_count %}{{ breach_count }} breach(es), {{ credential_breach_count }} with credential data{% endtrans %}
+  </p>
+  {% if brc_result.breaches %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Breach table') }}"><table>
+    <thead><tr><th>{{ _("Breach") }}</th><th>{{ _("Date") }}</th><th>{{ _("Data categories") }}</th></tr></thead>
+    <tbody>{% for b in brc_result.breaches %}<tr><td><code>{{ b.name }}</code></td><td>{{ b.breach_date }}</td><td>{{ b.data_classes | join(", ") }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ _("No breaches were found for the submitted subject.") }}</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if result is not none %}
 <section class="card">
   <h2>{{ _("Result") }}</h2>

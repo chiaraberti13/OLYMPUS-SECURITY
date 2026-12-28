@@ -68,6 +68,13 @@ from olympus.argus.asn import (
 )
 from olympus.argus.asn_scope import AsnOutOfScopeError, AsnScopeError, enforce_asn_scope
 from olympus.argus.assets import export_assets, recon_to_assets
+from olympus.argus.breach import (
+    BreachError,
+    HibpBreachSource,
+    build_breach_intel,
+    export_breach_intel,
+    parse_breach_response,
+)
 from olympus.argus.correlation import (
     connected_components,
     correlate_by_value,
@@ -992,6 +999,59 @@ def archive(
     if output is not None:
         export_archive_intel(intel, output)
         typer.echo(say("argus: wrote archive intel to %(output)s", output=output), err=True)
+    raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
+
+
+@app.command()
+def breach(
+    subject: str = typer.Option(..., "--subject", help="In-scope domain or e-mail to assess."),
+    input_file: Path | None = typer.Option(
+        None, "--input", help="Parse a saved HIBP-style breach JSON response offline (no network)."
+    ),
+    fetch: bool = typer.Option(
+        False, "--fetch", help="Query Have I Been Pwned live (key-gated, network)."
+    ),
+    scope: Path = typer.Option(
+        DEFAULT_SCOPE_PATH, "--scope", help="JSON scope file listing authorized domains."
+    ),
+    log: Path = typer.Option(
+        DEFAULT_BLOCK_LOG_PATH, "--log", help="Path to the out-of-scope audit log."
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="If set, export the owner-only breach-intel bundle as JSON here."
+    ),
+) -> None:
+    """Assess a subject's data-breach exposure passively (metadata only, never secrets)."""
+    if fetch == (input_file is not None):
+        typer.echo(
+            say("argus: choose exactly one of --input (offline) or --fetch (live)"), err=True
+        )
+        raise typer.Exit(code=ExitCode.USAGE)
+    gated_domain = subject.split("@", 1)[1] if "@" in subject else subject
+    try:
+        enforce_scope(gated_domain, scope, log)
+    except ScopeError as exc:
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    except OutOfScopeError as exc:
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
+    try:
+        if input_file is not None:
+            report = parse_breach_response(subject, input_file.read_text(encoding="utf-8"))
+        else:
+            report = HibpBreachSource(UrllibHttpClient.from_config()).lookup(subject)
+    except OSError as exc:
+        typer.echo(say("argus: cannot read input: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    except BreachError as exc:
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.FAILED) from exc
+    intel = build_breach_intel(report)
+    typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
+    if output is not None:
+        export_breach_intel(intel, output)
+        typer.echo(say("argus: wrote breach intel to %(output)s", output=output), err=True)
     raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
 
 

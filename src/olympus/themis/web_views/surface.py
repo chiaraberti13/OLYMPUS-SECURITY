@@ -10,6 +10,7 @@ from starlette.responses import Response
 
 from olympus.argus.archive import ArchiveError, build_archive_intel, parse_cdx_response
 from olympus.argus.asn import AsnError, AsnParseError, build_asn_intel, parse_announced_prefixes
+from olympus.argus.breach import BreachError, build_breach_intel, parse_breach_response
 from olympus.argus.ct import CertificateTransparencyError, parse_crtsh_response
 from olympus.argus.metadata import (
     MAX_FILE_BYTES,
@@ -66,6 +67,10 @@ def register(router: APIRouter, web: WebContext) -> None:
         arc_payload_text: str = "",
         arc_result: dict[str, object] | None = None,
         arc_error: str | None = None,
+        brc_subject: str = "",
+        brc_payload_text: str = "",
+        brc_result: dict[str, object] | None = None,
+        brc_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "domain": domain,
@@ -82,6 +87,10 @@ def register(router: APIRouter, web: WebContext) -> None:
             "arc_payload_text": arc_payload_text,
             "arc_result": arc_result,
             "arc_error": arc_error,
+            "brc_subject": brc_subject,
+            "brc_payload_text": brc_payload_text,
+            "brc_result": brc_result,
+            "brc_error": brc_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -229,6 +238,39 @@ def register(router: APIRouter, web: WebContext) -> None:
             _argus_context(
                 session, arc_domain=domain, arc_payload_text=payload, arc_result=arc_result
             ),
+        )
+
+    @router.post("/argus/breach", response_class=HTMLResponse, include_in_schema=False)
+    def argus_breach(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        subject: Annotated[str, Form()],
+        payload: Annotated[str, Form()],
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        # The submitted breach payload may carry sensitive breach-index data, so it is
+        # never echoed back into the form (brc_payload_text stays empty); only the parsed,
+        # secret-free result (metadata and category labels) is rendered.
+        try:
+            report = parse_breach_response(subject, payload)
+        except BreachError as exc:
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(session, brc_subject=subject, brc_error=str(exc)),
+                code=422,
+            )
+        intel = build_breach_intel(report)
+        brc_result: dict[str, object] = {
+            **report.to_dict(),
+            "findings": [f.title for f in intel.findings],
+        }
+        return web.page(
+            request,
+            "argus.html",
+            _argus_context(session, brc_subject=subject, brc_result=brc_result),
         )
 
     def _artemis_context(
