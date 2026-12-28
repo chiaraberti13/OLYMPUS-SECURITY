@@ -152,6 +152,46 @@ Enumerate in-scope handle(s) across a curated list of public sites.
 | `--rate` | option | no | `0.0` | Minimum seconds between requests (politeness rate limit). |
 | `--output` | option | no | — | If set, export the account-intel bundle(s) as JSON to this path. |
 
+### `olympus argus archive`
+
+Recover a domain's historical URLs from the web archive passively (offline/live).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--domain` | option | yes | — | In-scope domain to recover archived URLs. |
+| `--input` | option | no | — | Parse a saved Wayback CDX JSON response offline (no network). |
+| `--fetch` | option | no | `False` | Fetch archived URLs live from the Wayback CDX API (passive, network). |
+| `--scope` | option | no | — | JSON scope file listing authorized domains. |
+| `--log` | option | no | — | Path to the out-of-scope audit log. |
+| `--output` | option | no | — | If set, export the owner-only archive-intel bundle as JSON here. |
+
+### `olympus argus asn`
+
+Map an ASN to its announced IP prefixes passively (offline parse or live fetch).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--asn` | option | yes | — | Autonomous system number, e.g. AS13335. |
+| `--input` | option | no | — | Parse a saved RIPEstat announced-prefixes JSON payload offline (no network). |
+| `--fetch` | option | no | `False` | Fetch announced prefixes live from RIPEstat (passive, network). |
+| `--holder` | option | no | — | Optional AS holder/organisation label. |
+| `--scope` | option | no | — | JSON scope file whose ASN allowlist authorizes this lookup. |
+| `--log` | option | no | — | Path to the out-of-scope audit log. |
+| `--output` | option | no | — | If set, export the owner-only ASN-intel bundle as JSON here. |
+
+### `olympus argus breach`
+
+Assess a subject's data-breach exposure passively (metadata only, never secrets).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--subject` | option | yes | — | In-scope domain or e-mail to assess. |
+| `--input` | option | no | — | Parse a saved HIBP-style breach JSON response offline (no network). |
+| `--fetch` | option | no | `False` | Query Have I Been Pwned live (key-gated, network). |
+| `--scope` | option | no | — | JSON scope file listing authorized domains. |
+| `--log` | option | no | — | Path to the out-of-scope audit log. |
+| `--output` | option | no | — | If set, export the owner-only breach-intel bundle as JSON here. |
+
 ### `olympus argus correlate`
 
 Analyze an investigation graph: clusters, pivot hubs and value correlations.
@@ -263,6 +303,18 @@ Classify a MAC address offline; optionally resolve its vendor from the OUI regis
 | `--i-am-authorized` | option | no | `False` | Confirm documented authorization for the live vendor lookup. |
 | `--output` | option | no | — | If set, export the MAC-intel bundle as JSON to this path. |
 
+### `olympus argus metadata`
+
+Extract published-file metadata (EXIF/PDF/OOXML) passively and entirely offline.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--file` | option | yes | — | Local file to inspect (PNG/JPEG/PDF/OOXML). |
+| `--source-url` | option | no | — | Where the file was published; its host is checked against --scope when given. |
+| `--scope` | option | no | — | JSON scope file; enforced on the --source-url host when one is supplied. |
+| `--log` | option | no | — | Path to the out-of-scope audit log. |
+| `--output` | option | no | — | If set, export the owner-only metadata bundle as JSON to this path. |
+
 ### `olympus argus myip`
 
 Discover this machine's own public IP address (and optionally geolocate it).
@@ -298,6 +350,18 @@ Run the bounded offline event/preset reconnaissance pipeline.
 | `--preset` | option | yes | — | Versioned Argus pipeline preset JSON. |
 | `--output` | option | no | — | Owner-only result JSON path. |
 | `--audit` | option | no | — | Owner-only structured audit path. |
+
+### `olympus argus reputation`
+
+Enrich an IP with third-party reputation as a derived hypothesis (offline/live).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--ip` | option | yes | — | IP address to enrich with reputation signals. |
+| `--greynoise` | option | no | — | Parse a saved GreyNoise Community JSON response offline. |
+| `--abuseipdb` | option | no | — | Parse a saved AbuseIPDB /check JSON response offline. |
+| `--fetch` | option | no | `False` | Query reputation sources live (network; AbuseIPDB key-gated). |
+| `--output` | option | no | — | If set, export the owner-only reputation-intel bundle as JSON here. |
 
 ### `olympus argus scan`
 
@@ -998,6 +1062,32 @@ Sweep a local artifact for a case's known IOCs (offline threat-intel match).
 | `case_id` | argument | yes | — | — |
 | `observations` | argument | yes | — | Local artifact/log to sweep for the case's known IOCs. |
 | `--source` | option | no | `sweep` | Provenance label for the swept observables. |
+
+### `olympus metis case threatfox-import`
+
+Import the faithful IOCs from an abuse.ch ThreatFox export into a case.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `database` | argument | yes | — | — |
+| `case_id` | argument | yes | — | — |
+| `export` | argument | yes | — | ThreatFox get_iocs JSON export to import. |
+| `--source` | option | no | `abuse.ch ThreatFox` | Analyst-visible provenance. |
+| `--confidence` | option | no | `50` | — |
+| `--max-bytes` | option | no | `50000000` | — |
+
+### `olympus metis case urlhaus-import`
+
+Import the malicious URLs from an abuse.ch URLhaus export into a case.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `database` | argument | yes | — | — |
+| `case_id` | argument | yes | — | — |
+| `export` | argument | yes | — | URLhaus JSON export (malicious URLs) to import. |
+| `--source` | option | no | `abuse.ch URLhaus` | Analyst-visible provenance. |
+| `--confidence` | option | no | `50` | — |
+| `--max-bytes` | option | no | `50000000` | — |
 
 ### `olympus metis case verify-backup`
 
