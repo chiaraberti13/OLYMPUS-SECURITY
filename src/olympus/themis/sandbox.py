@@ -310,6 +310,63 @@ def require_scanner_isolation() -> None:
     )
 
 
+@dataclass(frozen=True)
+class EgressPosture:
+    """How far scanner traffic can leave the current network namespace.
+
+    SEC-3 wants scanner egress confined to the engagement scope at the kernel
+    and container level, as defense in depth behind the application-layer scope
+    gate. The strongest form of that, for a *closed* lab, is a network namespace
+    with no default route: the scanner can reach only the hosts on its own
+    (scope-only) subnet and cannot egress to the internet at all. An *external*
+    engagement, by contrast, legitimately reaches public in-scope hosts through
+    a default route, so the absence of a default route is reported, not required.
+    """
+
+    has_default_route: bool
+    gateway_count: int
+
+    @property
+    def local_only(self) -> bool:
+        """True when nothing routes off the local subnets (closed-lab posture)."""
+        return not self.has_default_route
+
+
+def _parse_proc_net_route(text: str) -> EgressPosture | None:
+    """Parse ``/proc/net/route`` into an :class:`EgressPosture`, or ``None``.
+
+    Returns ``None`` when the table is unreadable (not Linux, no ``/proc``), so a
+    caller can report "unknown" rather than claim a confinement it cannot see.
+    The kernel renders addresses little-endian hex; a destination of all zeros is
+    the default route and ``RTF_GATEWAY`` (``0x2``) marks a gateway hop.
+    """
+    lines = text.splitlines()
+    if not lines:
+        return None
+    has_default = False
+    gateways = 0
+    for line in lines[1:]:  # the first line is the column header
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        destination, gateway, flags = parts[1], parts[2], parts[3]
+        try:
+            flag_bits = int(flags, 16)
+        except ValueError:
+            continue
+        if gateway != "00000000" and flag_bits & 0x2:
+            gateways += 1
+        if destination == "00000000":
+            has_default = True
+    return EgressPosture(has_default_route=has_default, gateway_count=gateways)
+
+
+def inspect_egress(route_path: Path = Path("/proc/net/route")) -> EgressPosture | None:
+    """Report scanner egress posture from kernel routing state (never a probe)."""
+    text = _read_bounded_text(route_path, 256 * 1024)
+    return _parse_proc_net_route(text)
+
+
 def _trusted_root_file(path: Path, *, trusted_uid: int = 0) -> bool:
     try:
         metadata = path.stat(follow_symlinks=False)

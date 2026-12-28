@@ -147,6 +147,29 @@ topology is a boundary, not an egress allowlist: `scan-egress` remains externall
 routable until a per-job policy restricts it to validated scope addresses and
 ports.
 
+### Egress posture (SEC-3)
+
+`olympus themis doctor` reports a `sandbox:egress` check. It reads the kernel
+routing table (`/proc/net/route`) — never a network probe — and says whether a
+default route is present. No default route means egress is confined to the local
+scope-only subnet (the closed-lab posture); a default route means traffic can
+leave the local network, which is expected only for an authorized external
+engagement. The check is advisory and never fails the environment, because an
+external engagement legitimately reaches public in-scope hosts: the kernel-level
+*enforcement* for a closed lab is the `--internal` Docker network, which has no
+default route at all, so the scanner physically cannot egress off its subnet.
+
+`labs/l3/egress_probe.sh` turns that into a reproducible, signed proof. On a
+`--internal` scope network it runs a container with the same hardening as the
+live scanner and records three TCP connect attempts plus the route posture: the
+in-scope target is reachable, an off-scope public host (`1.1.1.1:443`) and an
+off-scope private host are not, and there is no default route. The record is
+signed with an Ed25519 key and committed with its public key under
+[`docs/verify/2026-12-28-l3-egress`](verify/2026-12-28-l3-egress.md); the private
+key stays local. This closes the closed-lab half of SEC-3 with evidence; a
+per-engagement egress allowlist (nftables from the validated scope) for *external*
+engagements remains tracked in the roadmap.
+
 The container test starts the native runtime under the repository profile and
 probes a denied `process_vm_readv` call. It also runs a bounded, offline escape
 probe with a 32-PID cgroup limit: the probe checks the read-only root, writable

@@ -1,0 +1,26 @@
+{
+  "captured_at": "2026-12-28T07:53:56Z",
+  "egress_confined_to_scope": true,
+  "has_default_route": false,
+  "in_scope": {
+    "error": null,
+    "host": "172.31.88.10",
+    "port": 80,
+    "reached": true
+  },
+  "network": "scope-only --internal Docker network (no default route)",
+  "off_scope_private": {
+    "error": "OSError",
+    "host": "10.255.254.254",
+    "port": 80,
+    "reached": false
+  },
+  "off_scope_public": {
+    "error": "OSError",
+    "host": "1.1.1.1",
+    "port": 443,
+    "reached": false
+  },
+  "schema_name": "olympus.lab-egress-proof",
+  "schema_version": "1.0.0"
+}

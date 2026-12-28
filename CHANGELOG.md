@@ -11,6 +11,15 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Scanner egress confinement proven in a closed lab (SEC-3)
+
+- A signed lab proof (`labs/l3/egress_probe.sh`) shows the hardened scanner
+  container, on a scope-only `--internal` network, reaches the in-scope target
+  but cannot egress to any off-scope host (public or private) and has no default
+  route. Evidence is committed under `docs/verify/2026-12-28-l3-egress/`, and
+  `olympus themis doctor` now reports egress posture as `sandbox:egress`. A
+  per-engagement egress allowlist for external engagements remains tracked.
+
 ### Added — Three more scanners proven against a live target (QA-3, TOOLS-3)
 
 - A reproducible L3 lab (`labs/l3/run_all.sh`, a deliberately-vulnerable target and versioned

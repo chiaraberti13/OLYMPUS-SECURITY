@@ -220,6 +220,7 @@ def themis_doctor(
         )
     )
     report.add(sandbox_check())
+    report.add(egress_check())
     emit_report(report)
 
 
@@ -243,3 +244,27 @@ def sandbox_check() -> Check:
         confined, detail = True, "parent process is already unprivileged"
     limits = ", ".join(f"{name}={value}" for name, value in sorted(policy.describe().items()))
     return Check("sandbox:isolation", confined, f"{detail}; limits {limits}", optional=True)
+
+
+def egress_check() -> Check:
+    """Report how far scanner egress can reach (SEC-3; see docs/themis-sandbox.md).
+
+    Advisory, never a gate: a closed lab confines egress to the scope-only subnet
+    (no default route), while an authorized external engagement legitimately
+    routes out to public in-scope hosts, so both postures are reported, not failed.
+    """
+    from olympus.themis.sandbox import inspect_egress
+
+    posture = inspect_egress()
+    if posture is None:
+        return report_flag(
+            "sandbox:egress", True, "egress posture unknown (no kernel routing table to read)"
+        )
+    if posture.local_only:
+        detail = "no default route: scanner egress is confined to the local scope-only network"
+    else:
+        detail = (
+            f"default route present via {posture.gateway_count} gateway(s): egress reaches "
+            "beyond the local network (expected only for an authorized external engagement)"
+        )
+    return report_flag("sandbox:egress", True, detail)
