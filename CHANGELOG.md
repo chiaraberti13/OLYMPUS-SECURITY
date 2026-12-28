@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Metis sanctions / watchlist screening for engagement due-diligence (INTEL-2)
+
+- New `src/olympus/metis/sanctions.py` and `olympus metis screen` screen a subject
+  (organization name or domain) against an open sanctions dataset in the
+  OpenSanctions entity shape (the form OFAC SDN and many lists are published in).
+  `parse_opensanctions` reads a JSON array, a `results`/`entities` envelope or
+  NDJSON; `screen_subject` matches **exactly** on a normalized name/alias — no
+  fuzzy or substring matching that could manufacture a hit. A `ScreeningReport`
+  carries the source, the dataset size and explicit limitations: a match is a
+  potential namesake requiring manual verification, not a determination that the
+  subject is sanctioned; transliteration variants are not detected. A live
+  `OpenSanctionsSearchSource` wraps the read-only search API over the injected
+  `HttpClient`; the deterministic exact match is still applied locally, so a
+  fuzzy candidate never becomes a reported hit on its own. The CLI exits 1 on a
+  match and 0 when clear, with an owner-only (0600) JSON export, and the `/metis`
+  web page gains a matching paste form (`POST /metis/screen`). Offline, no network
+  in tests; Italian translations added.
+
 ### Changed — Apollo rule contract evolved to 1.1.0 with faithful Sigma matchers (DET-1 complete)
 
 - The published `olympus.apollo-rule` contract is now **1.1.0**. Alongside the

@@ -17,6 +17,7 @@ from olympus.apollo.sigma import SigmaImportError, sigma_to_rule
 from olympus.core.i18n import msg
 from olympus.core.models import Alert, Event
 from olympus.metis.extraction import EXTRACTION_FORMATS, extract_from_source
+from olympus.metis.sanctions import ScreeningError, parse_opensanctions, screen_subject
 from olympus.minerva.custody import (
     CUSTODY_ED25519_PUBLIC_KEY_ENV,
     DEFAULT_MAX_ENTRIES,
@@ -32,6 +33,8 @@ _METIS_FORMAT_LABELS = (
     ("stix", msg("STIX 2.1 bundle (JSON)")),
     ("misp", msg("MISP event (JSON)")),
 )
+#: Cap on a sanctions dataset pasted into the web screening form.
+_METIS_SCREEN_MAX_BYTES = 5_000_000
 
 
 def register(router: APIRouter, web: WebContext) -> None:
@@ -299,6 +302,10 @@ def register(router: APIRouter, web: WebContext) -> None:
         source_format: str = "text",
         result: object | None = None,
         error: str | None = None,
+        screen_subject_text: str = "",
+        screen_dataset_text: str = "",
+        screen_report: dict[str, object] | None = None,
+        screen_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "formats": _METIS_FORMAT_LABELS,
@@ -306,6 +313,10 @@ def register(router: APIRouter, web: WebContext) -> None:
             "source_format": source_format,
             "result": result,
             "error": error,
+            "screen_subject_text": screen_subject_text,
+            "screen_dataset_text": screen_dataset_text,
+            "screen_report": screen_report,
+            "screen_error": screen_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -350,5 +361,55 @@ def register(router: APIRouter, web: WebContext) -> None:
                 source_text=text,
                 source_format=source_format,
                 result=result,
+            ),
+        )
+
+    @router.post("/metis/screen", response_class=HTMLResponse, include_in_schema=False)
+    def metis_screen(
+        request: Request,
+        subject: Annotated[str, Form()],
+        dataset: Annotated[str, Form()],
+        csrf_token: Annotated[str, Form()],
+        session: WebSession = reads_metis,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        if len(dataset) > _METIS_SCREEN_MAX_BYTES:
+            return web.page(
+                request,
+                "metis.html",
+                _metis_context(
+                    session,
+                    screen_subject_text=subject,
+                    screen_error=msg("The sanctions dataset exceeds the accepted size."),
+                ),
+                code=422,
+            )
+        try:
+            entries = parse_opensanctions(dataset)
+            report = screen_subject(subject, entries)
+        except ScreeningError:
+            return web.page(
+                request,
+                "metis.html",
+                _metis_context(
+                    session,
+                    screen_subject_text=subject,
+                    screen_dataset_text=dataset,
+                    screen_error=msg(
+                        "The subject is empty or the dataset is not a valid "
+                        "OpenSanctions JSON/NDJSON export."
+                    ),
+                ),
+                code=422,
+            )
+        return web.page(
+            request,
+            "metis.html",
+            _metis_context(
+                session,
+                screen_subject_text=subject,
+                screen_dataset_text=dataset,
+                screen_report=report.to_dict(),
             ),
         )

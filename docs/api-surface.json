@@ -670,6 +670,14 @@
     },
     {
       "api_operation": null,
+      "method": "POST",
+      "path": "/metis/screen",
+      "request": "Body_metis_screen_metis_screen_post",
+      "response": null,
+      "scope": "metis:read"
+    },
+    {
+      "api_operation": null,
       "method": "GET",
       "path": "/minerva",
       "request": null,

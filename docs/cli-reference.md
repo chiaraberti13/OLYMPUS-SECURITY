@@ -1168,6 +1168,18 @@ Route an objective to the best matching local capabilities.
 | `--limit` | option | no | `5` | — |
 | `--advisory-only` | option | no | `False` | Exclude active-execution capabilities. |
 
+### `olympus metis screen`
+
+Screen a subject against an open sanctions dataset for engagement due-diligence.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `subject` | argument | yes | — | Organization name or domain to screen. |
+| `--input` | option | no | — | Screen against a saved OpenSanctions dataset (JSON/NDJSON) offline (no network). |
+| `--fetch` | option | no | `False` | Query the OpenSanctions search API live (network, key-gated). |
+| `--output` | option | no | — | If set, write the owner-only screening report JSON here. |
+| `--max-bytes` | option | no | `200000000` | — |
+
 ### `olympus metis taxii poll`
 
 Poll a TAXII 2.1 collection over pinned HTTPS and normalize STIX to IOCs.

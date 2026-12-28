@@ -837,6 +837,12 @@
     },
     {
       "surface": "web",
+      "method": "POST",
+      "path": "/metis/screen",
+      "handler": "metis_screen"
+    },
+    {
+      "surface": "web",
       "method": "GET",
       "path": "/minerva",
       "handler": "minerva_page"

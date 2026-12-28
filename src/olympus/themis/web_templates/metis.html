@@ -32,6 +32,39 @@
   </form>
 </section>
 
+<section class="card">
+  <h2>{{ _("Sanctions screening") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Screen a client or in-scope subject against an open sanctions dataset
+    (OpenSanctions entity JSON/NDJSON) for engagement due-diligence. Matching is exact on a
+    normalized name/alias and runs offline. A match is a <strong>potential namesake</strong> to
+    verify manually, never a determination that the subject is sanctioned.{% endtrans %}
+  </p>
+  {% if screen_error %}<p class="alert" role="alert">{{ screen_error }}</p>{% endif %}
+  <form method="post" action="/metis/screen">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="screen_subject">{{ _("Subject (organization name or domain)") }}</label>
+    <input type="text" id="screen_subject" name="subject" value="{{ screen_subject_text }}" required>
+    <label for="dataset">{{ _("Sanctions dataset (OpenSanctions JSON/NDJSON)") }}</label>
+    <textarea id="dataset" name="dataset" rows="10" required>{{ screen_dataset_text }}</textarea>
+    <button type="submit">{{ _("Screen subject") }}</button>
+  </form>
+  {% if screen_report is not none %}
+  <h3>{{ _("Screening result") }}</h3>
+  <p>{% if screen_report.cleared %}<span class="muted">{{ _("No listed entry matched the subject.") }}</span>{% else %}{% trans trimmed match_count=screen_report.match_count %}{{ match_count }} potential match(es) to verify{% endtrans %}{% endif %}</p>
+  {% if screen_report.matches %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Screening table') }}"><table>
+    <thead><tr><th>{{ _("Listed name") }}</th><th>{{ _("Match") }}</th><th>{{ _("Type") }}</th><th>{{ _("Datasets") }}</th><th>{{ _("Topics") }}</th></tr></thead>
+    <tbody>{% for m in screen_report.matches %}<tr>
+      <td>{{ m.name }}</td><td><code>{{ m.match_type }}</code></td><td>{{ m.schema }}</td>
+      <td>{{ m.datasets | join(', ') or '—' }}</td><td>{{ m.topics | join(', ') or '—' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <ul class="muted">{% for note in screen_report.limitations %}<li>{{ note }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
 {% if result is not none %}
 <section class="card">
   <h2>{{ _("Result") }}</h2>

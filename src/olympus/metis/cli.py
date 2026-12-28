@@ -21,6 +21,7 @@ from olympus.core.crypto import (
 from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, read_regular_text
+from olympus.core.http import UrllibHttpClient
 from olympus.core.i18n import msg, say
 from olympus.metis.abusech import AbuseChError, parse_threatfox, parse_urlhaus
 from olympus.metis.cases import (
@@ -69,6 +70,13 @@ from olympus.metis.opencti import (
     pull_indicators,
 )
 from olympus.metis.planner import build_plan
+from olympus.metis.sanctions import (
+    OpenSanctionsSearchSource,
+    ScreeningError,
+    export_screening_report,
+    parse_opensanctions,
+    screen_subject,
+)
 from olympus.metis.stix import StixError, bundle_to_indicators, indicators_to_bundle
 from olympus.metis.taxii import (
     DEFAULT_PAGE_LIMIT,
@@ -83,6 +91,8 @@ from olympus.metis.taxii import (
 )
 
 DEFAULT_MAX_STIX_BYTES = 50_000_000
+#: Cap on an OpenSanctions dataset read offline for screening.
+DEFAULT_MAX_SANCTIONS_BYTES = 200_000_000
 #: Cap on an encrypted backup envelope read back for restore (base64 of a DB).
 DEFAULT_MAX_ENCRYPTED_BACKUP_BYTES = 500_000_000
 #: Passphrase for encrypting/decrypting sensitive CTI at rest (never stored).
@@ -221,6 +231,50 @@ def labs_command(
         return
     for item in selected:
         typer.echo(f"{item.lab_id:34} {item.level:12} {item.title}")
+
+
+@app.command("screen")
+def screen_command(
+    subject: str = typer.Argument(..., help="Organization name or domain to screen."),
+    input_file: Path | None = typer.Option(
+        None,
+        "--input",
+        help="Screen against a saved OpenSanctions dataset (JSON/NDJSON) offline (no network).",
+    ),
+    fetch: bool = typer.Option(
+        False, "--fetch", help="Query the OpenSanctions search API live (network, key-gated)."
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="If set, write the owner-only screening report JSON here."
+    ),
+    max_bytes: int = typer.Option(DEFAULT_MAX_SANCTIONS_BYTES, "--max-bytes"),
+) -> None:
+    """Screen a subject against an open sanctions dataset for engagement due-diligence.
+
+    Matching is exact on a normalized name/alias, so a hit is a potential namesake
+    to verify manually, never a determination that the subject is sanctioned. Exits
+    1 when the subject matches a listed entry, 0 when it is clear.
+    """
+    if fetch == (input_file is not None):
+        typer.echo(
+            say("metis: choose exactly one of --input (offline) or --fetch (live)"), err=True
+        )
+        raise typer.Exit(code=ExitCode.USAGE)
+    try:
+        if input_file is not None:
+            entries = parse_opensanctions(
+                read_regular_text(input_file, max_bytes=max_bytes, label="sanctions dataset")
+            )
+        else:
+            entries = OpenSanctionsSearchSource(UrllibHttpClient.from_config()).fetch(subject)
+        report = screen_subject(subject, entries)
+    except (ScreeningError, OSError) as exc:
+        _fail(exc)
+    typer.echo(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+    if output is not None:
+        export_screening_report(report, output)
+        typer.echo(say("metis: wrote screening report to %(output)s", output=output), err=True)
+    raise typer.Exit(code=ExitCode.FINDINGS if report.matches else ExitCode.OK)
 
 
 @case_app.command("init")

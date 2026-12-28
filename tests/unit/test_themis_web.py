@@ -3518,3 +3518,71 @@ def test_apollo_web_sigma_import_rejects_forged_csrf(tmp_path: Path) -> None:
         data={"csrf_token": "forged", "sigma": _SIGMA_FAITHFUL},
     )
     assert result.status_code == 403
+
+
+_SANCTIONS_DATASET = json.dumps(
+    [
+        {
+            "id": "ofac-0001",
+            "schema": "Organization",
+            "datasets": ["us_ofac_sdn"],
+            "properties": {"name": ["Acme Front Company"], "topics": ["sanction"]},
+        }
+    ]
+)
+
+
+def test_metis_web_screen_reports_a_potential_match_with_limits(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/metis")
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    assert "Sanctions screening" in page.text
+    result = client.post(
+        "/metis/screen",
+        data={
+            "csrf_token": token.group(1),
+            "subject": "acme front company",
+            "dataset": _SANCTIONS_DATASET,
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "potential match" in result.text
+    assert "us_ofac_sdn" in result.text
+    # The namesake limitation must be shown so a hit is not over-read.
+    assert "potential namesake" in result.text
+
+
+def test_metis_web_screen_is_clear_for_unlisted_subject(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/metis").text)
+    assert token is not None
+    result = client.post(
+        "/metis/screen",
+        data={
+            "csrf_token": token.group(1),
+            "subject": "Nobody Unlisted Ltd",
+            "dataset": _SANCTIONS_DATASET,
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "No listed entry matched the subject." in result.text
+
+
+def test_metis_web_screen_rejects_bad_dataset_and_forged_csrf(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/metis").text)
+    assert token is not None
+    bad = client.post(
+        "/metis/screen",
+        data={"csrf_token": token.group(1), "subject": "x", "dataset": "{not json"},
+    )
+    assert bad.status_code == 422
+    forged = client.post(
+        "/metis/screen",
+        data={"csrf_token": "forged", "subject": "x", "dataset": _SANCTIONS_DATASET},
+    )
+    assert forged.status_code == 403
