@@ -11,6 +11,20 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — live TAXII 2.1 validation for the Metis CTI client (BLUE-3)
+
+- New `labs/metis/taxii_lab.sh` + `labs/metis/taxii/server.py`: drive
+  `olympus metis taxii poll` against a real, separate TAXII 2.1 server process over
+  the pinned HTTPS stack, and prove the live poll yields exactly the IOCs an offline
+  `metis case stix-import` of the same bundle does. Validates real pagination
+  (`more`/`next`), the `added_after` incremental cursor, `taxii://host/collection`
+  provenance, and TLS verification. Negative control: with the lab policy removed the
+  poll is refused by the pinning guard (a private address resolves to a non-global
+  address), so the lab target is reachable only because the policy declares its range.
+  Pinned by `tests/unit/test_metis_taxii_lab.py`. See
+  `docs/verify/2026-12-28-blue3-taxii-live.md`. MISP/OpenCTI live validation against
+  real servers remains open.
+
 ### Added — WordPress lab for the `wpscan` engine (TOOLS-3 / QA-3)
 
 - New `labs/wordpress/wp_lab.sh`: stands up a real, freshly-installed WordPress

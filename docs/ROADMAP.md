@@ -321,7 +321,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
   - [x] **BLUE-2-check-1** — Splunk HEC: prova live locale · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
   - [x] **BLUE-2-check-2** — Microsoft Sentinel: test HTTPS locale · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
   - [ ] **BLUE-2-check-3** — Microsoft Sentinel: ingest Azure e rilettura live · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
-- [ ] **BLUE-3** — CTI live in Metis (TAXII 2.1, MISP, OpenCTI) — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
+- [~] **BLUE-3** — CTI live in Metis (TAXII 2.1, MISP, OpenCTI) — **In corso**: i tre connettori sono completi e testati offline; il 28 dicembre 2026 **TAXII 2.1 è stato validato live** contro un server TAXII 2.1 reale (processo separato) sullo stack HTTPS pinned, con invariante poll-live == import-offline e controllo negativo sul gate di pinning (`labs/metis/taxii_lab.sh`, [evidenza](verify/2026-12-28-blue3-taxii-live.md)). Restano le prove live di MISP/OpenCTI contro server reali · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
 - [ ] **PURPLE-1** — Workflow Purple autorizzato: simulazione, detection e report gap — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
 - [x] **PURPLE-2** — Profilo di laboratorio ripetibile `labs/mars` · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
 
