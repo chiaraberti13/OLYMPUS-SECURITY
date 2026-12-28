@@ -46,6 +46,66 @@
   {% endif %}
 </section>
 
+<section class="card">
+  <h2>{{ _("Honeytokens") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Generate a defensive honeytoken — bait with no legitimate use — and later
+    correlate collected logs against it. Any access to the bait is suspicious by construction. This
+    detects access to infrastructure <strong>you control</strong>; it is not a tool for tracking
+    people, and a trigger is evidence of access, never attribution. Generation and correlation are
+    local and offline.{% endtrans %}
+  </p>
+  {% if ht_gen_error %}<p class="alert" role="alert">{{ ht_gen_error }}</p>{% endif %}
+  <form method="post" action="/apollo/honeytoken-gen">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="ht_type">{{ _("Honeytoken type") }}</label>
+    <select id="ht_type" name="token_type">
+      {% for value, label in ht_types %}
+      <option value="{{ value }}" {% if ht_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <label for="ht_label">{{ _("Where it is planted") }}</label>
+    <input type="text" id="ht_label" name="label" value="{{ ht_label }}" required placeholder="{{ _('e.g. wiki admin page') }}">
+    <label for="ht_base_domain">{{ _("Canary host you control") }}</label>
+    <input type="text" id="ht_base_domain" name="base_domain" value="{{ ht_base_domain }}" required placeholder="canary.example.com">
+    <button type="submit">{{ _("Generate honeytoken") }}</button>
+  </form>
+  {% if ht_token is not none %}
+  <h3>{{ _("Generated honeytoken") }}</h3>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Honeytoken table') }}"><table>
+    <tbody>
+      <tr><th>{{ _("ID") }}</th><td><code>{{ ht_token.token_id }}</code></td></tr>
+      <tr><th>{{ _("Type") }}</th><td><code>{{ ht_token.token_type }}</code></td></tr>
+      <tr><th>{{ _("Watch for") }}</th><td><code>{{ ht_token.trap }}</code></td></tr>
+    </tbody>
+  </table></div>
+  {% endif %}
+  <hr>
+  <h3>{{ _("Scan collected logs") }}</h3>
+  {% if ht_scan_error %}<p class="alert" role="alert">{{ ht_scan_error }}</p>{% endif %}
+  <form method="post" action="/apollo/honeytoken-scan">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="ht_registry">{{ _("Honeytoken registry (JSON)") }}</label>
+    <textarea id="ht_registry" name="registry" rows="6" required placeholder='{"schema_name": "olympus.honeytoken-registry", "tokens": [...]}'>{{ ht_registry_text }}</textarea>
+    <label for="ht_observations">{{ _("Collected text (web / DNS logs)") }}</label>
+    <textarea id="ht_observations" name="observations" rows="8" required>{{ ht_scan_text }}</textarea>
+    <button type="submit">{{ _("Scan for triggers") }}</button>
+  </form>
+  {% if ht_report is not none %}
+  <h3>{{ _("Scan result") }}</h3>
+  <p>{% if ht_report.triggered %}{% trans trimmed triggered=ht_report.triggered %}{{ triggered }} honeytoken(s) triggered — investigate{% endtrans %}{% else %}<span class="muted">{{ _("No planted honeytoken was found in the collected text.") }}</span>{% endif %}</p>
+  {% if ht_report.triggers %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Trigger table') }}"><table>
+    <thead><tr><th>{{ _("Token") }}</th><th>{{ _("Where it is planted") }}</th><th>{{ _("Watch for") }}</th><th>{{ _("Hits") }}</th></tr></thead>
+    <tbody>{% for t in ht_report.triggers %}<tr>
+      <td><code>{{ t.token_id }}</code></td><td>{{ t.label }}</td><td><code>{{ t.trap }}</code></td><td>{{ t.hits }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <ul class="muted">{% for note in ht_report.limitations %}<li>{{ note }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
 {% if not configured %}
 <section class="card"><h2>{{ _("Not configured") }}</h2><p>{{ _("No Apollo rule pack is configured on this server.") }}</p></section>
 {% elif unavailable %}

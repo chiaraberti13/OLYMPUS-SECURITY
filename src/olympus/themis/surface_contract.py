@@ -62,6 +62,8 @@ WEB_ONLY: dict[str, str] = {
     "GET /advanced": "directory of pages",
     "GET /apollo": "empty form",
     "POST /apollo/sigma-import": "offline Sigma-to-Apollo conversion; it stores nothing",
+    "POST /apollo/honeytoken-gen": "offline honeytoken generation; it stores nothing",
+    "POST /apollo/honeytoken-scan": "offline honeytoken log correlation; it stores nothing",
     "GET /argus": "empty form",
     "POST /argus/archive": "offline web-archive URL parsing; it stores nothing",
     "POST /argus/asn": "offline ASN/BGP parsing; it stores nothing",

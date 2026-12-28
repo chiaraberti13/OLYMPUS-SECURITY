@@ -54,6 +54,29 @@ Show ATT&CK detection coverage across an ordered series of telemetry snapshots (
 | `--max-stream-bytes` | option | no | `100000000` | — |
 | `--deadline` | option | no | `60.0` | — |
 
+### `olympus apollo honeytoken-gen`
+
+Generate a defensive honeytoken and (optionally) record it in a registry.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `label` | argument | yes | — | Where the token is planted, e.g. 'wiki admin page'. |
+| `--type` | option | no | `web_beacon` | web_beacon \| dns_canary \| document. |
+| `--base-domain` | option | yes | — | A canary hostname you control (no scheme or path). |
+| `--engagement` | option | no | — | Engagement id to scope to. |
+| `--notes` | option | no | — | Optional free-text note. |
+| `--registry` | option | no | — | If set, append the token to this registry file (0600). |
+
+### `olympus apollo honeytoken-scan`
+
+Correlate collected logs against a honeytoken registry and report triggers.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--registry` | option | yes | — | Honeytoken registry to correlate. |
+| `--input` | option | yes | — | Collected text (web/DNS logs) to scan for token hits. |
+| `--max-bytes` | option | no | `50000000` | — |
+
 ### `olympus apollo ingest`
 
 Normalize real telemetry into ``core.Event`` NDJSON for the detection engine.

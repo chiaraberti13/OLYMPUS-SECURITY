@@ -295,6 +295,22 @@
     {
       "api_operation": null,
       "method": "POST",
+      "path": "/apollo/honeytoken-gen",
+      "request": "Body_apollo_honeytoken_gen_apollo_honeytoken_gen_post",
+      "response": null,
+      "scope": "apollo:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/apollo/honeytoken-scan",
+      "request": "Body_apollo_honeytoken_scan_apollo_honeytoken_scan_post",
+      "response": null,
+      "scope": "apollo:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
       "path": "/apollo/sigma-import",
       "request": "Body_apollo_sigma_import_apollo_sigma_import_post",
       "response": null,

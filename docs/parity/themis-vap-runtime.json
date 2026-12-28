@@ -556,6 +556,18 @@
     {
       "surface": "web",
       "method": "POST",
+      "path": "/apollo/honeytoken-gen",
+      "handler": "apollo_honeytoken_gen"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/apollo/honeytoken-scan",
+      "handler": "apollo_honeytoken_scan"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
       "path": "/apollo/sigma-import",
       "handler": "apollo_sigma_import"
     },

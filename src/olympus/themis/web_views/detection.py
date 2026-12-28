@@ -11,6 +11,13 @@ from starlette.responses import Response
 
 from olympus.apollo.application import ApolloApplicationService
 from olympus.apollo.engine import evaluate_stream
+from olympus.apollo.honeytoken import (
+    HoneytokenError,
+    HoneytokenRegistry,
+    generate_honeytoken,
+    scan_observations,
+    triggers_to_dict,
+)
 from olympus.apollo.ingest import SkippedLine, parse_access_log, parse_windows_json, parse_zeek_json
 from olympus.apollo.rules import DetectionRule
 from olympus.apollo.sigma import SigmaImportError, sigma_to_rule
@@ -35,6 +42,15 @@ _METIS_FORMAT_LABELS = (
 )
 #: Cap on a sanctions dataset pasted into the web screening form.
 _METIS_SCREEN_MAX_BYTES = 5_000_000
+
+#: Honeytoken types offered in the Web generator, label-pairs for the select.
+_HONEYTOKEN_TYPES: tuple[tuple[str, str], ...] = (
+    ("web_beacon", "Web beacon URL"),
+    ("dns_canary", "DNS canary hostname"),
+    ("document", "Document marker string"),
+)
+#: Cap on a registry or collected-text pasted into the Web honeytoken forms.
+_HONEYTOKEN_WEB_MAX_BYTES = 2_000_000
 
 
 def register(router: APIRouter, web: WebContext) -> None:
@@ -72,6 +88,15 @@ def register(router: APIRouter, web: WebContext) -> None:
         sigma_text: str = "",
         sigma_rule: dict[str, object] | None = None,
         sigma_error: str | None = None,
+        ht_label: str = "",
+        ht_type: str = "web_beacon",
+        ht_base_domain: str = "",
+        ht_token: dict[str, object] | None = None,
+        ht_gen_error: str | None = None,
+        ht_registry_text: str = "",
+        ht_scan_text: str = "",
+        ht_report: dict[str, object] | None = None,
+        ht_scan_error: str | None = None,
     ) -> dict[str, object]:
         rules = _apollo_rules()
         return {
@@ -87,6 +112,16 @@ def register(router: APIRouter, web: WebContext) -> None:
             "sigma_text": sigma_text,
             "sigma_rule": sigma_rule,
             "sigma_error": sigma_error,
+            "ht_label": ht_label,
+            "ht_type": ht_type,
+            "ht_base_domain": ht_base_domain,
+            "ht_token": ht_token,
+            "ht_gen_error": ht_gen_error,
+            "ht_types": _HONEYTOKEN_TYPES,
+            "ht_registry_text": ht_registry_text,
+            "ht_scan_text": ht_scan_text,
+            "ht_report": ht_report,
+            "ht_scan_error": ht_scan_error,
             "can_run": "apollo:run" in session.scopes,
             "csrf_token": web.csrf_token(session.nonce),
         }
@@ -227,6 +262,87 @@ def register(router: APIRouter, web: WebContext) -> None:
                     ],
                     "mitre_attack": list(rule.mitre_attack),
                 },
+            ),
+        )
+
+    @router.post("/apollo/honeytoken-gen", response_class=HTMLResponse, include_in_schema=False)
+    def apollo_honeytoken_gen(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        label: Annotated[str, Form()],
+        base_domain: Annotated[str, Form()],
+        token_type: Annotated[str, Form()] = "web_beacon",  # noqa: S107 - form field name, not a secret
+        session: WebSession = reads_apollo,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        kind = token_type if token_type in dict(_HONEYTOKEN_TYPES) else "web_beacon"
+        try:
+            token = generate_honeytoken(
+                kind,  # type: ignore[arg-type]
+                label,
+                base_domain=base_domain,
+            )
+        except HoneytokenError as exc:
+            return web.page(
+                request,
+                "apollo.html",
+                _apollo_context(
+                    session,
+                    ht_label=label,
+                    ht_type=kind,
+                    ht_base_domain=base_domain,
+                    ht_gen_error=str(exc),
+                ),
+                code=422,
+            )
+        return web.page(
+            request,
+            "apollo.html",
+            _apollo_context(session, ht_label=label, ht_type=kind, ht_token=token.to_dict()),
+        )
+
+    @router.post("/apollo/honeytoken-scan", response_class=HTMLResponse, include_in_schema=False)
+    def apollo_honeytoken_scan(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        registry: Annotated[str, Form()],
+        observations: Annotated[str, Form()],
+        session: WebSession = reads_apollo,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+
+        def _fail(message: str) -> Response:
+            return web.page(
+                request,
+                "apollo.html",
+                _apollo_context(
+                    session,
+                    ht_registry_text=registry,
+                    ht_scan_text=observations,
+                    ht_scan_error=message,
+                ),
+                code=422,
+            )
+
+        if len(registry.encode("utf-8")) > _HONEYTOKEN_WEB_MAX_BYTES:
+            return _fail(msg("The honeytoken registry exceeds the accepted size."))
+        if len(observations.encode("utf-8")) > _HONEYTOKEN_WEB_MAX_BYTES:
+            return _fail(msg("The collected text exceeds the accepted size."))
+        try:
+            book = HoneytokenRegistry.model_validate_json(registry)
+        except ValueError:
+            return _fail(msg("The registry is not a valid honeytoken registry document."))
+        triggers = scan_observations(book, observations)
+        return web.page(
+            request,
+            "apollo.html",
+            _apollo_context(
+                session,
+                ht_registry_text=registry,
+                ht_scan_text=observations,
+                ht_report=triggers_to_dict(triggers),
             ),
         )
 

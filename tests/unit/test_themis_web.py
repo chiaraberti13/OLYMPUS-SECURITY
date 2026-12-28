@@ -3644,3 +3644,85 @@ def test_argus_web_graph_export_rejects_non_investigation_json(tmp_path: Path) -
         data={"csrf_token": "forged", "export_format": "graphml", "investigation": "{}"},
     )
     assert forged.status_code == 403
+
+
+def test_apollo_web_honeytoken_gen_and_scan(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/apollo")
+    assert page.status_code == 200
+    assert "Honeytokens" in page.text
+    token_csrf = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token_csrf is not None
+    gen = client.post(
+        "/apollo/honeytoken-gen",
+        data={
+            "csrf_token": token_csrf.group(1),
+            "token_type": "web_beacon",
+            "label": "wiki admin page",
+            "base_domain": "canary.example.com",
+        },
+    )
+    assert gen.status_code == 200, gen.text
+    trap = re.search(r"https://canary\.example\.com/b/[0-9a-f]+\.png", gen.text)
+    assert trap is not None
+    registry = json.dumps(
+        {
+            "schema_name": "olympus.honeytoken-registry",
+            "tokens": [
+                {
+                    "token_type": "web_beacon",
+                    "label": "wiki admin page",
+                    "trap": trap.group(0),
+                    "slug": trap.group(0).rsplit("/", 1)[1].removesuffix(".png"),
+                }
+            ],
+        }
+    )
+    scan = client.post(
+        "/apollo/honeytoken-scan",
+        data={
+            "csrf_token": token_csrf.group(1),
+            "registry": registry,
+            "observations": f"1.2.3.4 GET {trap.group(0)} 200\nquiet",
+        },
+    )
+    assert scan.status_code == 200, scan.text
+    assert "honeytoken(s) triggered" in scan.text
+    # The namesake/attribution disclaimer must be shown.
+    assert "never attribution" in scan.text
+
+
+def test_apollo_web_honeytoken_gen_rejects_bad_domain(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/apollo").text)
+    assert token is not None
+    bad = client.post(
+        "/apollo/honeytoken-gen",
+        data={
+            "csrf_token": token.group(1),
+            "token_type": "web_beacon",
+            "label": "x",
+            "base_domain": "https://nope/path",
+        },
+    )
+    assert bad.status_code == 422
+    forged = client.post(
+        "/apollo/honeytoken-scan",
+        data={"csrf_token": "forged", "registry": "{}", "observations": "x"},
+    )
+    assert forged.status_code == 403
+
+
+def test_apollo_web_honeytoken_scan_rejects_bad_registry(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/apollo").text)
+    assert token is not None
+    bad = client.post(
+        "/apollo/honeytoken-scan",
+        data={"csrf_token": token.group(1), "registry": "{not json", "observations": "x"},
+    )
+    assert bad.status_code == 422
+    assert "not a valid honeytoken registry" in bad.text

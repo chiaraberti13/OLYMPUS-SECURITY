@@ -25,6 +25,7 @@ _PREFIXES: dict[str, str] = {
     "job": "JOB",
     "observation": "OBS",
     "finding_transition": "FTR",
+    "honeytoken": "HNT",
 }
 
 

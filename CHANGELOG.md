@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Defensive honeytokens / canaries (DEF-1)
+
+- New `src/olympus/apollo/honeytoken.py`, `olympus apollo honeytoken-gen` and
+  `honeytoken-scan`, and an `/apollo` web form generate a honeytoken — bait with
+  no legitimate use (a beacon URL, a canary hostname, or a document marker
+  string) — and later correlate collected logs against it. Any access to the
+  bait is suspicious by construction. Generation is offline and deterministic
+  under injected slug/clock sources, the canary domain is validated as a host
+  the defender controls, and the registry is persisted owner-only (0600).
+  Correlation is an exact match (case-insensitive for hostnames and markers) of
+  a planted artifact in the supplied text; a hit promotes to a HIGH-severity
+  `Finding` carrying the matching line as evidence. The feature is explicitly
+  defensive: stated limitations make clear it only detects access to your own
+  infrastructure, that a trigger is evidence of access and never attribution,
+  and that it collects no personal data on its own. The CLI exits with the
+  findings code on a trigger and OK when the logs are clean. A new `honeytoken`
+  id kind (`HNT-`) was added. Italian translations added.
+
 ### Added — Argus investigation-graph interchange export and versioned site registry (OSINT-4)
 
 - `Investigation` graphs now export to a **Maltego connectivity CSV**

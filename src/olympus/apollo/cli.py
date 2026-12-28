@@ -28,6 +28,15 @@ from olympus.apollo.export import (
     export_alerts_ocsf,
     export_alerts_sentinel,
 )
+from olympus.apollo.honeytoken import (
+    HoneytokenError,
+    HoneytokenRegistry,
+    generate_honeytoken,
+    load_registry,
+    save_registry,
+    scan_observations,
+    triggers_to_dict,
+)
 from olympus.apollo.ingest import (
     IngestError,
     iter_access_log,
@@ -658,4 +667,92 @@ def coverage_trend(
         )
     )
     if strict and trend.regressed:
+        raise typer.Exit(code=int(ExitCode.FINDINGS))
+
+
+DEFAULT_HONEYTOKEN_MAX_BYTES = 50_000_000
+
+
+@app.command("honeytoken-gen")
+def honeytoken_gen(
+    label: str = typer.Argument(..., help="Where the token is planted, e.g. 'wiki admin page'."),
+    token_type: str = typer.Option(
+        "web_beacon", "--type", help="web_beacon | dns_canary | document."
+    ),
+    base_domain: str = typer.Option(
+        ..., "--base-domain", help="A canary hostname you control (no scheme or path)."
+    ),
+    engagement: str | None = typer.Option(None, "--engagement", help="Engagement id to scope to."),
+    notes: str = typer.Option("", "--notes", help="Optional free-text note."),
+    registry: Path | None = typer.Option(
+        None, "--registry", help="If set, append the token to this registry file (0600)."
+    ),
+) -> None:
+    """Generate a defensive honeytoken and (optionally) record it in a registry.
+
+    A honeytoken is bait with no legitimate use, so any later access to it is
+    suspicious. It detects access to infrastructure you control; it is not a tool
+    for tracking people.
+    """
+    if token_type not in ("web_beacon", "dns_canary", "document"):
+        _echo_terminal(say("apollo: --type must be web_beacon, dns_canary or document"), err=True)
+        raise typer.Exit(code=ExitCode.USAGE)
+    try:
+        token = generate_honeytoken(
+            token_type,  # type: ignore[arg-type]
+            label,
+            base_domain=base_domain,
+            engagement_id=engagement,
+            notes=notes,
+        )
+        book: HoneytokenRegistry | None = None
+        if registry is not None:
+            book = load_registry(registry) if registry.exists() else HoneytokenRegistry()
+            book.add(token)
+            save_registry(book, registry)
+    except (HoneytokenError, OSError, ValueError) as exc:
+        _echo_terminal(say("apollo: honeytoken-gen error: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    typer.echo(json.dumps(token.to_dict(), indent=2, sort_keys=True))
+    _echo_terminal(
+        say(
+            "apollo: generated %(token_type)s honeytoken %(token_id)s; watch for %(trap)s",
+            token_type=token.token_type,
+            token_id=token.token_id,
+            trap=token.trap,
+        ),
+        err=True,
+    )
+
+
+@app.command("honeytoken-scan")
+def honeytoken_scan(
+    registry: Path = typer.Option(..., "--registry", help="Honeytoken registry to correlate."),
+    input_path: Path = typer.Option(
+        ..., "--input", help="Collected text (web/DNS logs) to scan for token hits."
+    ),
+    max_bytes: int = typer.Option(DEFAULT_HONEYTOKEN_MAX_BYTES, "--max-bytes"),
+) -> None:
+    """Correlate collected logs against a honeytoken registry and report triggers.
+
+    Exits with the FINDINGS code when at least one token was triggered, OK when
+    the collected text contains no planted artifact.
+    """
+    try:
+        book = load_registry(registry)
+        text = read_regular_text(input_path, max_bytes=max_bytes, label="honeytoken scan input")
+        triggers = scan_observations(book, text)
+    except (HoneytokenError, OSError, ValueError) as exc:
+        _echo_terminal(say("apollo: honeytoken-scan error: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    typer.echo(json.dumps(triggers_to_dict(triggers), indent=2, sort_keys=True))
+    _echo_terminal(
+        say(
+            "apollo: %(count)s honeytoken(s) triggered from %(total)s registered",
+            count=len(triggers),
+            total=len(book.tokens),
+        ),
+        err=True,
+    )
+    if triggers:
         raise typer.Exit(code=int(ExitCode.FINDINGS))
