@@ -1,6 +1,6 @@
 """One authorized scan driven through an API/daemon engine (e.g. OWASP ZAP).
 
-The subprocess path is ``olympus themis run``; this is its HTTP sibling for
+The binary-spawning path is ``olympus themis run``; this is its HTTP sibling for
 ``distribution = "api"`` engines. It enforces the same authorization and scope
 gates (inside :class:`~olympus.themis.api_engines.engine.ApiScanEngine`) and prints the
 same ``olympus.themis-result`` document. The daemon API key is read only from the
