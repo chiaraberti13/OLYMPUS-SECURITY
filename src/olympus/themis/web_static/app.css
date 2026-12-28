@@ -75,6 +75,12 @@ main:focus { outline: none; }
   .topbar { gap: .25rem; }
   .topbar .quiet { padding: 0 .6rem; }
 }
+/* On the narrowest phones the margins give way, so that the header stays on one row. */
+@media (max-width: 22.4rem) {
+  .topbar { padding: 0 .6rem; }
+  .topbar .quiet { padding: 0 .4rem; }
+  .brand { gap: .3rem; }
+}
 /* Below this width the menu folds: a fallback font wider than Inter must still fit. */
 @media (max-width: 72rem) {
   .topbar { flex-wrap: wrap; }

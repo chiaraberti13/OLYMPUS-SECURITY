@@ -29,3 +29,11 @@ reason = "No fixed release (13.0.0 is the latest). The crash needs an ImageMath 
 owner = "security-maintainers"
 added = "2026-12-27"
 expires = "2027-02-25"
+
+[[exception]]
+id = "GO-2026-5932"
+package = "golang.org/x/crypto/openpgp"
+reason = "The package is retired, so no fixed release will come. Only the nuclei engine contains it, through go-github v30, which nuclei uses to look for its own updates; Olympus starts nuclei with update checks off and never signs or verifies OpenPGP data with it."
+owner = "security-maintainers"
+added = "2026-12-27"
+expires = "2027-02-25"

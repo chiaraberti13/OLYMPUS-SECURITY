@@ -89,8 +89,13 @@ dall'adeguamento del parser dell'adapter e dei test di contratto (vedi §4).
 7. **Esegui i controlli** (§4) e pubblica con un messaggio che cita il salto di versione.
 
 Una dipendenza con vulnerabilità note, che l'engine fissa a una versione vecchia, si
-sposta alla versione corretta in `SECURITY_OVERRIDES` dello script dei lock (primo caso:
-`cryptography` di dirsearch).
+sposta alla versione corretta: in `SECURITY_OVERRIDES` dello script dei lock per Python e Ruby
+(`cryptography` di dirsearch, `uri` di WPScan), accanto a `go_engine` in
+`docker/Dockerfile.scanners` per i motori Go. Tre controlli bloccanti in CI la trovano: `pip-audit` sui lock
+Python, `scripts/audit_scanner_engines.py ruby` sui lock Ruby e
+`scripts/audit_scanner_engines.py go` sui programmi Go presenti nell'immagine. Una deroga va in
+`.github/audit-exceptions.toml`, con motivo e scadenza. Il job dell'immagine pubblica anche
+l'elenco completo dei componenti (`scanner-image-sbom`, formato CycloneDX).
 
 ## 4. Verifica (gate che tengono il pin onesto)
 
@@ -134,7 +139,5 @@ della §4.
 ## 6. Che cosa resta manuale
 
 - La lettura delle note di rilascio e l'adeguamento del parser.
-- La scansione di vulnerabilità degli engine Go e Ruby: `pip-audit` in CI copre solo i lock
-  Python.
 - Il livello L3 (scansione reale con evidenza firmata) va ripetuto sulla nuova versione:
   fino ad allora `engines doctor` lo segna `outdated`.

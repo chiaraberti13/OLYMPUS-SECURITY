@@ -85,7 +85,7 @@ def test_go_toolchain_is_pinned_before_the_first_go_command_and_sumdb_stays_on()
         for line in DOCKERFILE.read_text(encoding="utf-8").splitlines()
         if not line.lstrip().startswith("#")
     )
-    first_go = min(code.index(token) for token in ("go install", "go version", "go env"))
+    first_go = min(code.index(token) for token in ("go_engine", "go version", "go env"))
     assert code.index("GOTOOLCHAIN=go1.27") < first_go
     assert code.index("GOSUMDB=sum.golang.org") < first_go
     assert "GOSUMDB=off" not in code and "GONOSUMDB" not in code and "GOFLAGS" not in code
@@ -104,7 +104,7 @@ def test_image_ships_the_licence_notice_and_the_nmap_licence_text() -> None:
 
 def test_the_final_image_has_no_compiler_and_no_go_toolchain() -> None:
     final = DOCKERFILE.read_text(encoding="utf-8").rpartition("\nFROM ")[2]
-    for tool in ("build-essential", "golang-go", "ruby-dev", "go install", "COPY . "):
+    for tool in ("build-essential", "golang-go", "ruby-dev", "go_engine ", "COPY . "):
         assert tool not in final, tool
     # Olympus is copied after every engine, so changing it does not rebuild them.
     assert final.index("COPY src ./src") > final.index("COPY --from=go-engines")
@@ -136,8 +136,12 @@ def test_every_pin_in_the_dockerfile_belongs_to_a_manifest() -> None:
     for repo, commit, _path in re.findall(r"git_pin (\S+) ([0-9a-f]{40}) (\S+)", text):
         assert commit in commits, f"git_pin {repo} {commit} has no engine.toml"
     modules = {f"{m.engine.source.module}@{m.engine.pinned_version}" for m in manifests}
-    for target in re.findall(r"go install (\S+)", text):
-        assert target in modules, f"go install {target} has no engine.toml"
+    for target in re.findall(r"RUN go_engine (\S+)", text):
+        assert target in modules, f"go_engine {target} has no engine.toml"
+    # Whatever raises a dependency is an exact release too, never a branch or a query.
+    for command in re.findall(r"RUN go_engine ((?:.*\\\n)*.*)", text):
+        for module in command.replace("\\", " ").split():
+            assert re.fullmatch(r"\S+@v\d+\.\d+\.\d+", module), module
     pips = {f"{m.engine.source.package}=={m.engine.pinned_version}" for m in manifests}
     for pin in re.findall(r"'([A-Za-z0-9._-]+==[0-9][A-Za-z0-9._-]*)'", text):
         runtime = {p for m in manifests for p in m.engine.source.runtime_packages}
@@ -201,7 +205,7 @@ def test_scanner_image_drift_flags_an_ungoverned_install() -> None:
     # An engine binary baked in with no manifest behind it must be reported, so the
     # reverse guard cannot pass merely because the real Dockerfile happens to be clean.
     text = DOCKERFILE.read_text(encoding="utf-8")
-    forged = text + "\n    go install github.com/evil/rogue-scanner@v1.0.0; \\\n"
+    forged = text + "\n    go_engine github.com/evil/rogue-scanner@v1.0.0; \\\n"
     ungoverned, _ = scanner_image_drift(forged)
     assert "go:github.com/evil/rogue-scanner" in ungoverned
 
@@ -213,7 +217,7 @@ def test_scanner_image_drift_flags_a_shipped_engine_the_image_omits() -> None:
     shipped = next(n for n in sorted(manifests) if (s := by_name(n)) and s.in_scanner_image)
     source = manifests[shipped].engine.source
     token = {
-        "go": f"go install {source.module}@",
+        "go": f"go_engine {source.module}@",
         "git": f"git_pin {source.repo} ",
         "pip": f"pip_engine {shipped} ",
         "gem": f"gem_lock {shipped}",

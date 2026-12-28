@@ -76,7 +76,7 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 
 **Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 sono chiuse `ARCH-5`, `API-3`, `TOOLS-4.3` e `WEB-6`.
 
-**Prima attività da riprendere:** residui di `TOOLS-4.6` e `TOOLS-5`, poi ondata 4. Le prove manuali del proprietario sono in [manual-testing.it.md](manual-testing.it.md).
+**Prima attività da riprendere:** confronto fra due build dell'immagine (`TOOLS-4.6`), poi ondata 4 con `QA-3`, che chiude anche `TOOLS-5`. Le prove manuali del proprietario sono in [manual-testing.it.md](manual-testing.it.md).
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -244,7 +244,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
   - [x] **TOOLS-4.3** — (P1) Risorse, timeout e profili per engine — **FEATURE_DONE** il 27 dicembre 2026: profili fissi nel manifest (`nuclei quick`), durata massima per job, controllo di memoria libera (host e contenitore) e spazio temporaneo prima della scansione; stesso esito su CLI, API, Web e worker. Verifica differita: misure reali degli altri motori, con `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.4** — (P0) Gestione rigorosa degli output e stati canonici · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.5** — (P0) Evidenze firmate e coerenza tra percorsi di esecuzione · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-  - [ ] **TOOLS-4.6** — (P1) Supply chain e distribuzione — **In corso**: dal 27 dicembre 2026 `engines check-updates` ed `engines update` con rollback provato, lock con hash per ogni motore Python e Ruby, `pip-audit` sui lock in CI. Residuo: vulnerabilità dei motori Go e Ruby, SBOM dell'immagine, confronto fra due build, parere sulle licenze (decisione del proprietario) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+  - [ ] **TOOLS-4.6** — (P1) Supply chain e distribuzione — **In corso**: dal 27 dicembre 2026 `engines check-updates` ed `engines update` con rollback provato, lock con hash per ogni motore Python e Ruby, audit delle vulnerabilità dei motori Python, Ruby e Go bloccante in CI (in Ruby e Go 78 trovate, 77 corrette, 1 in deroga a termine), SBOM dell'immagine come artefatto CI. Residuo: confronto fra due build, parere sulle licenze (decisione del proprietario) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 - [ ] **TOOLS-5** — Debito tecnico immagine scanner ed engine — **In corso**: immagine su Python 3.12, nikto incluso, wapiti 3.3.8, nessun compilatore nell'immagine finale. `nosqlmap` (Python 2) e `theharvester` (nessun adapter) restano fuori con motivazione. Residuo: valori misurati per gli altri motori, con `QA-3` · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 
 ### Piano di integrazione dei tool
@@ -669,6 +669,8 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **Dipendenze:** adottati gli otto aggiornamenti delle azioni CI della richiesta 306, dopo aver confrontato ogni SHA con il tag ufficiale. Non adottate la 305 (Typer 0.29 nasconde i tipi letti da moduli guidati e TUI) e la 304 (Python 3.15 non è ancora fra le versioni provate): il motivo è in `.github/dependabot.yml`. I flussi di pubblicazione aggiornati girano solo a una release: vanno provati con `REL-1`.
 - **CI su `58326e2`:** in rosso per due difetti veri, corretti in `8f10ba2`: una risposta HTTP di errore non chiusa e la barra che usciva da una pagina di 320 px.
 - **Motori:** `TOOLS-4.2`, `TOOLS-4.6` e `TOOLS-5` avanzate. Ogni pin è stato trovato all'upstream e sei motori sono stati aggiornati. Il primo audit dei lock ha trovato una `cryptography` vulnerabile richiesta da dirsearch, ora corretta.
+- **Vulnerabilità dei motori:** il primo audit dei motori Ruby e Go ne ha trovate 78, contate per motore: 77 erano già corrette a monte. I motori restano alla stessa versione, con le librerie corrette; WhatWeb, WPScan e Nuclei sono stati eseguiti con le nuove librerie, httpx, Katana, subfinder e Dalfox soltanto avviati. Deroga unica, fino al 25 febbraio 2027, per un pacchetto ritirato dentro Nuclei.
+- **CI su `923c857`:** due job rossi per un difetto vero: a 320 px, con un carattere largo, l'intestazione andava su due righe. Corretto, e il test impone ora il carattere largo nelle due lingue.
 - **Limite:** la base Debian dell'immagine non è scaricabile in questo ambiente. La ricetta è stata provata su Ubuntu 24.04 con lo stesso Python; la prova sulla base reale è il job CI `scanner-image`.
 
 ---

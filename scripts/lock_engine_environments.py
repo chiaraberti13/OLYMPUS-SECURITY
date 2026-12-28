@@ -32,7 +32,7 @@ LOCKS = Path(__file__).resolve().parents[1] / "docker" / "locks"
 IMAGE_PYTHON = "3.12"
 #: Dependencies the engine pins to a release with published vulnerabilities, moved to a fixed
 #: one. The image installs the lock as it is, and the image checks prove that it still runs.
-SECURITY_OVERRIDES = {"dirsearch": ["cryptography>=50.0.0"]}
+SECURITY_OVERRIDES = {"dirsearch": ["cryptography>=50.0.0"], "wpscan": ["uri==0.13.3"]}
 _GEM = re.compile(r"^\s*([A-Za-z0-9._-]+?)-(\d[0-9A-Za-z.]*?)(?:-(?:x86|aarch|java|arm).*)?$")
 _PLATFORMS = ("ruby", "x86_64-linux", "x86_64-linux-gnu", "aarch64-linux", "aarch64-linux-gnu")
 
@@ -70,7 +70,8 @@ def _compile(pins: list[str], override: str) -> str:
     return completed.stdout
 
 
-def lock_gem(pins: list[str]) -> str:
+def lock_gem(pins: list[str], overrides: list[str]) -> str:
+    moved = dict(override.split("==") for override in overrides)
     lines: set[str] = set()
     with tempfile.TemporaryDirectory() as empty:
         # An empty gem home: what is installed on this machine must not shape the lock.
@@ -87,7 +88,7 @@ def lock_gem(pins: list[str]) -> str:
             for line in explained.splitlines():
                 match = _GEM.fullmatch(line)
                 if match is not None:
-                    lines.update(_gem_files(match[1], match[2]))
+                    lines.update(_gem_files(match[1], moved.get(match[1], match[2])))
     return "\n".join(sorted(lines)) + "\n"
 
 
@@ -118,7 +119,8 @@ def main() -> None:
         if wanted and name not in wanted:
             continue
         kind, pins = needed
-        body = lock_pip(pins, SECURITY_OVERRIDES.get(name, [])) if kind == "pip" else lock_gem(pins)
+        lock = lock_pip if kind == "pip" else lock_gem
+        body = lock(pins, SECURITY_OVERRIDES.get(name, []))
         header = f"# {kind} environment of {name}; written by scripts/lock_engine_environments.py\n"
         (LOCKS / f"{name}.txt").write_text(header + body, encoding="utf-8")
         print(f"{name}: {body.count('sha256:') or len(body.splitlines())} hashes")

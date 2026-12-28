@@ -1,0 +1,14 @@
+#!/bin/bash
+# go_engine <package>@<tag> [module@version ...]: build a Go engine at its exact tag. The
+# modules named after it replace dependencies that the engine still takes at a release with
+# published vulnerabilities; everything else is what its own go.mod names. Every module is
+# verified against the checksum database (GOSUMDB).
+set -euo pipefail
+package="${1%@*}"
+work="$(mktemp -d)"
+cd "$work"
+go mod init olympus.invalid/engine
+go get "$@"
+go build -o "$GOBIN/" "$package"
+cd /
+rm -r "$work"

@@ -11,6 +11,18 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Security — Known vulnerabilities in the Ruby and Go engines (TOOLS-4.6)
+
+- CI now examines the Ruby and Go engines too, and publishes the list of every component of the
+  scanner image. The first audit found 17 published vulnerabilities in the gems of WhatWeb
+  (`addressable`) and WPScan (`uri`), and 61 in the libraries inside Nuclei, httpx, Katana,
+  subfinder and Dalfox (counted for each engine). The engines keep their versions and now use fixed libraries. One waiver,
+  with an expiry date, covers a retired package that has no fixed release.
+
+### Fixed — The header on the narrowest phones (QA-6)
+
+- At 320 px with a font wider than Inter the header no longer takes two rows.
+
 ### Added — A local environment for automatic and manual tests (QA-7)
 
 - `python3 scripts/local_env.py start` serves the Web UI, the API and a worker over synthetic

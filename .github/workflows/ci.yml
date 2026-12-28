@@ -442,6 +442,12 @@ jobs:
               "${ignore_args[@]}" || status=1
           done
           exit "$status"
+      - name: Audit the Ruby engines of the scanner image
+        run: |
+          set -euo pipefail
+          export GEM_HOME="$RUNNER_TEMP/gems"
+          gem install --no-document bundler-audit -v 0.9.3
+          PATH="$GEM_HOME/bin:$PATH" python scripts/audit_scanner_engines.py ruby
 
   secret-scan:
     name: gitleaks (blocking working-tree + history scan)

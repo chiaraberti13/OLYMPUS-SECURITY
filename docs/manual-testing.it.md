@@ -16,7 +16,7 @@ documentazione.
 - Facoltativi: [Nmap](https://nmap.org/download) per la sezione 3 e
   [Docker](https://docs.docker.com/get-started/get-docker/) per la sezione 8.
 
-L'ambiente è stato provato su Linux. Su macOS e WSL usa gli stessi comandi, ma nessuno li ha
+Ogni CI avvia l'ambiente su Linux e macOS. Su WSL i comandi sono gli stessi, ma nessuno li ha
 ancora eseguiti lì: segna anche questo tra gli esiti.
 
 ## Avvia l'ambiente

@@ -39,7 +39,7 @@ jobs:
             required=false
             while IFS= read -r -d '' path; do
               case "$path" in
-                docker/*|src/olympus/engines/*|src/olympus/themis/*|scripts/smoke_scanner_image.py|pyproject.toml|.github/workflows/docker-build.yml)
+                docker/*|src/olympus/engines/*|src/olympus/themis/*|scripts/smoke_scanner_image.py|scripts/audit_scanner_engines.py|pyproject.toml|.github/workflows/docker-build.yml)
                   required=true
                   break
                   ;;
@@ -67,6 +67,46 @@ jobs:
         run: docker build --progress=plain -f docker/Dockerfile.scanners -t olympus-scanners:ci .
       - name: Every shipped engine is present at its pinned version
         run: python scripts/smoke_scanner_image.py olympus-scanners:ci
+
+      # The Go engines carry their dependencies inside the program, so the programs that
+      # ship are what is examined. The tools come through the Go checksum database.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: Audit the Go engines of the image
+        run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/gobin"
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          mkdir "$RUNNER_TEMP/engines"
+          container="$(docker create olympus-scanners:ci)"
+          for engine in nuclei httpx katana subfinder dalfox; do
+            docker cp "$container:/usr/local/bin/$engine" "$RUNNER_TEMP/engines/"
+          done
+          docker rm "$container"
+          PATH="$GOBIN:$PATH" python scripts/audit_scanner_engines.py go "$RUNNER_TEMP/engines"
+      - name: Write the SBOM of the whole image
+        run: |
+          go run github.com/anchore/syft/cmd/syft@v1.58.0 scan docker:olympus-scanners:ci \
+            -o "cyclonedx-json=$RUNNER_TEMP/scanner-image-sbom.cyclonedx.json"
+          python - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "scanner-image-sbom.cyclonedx.json"
+          names = {item["name"] for item in json.loads(path.read_text())["components"]}
+          expected = {"sqlmap", "wapiti3", "wpscan", "addressable", "openssl", "olympus-security"}
+          expected.add("github.com/projectdiscovery/nuclei/v3")
+          assert expected <= names, f"missing from the SBOM: {expected - names}"
+          print(f"{len(names)} components")
+          PYTHON
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scanner-image-sbom
+          path: ${{ runner.temp }}/scanner-image-sbom.cyclonedx.json
+          if-no-files-found: error
 
       - name: Strict diagnostics on the built image without network access
         run: docker run --rm --network none olympus-scanners:ci engines doctor --strict

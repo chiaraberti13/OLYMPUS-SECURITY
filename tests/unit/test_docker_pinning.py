@@ -51,10 +51,10 @@ def test_native_control_plane_image_is_pinned_by_digest() -> None:
 
 def test_go_scanner_installs_are_version_pinned_not_latest() -> None:
     """Go scanners must pin an exact version, never @latest."""
-    go_lines = [ln for ln in _lines(_DOCKERFILE_SCANNERS) if "go install" in ln]
-    assert go_lines, "no 'go install' lines found"
+    go_lines = [ln for ln in _lines(_DOCKERFILE_SCANNERS) if ln.startswith("RUN go_engine ")]
+    assert go_lines, "no 'go_engine' lines found"
     for line in go_lines:
-        assert "@latest" not in line, f"go install still tracks @latest: {line.strip()!r}"
+        assert "@latest" not in line, f"go_engine still tracks @latest: {line.strip()!r}"
         assert re.search(r"@v\d+\.\d+\.\d+", line), f"no pinned version in: {line.strip()!r}"
 
 

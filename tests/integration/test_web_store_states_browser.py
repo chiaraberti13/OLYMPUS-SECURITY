@@ -197,15 +197,29 @@ def test_keyboard_sign_in_and_skip_navigation(
         sync_api.expect(main.locator(":focus")).to_have_count(1)
 
 
+def _use_a_wide_font(page: sync_api.Page) -> None:
+    """Serve a wide fallback font, whatever this machine has: Inter may be missing."""
+    tokens = Path(__file__).resolve().parents[2] / "src/olympus/themis/web_static/tokens.css"
+    wide = tokens.read_text(encoding="utf-8").replace("Inter, ", '"DejaVu Sans", Verdana, ')
+    page.route("**/tokens.css*", lambda route: route.fulfill(body=wide, content_type="text/css"))
+
+
 @pytest.mark.parametrize("width", [320, 375, 1040])
 def test_phone_menu_stays_closed_until_asked(
     tmp_path: Path, browser_page: sync_api.Page, width: int
 ) -> None:
+    _use_a_wide_font(browser_page)
     browser_page.set_viewport_size({"width": width, "height": 700})
     with _Server(_settings(tmp_path)) as server:
         _login(browser_page, server.url)
         header = browser_page.locator(".topbar")
         assert header.bounding_box()["height"] <= 64
+        for language in ("it", "en"):
+            browser_page.locator(".language button").click()
+            sync_api.expect(browser_page.locator("html")).to_have_attribute("lang", language)
+            assert header.bounding_box()["height"] <= 64
+        brand = browser_page.get_by_role("link", name="Olympus", exact=width < 480)
+        sync_api.expect(brand).to_be_visible()
         menu = browser_page.get_by_role("button", name="Menu")
         findings = browser_page.get_by_role("link", name="Findings Review and triage")
         sync_api.expect(browser_page.get_by_role("navigation", name="Primary")).to_be_hidden()
@@ -230,12 +244,7 @@ def test_phone_menu_stays_closed_until_asked(
 def test_desktop_menu_opens_one_group_inside_the_window(
     tmp_path: Path, browser_page: sync_api.Page, width: int
 ) -> None:
-    # A wide fallback font, whatever this machine has: Inter may be missing.
-    tokens = Path(__file__).resolve().parents[2] / "src/olympus/themis/web_static/tokens.css"
-    wide = tokens.read_text(encoding="utf-8").replace("Inter, ", '"DejaVu Sans", Verdana, ')
-    browser_page.route(
-        "**/tokens.css*", lambda route: route.fulfill(body=wide, content_type="text/css")
-    )
+    _use_a_wide_font(browser_page)
     browser_page.set_viewport_size({"width": width, "height": 800})
     with _Server(_settings(tmp_path)) as server:
         _login(browser_page, server.url)

@@ -98,7 +98,8 @@ RUN git_pin https://github.com/nmap/nmap 0ee561663c1d7d2d4e708cd414dccfd3d9df30d
 # fails the build). The distro golang-go (installed above) is ONLY the bootstrap
 # that performs that download; it must be >= 1.21, which the guard below enforces
 # with a readable message. Both ENV lines come before the first `go` command.
-# The dependencies of each engine are the ones its own go.mod names, checked the same way.
+# The dependencies are the ones its own go.mod names, checked the same way, except those
+# raised below.
 FROM build AS go-engines
 ENV GOTOOLCHAIN=go1.27.5 \
     GOSUMDB=sum.golang.org \
@@ -108,11 +109,23 @@ RUN v="$(GOTOOLCHAIN=local go env GOVERSION)"; minor="${v#go1.}"; minor="${minor
     test "$minor" -ge 21 \
         || { echo "bootstrap Go is ${v}; >= go1.21 is required to fetch the pinned toolchain" >&2; exit 1; }; \
     go version | grep -F 'go1.27.5'
-RUN go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1 \
-    && go install github.com/projectdiscovery/httpx/cmd/httpx@v1.13.1 \
-    && go install github.com/projectdiscovery/katana/cmd/katana@v1.9.0 \
-    && go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.17.0 \
-    && go install github.com/hahwul/dalfox/v2@v2.13.0
+COPY docker/bin/go_engine /usr/local/bin/
+# After each engine: the dependencies it still takes at a release with published
+# vulnerabilities. scripts/audit_scanner_engines.py examines the result in CI and names
+# what to raise; drop a line when the engine's own go.mod catches up.
+RUN go_engine github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1 \
+        golang.org/x/net@v0.64.0 golang.org/x/crypto@v0.61.0 google.golang.org/grpc@v1.83.2 \
+        github.com/go-git/go-git/v5@v5.19.2 github.com/getkin/kin-openapi@v0.149.0 \
+        github.com/go-jose/go-jose/v4@v4.1.6 github.com/klauspost/compress@v1.20.2 \
+        github.com/andybalholm/brotli@v1.2.7 github.com/gobwas/ws@v1.5.0 \
+        go.opentelemetry.io/otel/trace@v1.47.0
+RUN go_engine github.com/projectdiscovery/httpx/cmd/httpx@v1.13.1 golang.org/x/net@v0.64.0
+RUN go_engine github.com/projectdiscovery/katana/cmd/katana@v1.9.0 golang.org/x/net@v0.64.0
+RUN go_engine github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.17.0 \
+        golang.org/x/net@v0.64.0 github.com/yuin/goldmark@v1.7.17 \
+        github.com/klauspost/compress@v1.20.2 github.com/andybalholm/brotli@v1.2.7
+RUN go_engine github.com/hahwul/dalfox/v2@v2.13.0 \
+        golang.org/x/net@v0.64.0 github.com/labstack/echo/v4@v4.16.3 github.com/gobwas/ws@v1.5.0
 
 FROM base
 # Runtime commands only. procps (ps), bsdmainutils (hexdump) and dnsutils (dig) are what
@@ -147,7 +160,7 @@ RUN for item in sqlmap:sqlmap wafw00f:wafw00f arjun:arjun wapiti:wapiti dirsearc
     launcher xsstrike /opt/venvs/xsstrike/bin/python /opt/xsstrike/xsstrike.py; \
     launcher commix python /opt/commix/commix.py; \
     launcher nikto perl /opt/nikto/program/nikto.pl; \
-    rm /usr/local/bin/{git_pin,pip_engine,gem_lock,launcher}
+    rm /usr/local/bin/{git_pin,pip_engine,gem_lock,go_engine,launcher}
 
 # nuclei finds its templates through $HOME, which the sandbox user does not share, so
 # Themis passes the directory explicitly (-templates) from this variable. The checkout

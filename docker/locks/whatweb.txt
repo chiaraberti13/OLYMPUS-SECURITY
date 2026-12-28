@@ -1,3 +1,3 @@
 # gem environment of whatweb; written by scripts/lock_engine_environments.py
-addressable 2.9.2 ruby 9117c7e7d6ee07230e75ce41fb9401ae55354dc654fcd0e862ba41d539e9a610
+addressable 2.10.0 ruby 5e13b9c001adf01dd65ad6e0d2a91d2bc07885c0ff2b83f48cbcd95e08d9de62
 public_suffix 7.1.0 ruby 065ce917c650e71ed3b79f29f950cc64bcec8bf360baf664e0d850a8f3d79db9

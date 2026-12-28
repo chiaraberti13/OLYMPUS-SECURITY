@@ -15,8 +15,8 @@ Nothing contacts the network: every target is an address reserved for documentat
 - Optional: [Nmap](https://nmap.org/download) for section 3 and
   [Docker](https://docs.docker.com/get-started/get-docker/) for section 8.
 
-The environment has been tried on Linux. The commands are the same on macOS and WSL, but nobody
-has run them there yet: record that among your results too.
+Every CI run starts the environment on Linux and macOS. The commands are the same on WSL, but
+nobody has run them there yet: record that among your results too.
 
 ## Start the environment
 

@@ -26,7 +26,7 @@ BLOCK_END = "<!-- GENERATED:engine-inventory END -->"
 # image without a manifest (or a catalogue ``in_scanner_image`` flag that drifted
 # from what the image installs) fails a deterministic, offline check instead of
 # shipping silently. Each regex matches one install idiom the Dockerfile uses.
-_GO_INSTALL = re.compile(r"\bgo install\s+(\S+?)@")
+_GO_INSTALL = re.compile(r"\bgo_engine\s+(\S+?)@")
 _GIT_PIN = re.compile(r"\bgit_pin\s+(\S+)\s")
 _PIP_ENGINE = re.compile(r"\bpip_engine\s+(\S+)\s")
 _GEM_LOCK = re.compile(r"\bgem_lock\s+([a-z0-9-]+)")

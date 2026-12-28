@@ -18,7 +18,7 @@ commit = "d279d93042d034f3fd29d5a893d44ccc0595d3f8"
 checkout_path = "/opt/whatweb"
 entry = "whatweb"
 runtime = "ruby"
-runtime_packages = ["addressable==2.9.2"]
+runtime_packages = ["addressable==2.10.0"]
 
 [adapter]
 entrypoint = "olympus.themis.adapters.whatweb:WhatwebAdapter"
