@@ -40,25 +40,25 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 
 | Engine | Categoria | Stato | Adapter | Mandatory | Upstream | Upstream verificato | Licenza | Linguaggio | Distribuzione | Pin | Evidenza (esito pin) | In immagine | Livelli |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `arjun` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/Arjun | sì | AGPL-3.0 | Python | pip | `2.2.7` | 2.x (compatible) | sì | L1 L2 |
-| `commix` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/commixproject/commix | sì | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì | L1 L2 |
-| `dalfox` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/hahwul/dalfox | sì | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì | L1 L2 |
-| `dirsearch` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/maurosoria/dirsearch | sì | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì | L1 L2 |
-| `httpx` | web | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
-| `katana` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/katana | sì | MIT | Go | go | `v1.9.0` | 1.x (compatible) | sì | L1 L2 |
-| `nikto` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sullo/nikto | sì | GPL-3.0 (databases not GPL) | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | sì | L1 L2 |
-| `nmap` | network | live-tested | sì (timeout/profilo non rivisti) | sì | https://github.com/nmap/nmap | sì | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì | L1 L2 [L3](../verify/2026-11-22-nmap-l3-engagement.md) |
+| `arjun` | web | live-tested | sì | - | https://github.com/s0md3v/Arjun | sì | AGPL-3.0 | Python | pip | `2.2.7` | 2.x (compatible) | sì | L1 L2 |
+| `commix` | web | live-tested | sì | - | https://github.com/commixproject/commix | sì | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì | L1 L2 |
+| `dalfox` | web | live-tested | sì | - | https://github.com/hahwul/dalfox | sì | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì | L1 L2 |
+| `dirsearch` | web | live-tested | sì | - | https://github.com/maurosoria/dirsearch | sì | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì | L1 L2 |
+| `httpx` | web | live-tested | sì | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
+| `katana` | web | live-tested | sì | - | https://github.com/projectdiscovery/katana | sì | MIT | Go | go | `v1.9.0` | 1.x (compatible) | sì | L1 L2 |
+| `nikto` | web | live-tested | sì | - | https://github.com/sullo/nikto | sì | GPL-3.0 (databases not GPL) | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | sì | L1 L2 |
+| `nmap` | network | live-tested | sì | sì | https://github.com/nmap/nmap | sì | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì | L1 L2 [L3](../verify/2026-11-22-nmap-l3-engagement.md) |
 | `nosqlmap` | web | catalog-only | no | - | https://github.com/codingo/NoSQLMap | sì | GPL-3.0 | Python | git | `0.5` @ `898a60b` | - (-) | no | - |
 | `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | sì | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
-| `sqlmap` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
+| `sqlmap` | web | live-tested | sì | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
 | `subfinder` | dns | catalog-only | no | - | https://github.com/projectdiscovery/subfinder | sì | MIT | Go | go | `v2.17.0` | - (-) | sì | L1 L2 |
-| `testssl` | tls | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
+| `testssl` | tls | live-tested | sì | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
 | `theharvester` | dns | catalog-only | no | - | https://github.com/laramies/theHarvester | sì | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no | - |
-| `wafw00f` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/EnableSecurity/wafw00f | sì | BSD-3-Clause | Python | pip | `2.4.2` | 2.x (compatible) | sì | L1 L2 |
-| `wapiti` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/wapiti-scanner/wapiti | sì | GPL-2.0 | Python | pip | `3.3.8` | 3.3.8 (match) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
-| `whatweb` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/urbanadventurer/WhatWeb | sì | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | 0.6.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
+| `wafw00f` | web | live-tested | sì | - | https://github.com/EnableSecurity/wafw00f | sì | BSD-3-Clause | Python | pip | `2.4.2` | 2.x (compatible) | sì | L1 L2 |
+| `wapiti` | web | live-tested | sì | - | https://github.com/wapiti-scanner/wapiti | sì | GPL-2.0 | Python | pip | `3.3.8` | 3.3.8 (match) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
+| `whatweb` | web | live-tested | sì | - | https://github.com/urbanadventurer/WhatWeb | sì | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | 0.6.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
 | `wpscan` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/wpscanteam/wpscan | sì | WPScan Public Source (non-OSI) | Ruby | gem | `4.2.1` | - (-) | sì | L1 L2 |
-| `xsstrike` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/XSStrike | sì | GPL-3.0 | Python | git | `3.1.6` @ `65dd68a` (l'engine stampa `3.1.5`: pin = commit) | 3.1.5 (RECONFIRM) | sì | L1 L2 |
+| `xsstrike` | web | live-tested | sì | - | https://github.com/s0md3v/XSStrike | sì | GPL-3.0 | Python | git | `3.1.6` @ `65dd68a` (l'engine stampa `3.1.5`: pin = commit) | 3.1.5 (RECONFIRM) | sì | L1 L2 |
 
 ### Engine che richiedono un prodotto esterno (solo manifest, `catalog-only`)
 

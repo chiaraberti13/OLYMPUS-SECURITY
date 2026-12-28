@@ -52,8 +52,10 @@ def test_omitted_limits_use_reviewed_engine_values_but_explicit_limits_win() -> 
     )
     assert (explicit.timeout_seconds, explicit.deadline_seconds) == (90.0, 120.0)
 
+    # wpscan is still an estimate (its live review needs a real WordPress + API token),
+    # so an omitted limit falls back to the safe default, not its manifest value.
     estimated = resolve_engine_runtime_budget(
-        "nmap", timeout_seconds=None, deadline_seconds=None, sandbox=roomy
+        "wpscan", timeout_seconds=None, deadline_seconds=None, sandbox=roomy
     )
     assert (estimated.timeout_seconds, estimated.deadline_seconds) == (300.0, 600.0)
     assert estimated.resource_confidence == "estimated"

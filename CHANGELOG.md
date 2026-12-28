@@ -11,6 +11,14 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Real resource measurements for fourteen engines (TOOLS-5, TOOLS-4.3)
+
+- `labs/l3/measure.sh` runs each engine binary with its adapter's real argv against
+  the L3 target, under `RLIMIT_AS = 2 GiB`, and records wall time and peak resident
+  memory (`getrusage`). Fourteen engines moved from estimated to **measured**
+  (`reviewed = true` with `[adapter.measurement]` and `min_resident_bytes`); 15 of 16
+  adapters are now measured. `wpscan` stays an estimate (needs a real WordPress + token).
+
 ### Added — Scanner egress confinement proven in a closed lab (SEC-3)
 
 - A signed lab proof (`labs/l3/egress_probe.sh`) shows the hardened scanner

@@ -20,4 +20,19 @@ package = "dirsearch"
 entrypoint = "olympus.themis.adapters.dirsearch:DirsearchAdapter"
 timeout_seconds = 600
 resource_profile = "network-heavy"
-reviewed = false  # TODO(TOOLS-4): review in Fase 2, values are estimates
+# Measured 2026-12-28 (TOOLS-5): 20.1 s wall, ~55 MB peak RSS against the labs/l3
+# target; completed under RLIMIT_AS = 2 GiB. The generous timeout keeps headroom for real
+# network latency. See [adapter.measurement] and labs/l3/measure.sh.
+min_memory_bytes = 2147483648
+min_resident_bytes = 268435456
+reviewed = true
+
+[adapter.measurement]
+measured_at = "2026-12-28"
+os = "Linux x86_64"
+architecture = "x86_64"
+cpu = "Intel(R) Xeon(R) Processor @ 2.10GHz"
+cpu_count = 4
+ram_bytes = 16868573184
+engine_version = "0.5.0"
+method = "Engine binary run with its adapter's build_argv against the labs/l3 target inside the pinned scanner image on a scope-only network, as uid 10001; wall time and peak RSS (getrusage RUSAGE_CHILDREN) recorded, completing under RLIMIT_AS = 2 GiB. Harness: labs/l3/measure.sh."

@@ -347,9 +347,11 @@ def test_engines_with_estimated_values_keep_the_legacy_defaults(
         )
         return budget.timeout_seconds, budget.deadline_seconds
 
-    request = _invoke_run(tmp_path, monkeypatch, "nmap")
+    # wpscan is still estimated (its live review needs a real WordPress + API token),
+    # so omitted limits fall back to the legacy defaults, not its manifest values.
+    request = _invoke_run(tmp_path, monkeypatch, "wpscan")
     assert resolved(request) == (300.0, 600.0)
-    long_run = _invoke_run(tmp_path, monkeypatch, "nmap", "--timeout", "900")
+    long_run = _invoke_run(tmp_path, monkeypatch, "wpscan", "--timeout", "900")
     assert resolved(long_run) == (900.0, 1200.0)
 
 

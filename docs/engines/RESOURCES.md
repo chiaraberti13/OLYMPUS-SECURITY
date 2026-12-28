@@ -44,26 +44,38 @@ keeps the memory and the timeout of the full set.
 
 | Engine | Profile | Timeout | Confidence | Minimum address space |
 | --- | --- | ---: | --- | ---: |
-| arjun | network-heavy | 300 s | estimated | — |
-| commix | network-heavy | 300 s | estimated | — |
-| dalfox | network-heavy | 300 s | estimated | — |
-| dirsearch | network-heavy | 600 s | estimated | — |
-| httpx | light | 300 s | estimated | — |
-| katana | network-heavy | 300 s | estimated | — |
-| nikto | network-heavy | 600 s | estimated | — |
-| nmap | network-heavy | 600 s | estimated | — |
+| arjun | network-heavy | 300 s | measured | 2 GiB `RLIMIT_AS` |
+| commix | network-heavy | 300 s | measured | 2 GiB `RLIMIT_AS` |
+| dalfox | network-heavy | 300 s | measured | 2 GiB `RLIMIT_AS` |
+| dirsearch | network-heavy | 600 s | measured | 2 GiB `RLIMIT_AS` |
+| httpx | light | 300 s | measured | 2 GiB `RLIMIT_AS` |
+| katana | network-heavy | 300 s | measured | 2 GiB `RLIMIT_AS` |
+| nikto | network-heavy | 600 s | measured | 2 GiB `RLIMIT_AS` |
+| nmap | network-heavy | 600 s | measured | 2 GiB `RLIMIT_AS` |
 | nuclei | network-heavy | 1200 s | measured | 4 GiB `RLIMIT_AS` |
-| sqlmap | network-heavy | 600 s | estimated | — |
-| testssl | light | 600 s | estimated | — |
-| wafw00f | light | 300 s | estimated | — |
-| wapiti | network-heavy | 600 s | estimated | — |
-| whatweb | light | 300 s | estimated | — |
+| sqlmap | network-heavy | 600 s | measured | 2 GiB `RLIMIT_AS` |
+| testssl | light | 600 s | measured | 2 GiB `RLIMIT_AS` |
+| wafw00f | light | 300 s | measured | 2 GiB `RLIMIT_AS` |
+| wapiti | network-heavy | 600 s | measured | 2 GiB `RLIMIT_AS` |
+| whatweb | light | 300 s | measured | 2 GiB `RLIMIT_AS` |
 | wpscan | network-heavy | 600 s | estimated | — |
-| xsstrike | network-heavy | 300 s | estimated | — |
+| xsstrike | network-heavy | 300 s | measured | 2 GiB `RLIMIT_AS` |
 
 API-only engines have no local process profile. Estimated values remain
 planning data and keep the legacy runtime default of 300 seconds until a
 measurement is reviewed.
+
+## Measurement sweep (TOOLS-5, 2026-12-28)
+
+Fourteen engines were measured together against the `labs/l3` target with
+`labs/l3/measure.sh`: each engine binary was run with its adapter's real argv
+inside the pinned scanner image, as uid 10001 on a scope-only network, under
+`RLIMIT_AS = 2 GiB`. Every one completed; wall time ranged from under a second
+(wafw00f, katana, commix) to 53 s (testssl), and peak resident memory from ~24 MB
+(testssl) to ~252 MB (httpx). Each manifest now carries machine-readable
+`[adapter.measurement]` metadata and `min_resident_bytes`. The environment was
+Linux x86_64, 4 vCPU, ~16 GiB RAM. `wpscan` stays an estimate: its live review
+needs a real WordPress instance and an API token.
 
 ## Nuclei measurement
 
