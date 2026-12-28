@@ -132,6 +132,19 @@ from olympus.argus.phone_scope import (
     PhoneScopeError,
 )
 from olympus.argus.pipeline import BUILTIN_MODULES, EventPipeline, export_pipeline, load_preset
+from olympus.argus.reputation import (
+    AbuseIpdbSource,
+    GreyNoiseCommunitySource,
+    ReputationCache,
+    ReputationError,
+    ReputationSource,
+    aggregate_verdict,
+    build_reputation_intel,
+    enrich_ip,
+    export_reputation_intel,
+    parse_abuseipdb,
+    parse_greynoise_community,
+)
 from olympus.argus.resolver import DnspythonResolver
 from olympus.argus.scope import OutOfScopeError, ScopeError, enforce_scope
 from olympus.argus.web import (
@@ -1052,6 +1065,61 @@ def breach(
     if output is not None:
         export_breach_intel(intel, output)
         typer.echo(say("argus: wrote breach intel to %(output)s", output=output), err=True)
+    raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
+
+
+@app.command()
+def reputation(
+    ip: str = typer.Option(..., "--ip", help="IP address to enrich with reputation signals."),
+    greynoise: Path | None = typer.Option(
+        None, "--greynoise", help="Parse a saved GreyNoise Community JSON response offline."
+    ),
+    abuseipdb: Path | None = typer.Option(
+        None, "--abuseipdb", help="Parse a saved AbuseIPDB /check JSON response offline."
+    ),
+    fetch: bool = typer.Option(
+        False, "--fetch", help="Query reputation sources live (network; AbuseIPDB key-gated)."
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="If set, export the owner-only reputation-intel bundle as JSON here."
+    ),
+) -> None:
+    """Enrich an IP with third-party reputation as a derived hypothesis (offline/live)."""
+    offline = greynoise is not None or abuseipdb is not None
+    if fetch == offline:
+        typer.echo(
+            say("argus: choose exactly one of offline (--greynoise/--abuseipdb) or --fetch"),
+            err=True,
+        )
+        raise typer.Exit(code=ExitCode.USAGE)
+    try:
+        if fetch:
+            client = UrllibHttpClient.from_config()
+            sources: list[ReputationSource] = [
+                GreyNoiseCommunitySource(client),
+                AbuseIpdbSource(client),
+            ]
+            verdict = enrich_ip(ip, sources, cache=ReputationCache())
+        else:
+            observations = []
+            if greynoise is not None:
+                observations.append(
+                    parse_greynoise_community(ip, greynoise.read_text(encoding="utf-8"))
+                )
+            if abuseipdb is not None:
+                observations.append(parse_abuseipdb(ip, abuseipdb.read_text(encoding="utf-8")))
+            verdict = aggregate_verdict(ip, observations)
+    except OSError as exc:
+        typer.echo(say("argus: cannot read input: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    except ReputationError as exc:
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    intel = build_reputation_intel(verdict)
+    typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
+    if output is not None:
+        export_reputation_intel(intel, output)
+        typer.echo(say("argus: wrote reputation intel to %(output)s", output=output), err=True)
     raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
 
 

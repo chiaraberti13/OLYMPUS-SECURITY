@@ -11,6 +11,26 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — IP reputation enrichment in Argus (INTEL-1, Argus side)
+
+- New `olympus argus reputation` command and `src/olympus/argus/reputation.py`: enrich an
+  observed IP with third-party reputation signals (GreyNoise Community, AbuseIPDB). The
+  core is a pair of deterministic **offline** parsers producing a `ReputationObservation`
+  each — every observation carries **explicit provenance** (the raw signal fields it was
+  read from) and is an *observed* record. `aggregate_verdict` combines observations into a
+  single `ReputationVerdict` that is explicitly a **derived hypothesis** (`derived=True`),
+  taking the worst classification: a single source's "malicious" is never silently
+  promoted to fact. Sources are injectable `ReputationSource` ports
+  (`GreyNoiseCommunitySource` keyless, `AbuseIpdbSource` key-gated) wrapping the offline
+  parsers over an injected HTTP client, so tests run offline; a small TTL `ReputationCache`
+  (injectable clock) keeps repeated look-ups within rate limits. The command parses offline
+  (`--greynoise`/`--abuseipdb`) or fetches live (`--fetch`), uses canonical exit codes, and
+  has a `/argus` web paste form at CLI/Web parity. Results map onto the shared
+  `Asset`(IP)/`Finding` contract (MEDIUM for malicious, LOW for suspicious). Italian
+  translations added. Tests in `tests/unit/test_argus_reputation.py` (unit + contract + CLI
+  + web, including cache hit/expiry; 91% branch). INTEL-1 is now PARTIAL; the residual for
+  FEATURE_DONE is the abuse.ch (ThreatFox/URLhaus) CTI feed import into Metis.
+
 ### Added — passive data-breach exposure in Argus (OSINT-3)
 
 - New `olympus argus breach` command and `src/olympus/argus/breach.py`: assess how an

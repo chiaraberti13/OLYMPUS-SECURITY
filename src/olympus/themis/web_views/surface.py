@@ -19,6 +19,13 @@ from olympus.argus.metadata import (
     build_metadata_findings,
     extract_metadata,
 )
+from olympus.argus.reputation import (
+    ReputationError,
+    aggregate_verdict,
+    build_reputation_intel,
+    parse_abuseipdb,
+    parse_greynoise_community,
+)
 from olympus.artemis.fingerprint import Fingerprint, fingerprint_response
 from olympus.artemis.http import HttpResponse
 from olympus.core.i18n import msg
@@ -71,6 +78,11 @@ def register(router: APIRouter, web: WebContext) -> None:
         brc_payload_text: str = "",
         brc_result: dict[str, object] | None = None,
         brc_error: str | None = None,
+        rep_ip: str = "",
+        rep_greynoise_text: str = "",
+        rep_abuseipdb_text: str = "",
+        rep_result: dict[str, object] | None = None,
+        rep_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "domain": domain,
@@ -91,6 +103,11 @@ def register(router: APIRouter, web: WebContext) -> None:
             "brc_payload_text": brc_payload_text,
             "brc_result": brc_result,
             "brc_error": brc_error,
+            "rep_ip": rep_ip,
+            "rep_greynoise_text": rep_greynoise_text,
+            "rep_abuseipdb_text": rep_abuseipdb_text,
+            "rep_result": rep_result,
+            "rep_error": rep_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -271,6 +288,60 @@ def register(router: APIRouter, web: WebContext) -> None:
             request,
             "argus.html",
             _argus_context(session, brc_subject=subject, brc_result=brc_result),
+        )
+
+    @router.post("/argus/reputation", response_class=HTMLResponse, include_in_schema=False)
+    def argus_reputation(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        ip: Annotated[str, Form()],
+        greynoise: Annotated[str, Form()] = "",
+        abuseipdb: Annotated[str, Form()] = "",
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+
+        def _fail(message: str) -> Response:
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(
+                    session,
+                    rep_ip=ip,
+                    rep_greynoise_text=greynoise,
+                    rep_abuseipdb_text=abuseipdb,
+                    rep_error=message,
+                ),
+                code=422,
+            )
+
+        if not greynoise.strip() and not abuseipdb.strip():
+            return _fail("paste at least one source response (GreyNoise or AbuseIPDB)")
+        try:
+            observations = []
+            if greynoise.strip():
+                observations.append(parse_greynoise_community(ip, greynoise))
+            if abuseipdb.strip():
+                observations.append(parse_abuseipdb(ip, abuseipdb))
+            verdict = aggregate_verdict(ip, observations)
+        except ReputationError as exc:
+            return _fail(str(exc))
+        intel = build_reputation_intel(verdict)
+        rep_result: dict[str, object] = {
+            **verdict.to_dict(),
+            "findings": [f.title for f in intel.findings],
+        }
+        return web.page(
+            request,
+            "argus.html",
+            _argus_context(
+                session,
+                rep_ip=ip,
+                rep_greynoise_text=greynoise,
+                rep_abuseipdb_text=abuseipdb,
+                rep_result=rep_result,
+            ),
         )
 
     def _artemis_context(
