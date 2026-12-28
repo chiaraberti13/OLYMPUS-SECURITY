@@ -1,0 +1,64 @@
+# What each engine must find on labs/l3/target (labs/l3/run_all.py reads this file).
+# `finds` is a piece of text one finding must contain. A scan that ends well without it
+# fails the lab: the engine ran but did not see a weakness that is there.
+# `{target}` is the address of the target on the lab network.
+
+[nmap]
+target = "{target}"
+finds = "80/tcp"
+
+[httpx]
+target = "http://{target}/"
+finds = "Olympus L3 target"
+
+[whatweb]
+target = "http://{target}/"
+finds = "nginx"
+
+[wafw00f]
+target = "http://{target}:8080/"
+finds = "ModSecurity"
+
+[nikto]
+target = "http://{target}/"
+finds = "x-powered-by"
+
+[testssl]
+target = "https://{target}/"
+finds = "self signed"
+
+[katana]
+target = "http://{target}/"
+finds = "/ping"
+
+[dirsearch]
+target = "http://{target}/"
+finds = "/admin"
+
+[arjun]
+target = "http://{target}/profile"
+finds = "debug"
+
+[dalfox]
+target = "http://{target}/search?q=olympus"
+finds = "q"
+
+[xsstrike]
+target = "http://{target}/search?q=olympus"
+finds = "q"
+
+[sqlmap]
+target = "http://{target}/item?id=1"
+finds = "id"
+
+[commix]
+target = "http://{target}/ping?addr=127.0.0.1"
+finds = "addr"
+
+[wapiti]
+target = "http://{target}/search?q=olympus"
+finds = "Cross Site Scripting"
+
+[nuclei]
+target = "http://{target}/"
+finds = "Git Configuration"

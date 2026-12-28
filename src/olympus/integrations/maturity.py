@@ -142,18 +142,15 @@ DECLARED: dict[str, MaturityRecord] = {
     ),
     "testssl": MaturityRecord(
         "testssl",
-        Maturity.OFFLINE_TESTED,
-        _OFFLINE_EVIDENCE,
-        msg("No authorized live run yet: the captured evidence covers the parser only."),
+        Maturity.LIVE_TESTED,
+        _LIVE_EVIDENCE,
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "whatweb": MaturityRecord(
         "whatweb",
-        Maturity.OFFLINE_TESTED,
-        _OFFLINE_EVIDENCE,
-        msg(
-            "No authorized live run yet: the captured run failed on a broken Ruby "
-            "environment, so the adapter has never parsed real engine output."
-        ),
+        Maturity.LIVE_TESTED,
+        _LIVE_EVIDENCE,
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "httpx": MaturityRecord(
         "httpx",
@@ -205,12 +202,9 @@ DECLARED: dict[str, MaturityRecord] = {
     ),
     "wapiti": MaturityRecord(
         "wapiti",
-        Maturity.OFFLINE_TESTED,
-        _OFFLINE_EVIDENCE,
-        msg(
-            "No authorized live run through the scope-gate yet: the committed evidence "
-            "is a real wapiti JSON report (labs/mars) exercising the parser only."
-        ),
+        Maturity.LIVE_TESTED,
+        _LIVE_EVIDENCE,
+        msg("Definition of Done incomplete: no per-adapter evidence manifest or SBOM."),
     ),
     "wpscan": MaturityRecord(
         "wpscan",

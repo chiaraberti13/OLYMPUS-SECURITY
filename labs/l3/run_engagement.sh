@@ -10,8 +10,9 @@
 # are never committed; only the evidence JSON (+ .sig) and the approver PUBLIC
 # key are meant to be kept/committed as the verifiable record.
 #
-# Scope note: the engagement manifest names the host. nmap scans that host; httpx and
-# nuclei scan a URL on it, which the same manifest covers.
+# Scope note: the engagement manifest names the host. nmap scans that host; every other
+# engine scans a URL on it, which the same manifest covers.
+# labs/l3/run_all.sh runs every engine this way against the target in labs/l3/target.
 #
 # The hardened container satisfies require_scanner_isolation(); do NOT relax the
 # docker flags below — they are exactly what the live-scan gate checks.
@@ -21,7 +22,7 @@
 #   docker network create olympuslab
 #   docker run -d --name <target> --network olympuslab <authorized-target-image>
 #
-# Usage:  bash labs/l3/run_engagement.sh [nmap|httpx|nuclei] <TARGET-IP-or-HOST-or-URL>
+# Usage:  bash labs/l3/run_engagement.sh <ENGINE> <TARGET-IP-or-HOST-or-URL>
 set -euo pipefail
 
 # One argument keeps its first meaning: the host to scan with nmap.
@@ -39,14 +40,15 @@ ENG="$PWD/.olympus/eng"
 OUT="$PWD/.olympus/out"
 
 case "$ENGINE" in
-  nmap | httpx | nuclei) ;;
+  arjun | commix | dalfox | dirsearch | httpx | katana | nikto | nmap | nuclei | \
+    sqlmap | testssl | wafw00f | wapiti | whatweb | wpscan | xsstrike) ;;
   *)
-    echo "engine must be nmap, httpx or nuclei" >&2
+    echo "unknown engine: $ENGINE" >&2
     exit 2
     ;;
 esac
 [ -n "$TARGET" ] || {
-  echo "usage: run_engagement.sh [nmap|httpx|nuclei] <authorized target host, IP or URL>" >&2
+  echo "usage: run_engagement.sh <engine> <authorized target host, IP or URL>" >&2
   exit 2
 }
 HOST_ONLY="${TARGET#http://}"
@@ -130,6 +132,7 @@ chmod -R a+rX "$ENG"
 # run (and skip the evidence read-back) just because the engine reported something.
 scan_rc=0
 docker run --rm \
+  --name "${OLYMPUS_LAB_CONTAINER:-olympus-l3-$ENGINE}" \
   --network "$NET" \
   --user 10001:10001 \
   --read-only --tmpfs /tmp:rw,mode=1777 --tmpfs /data:rw,mode=1777 --tmpfs /store:rw,mode=1777 \

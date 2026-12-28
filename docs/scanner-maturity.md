@@ -61,8 +61,8 @@ _Il blocco seguente è generato da `olympus.integrations.maturity` tramite
 ```text
 catalog-only      8   acunetix, burp, nessus, nosqlmap, openvas, subfinder, theharvester, zap
 adapter-ready     1   wpscan
-offline-tested    3   testssl, wapiti, whatweb
-live-tested      12   arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, wafw00f, xsstrike
+offline-tested    0
+live-tested      15   arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike
 production-ready  0
 ```
 <!-- GENERATED:maturity-status END -->
@@ -135,8 +135,8 @@ olympus themis doctor --scanner all
 # Ispezione: readiness + maturità per ogni motore
 olympus themis capabilities
 
-# Gate: fallisce se meno di 12 integrazioni raggiungono live-tested
-olympus themis capabilities --min-maturity live-tested --count 12
+# Gate: fallisce se meno di 15 integrazioni raggiungono live-tested
+olympus themis capabilities --min-maturity live-tested --count 15
 ```
 
 Codici di uscita del gate:

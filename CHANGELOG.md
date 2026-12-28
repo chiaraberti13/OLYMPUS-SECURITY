@@ -11,6 +11,25 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Three more scanners proven against a live target (QA-3, TOOLS-3)
+
+- A reproducible L3 lab (`labs/l3/run_all.sh`, a deliberately-vulnerable target and versioned
+  expectations) runs every engine live inside the hardened container and fails unless each one
+  finds the weakness that is really there. It promoted `whatweb`, `wapiti` and `testssl` from
+  offline-tested to live-tested, with signed evidence committed under
+  `docs/verify/2026-12-28-l3-engagement/`. Fifteen of the sixteen adapters are now live-tested.
+
+### Fixed — Scanner adapters that failed on real output
+
+- `whatweb` ran with `--quiet`, which silences its own fingerprint line, so a live scan found
+  nothing; the flag is dropped.
+- `testssl` could not run live at all: it refuses to write JSON to a non-empty `/dev/stdout`. The
+  report now goes to stderr, and the parser reads it there and tolerates a trailing human line.
+- `wapiti` appends a line after its JSON report; the parser now decodes only the report object.
+- `nikto` ignored a non-default port given in the URL and now honours it, adding TLS for `https`.
+- Themis refuses to overwrite existing signed evidence before a scan starts, not after, so a
+  target is never scanned for a record that cannot be kept.
+
 ### Security — Known vulnerabilities in the Ruby and Go engines (TOOLS-4.6)
 
 - CI now examines the Ruby and Go engines too, and publishes the list of every component of the

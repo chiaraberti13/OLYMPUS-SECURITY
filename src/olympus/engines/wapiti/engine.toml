@@ -7,10 +7,15 @@ language = "Python"
 license = "GPL-2.0"
 distribution = "pip"
 pinned_version = "3.3.8"
+evidence_version = "3.3.8"
 update_policy = "minor"
 mandatory = false
 presence_probe = ["wapiti", "--version"]
 capability = "web.scan"
+
+[engine.authorized_scan]
+version = "3.3.8"
+document = "docs/verify/2026-12-28-l3-engagement.md"
 
 [engine.source]
 package = "wapiti3"

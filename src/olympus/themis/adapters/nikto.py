@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 from olympus.core.enums import Severity, Source
 from olympus.core.models import Finding
@@ -13,7 +14,8 @@ from olympus.themis.runner import CommandOutput
 # Lines that are scan metadata / summary rather than findings.
 _METADATA = re.compile(
     r"^(Target IP|Target Hostname|Target Port|Start Time|End Time|"
-    r"\d+ items checked|No CGI Directories|.*items? reported on remote host)",
+    r"Platform:|Scan terminated|\d+ items checked|No CGI Directories|\d+ requests:|"
+    r"\d+ host\(s\) tested|.*items? reported on (the )?remote host)",
 )
 
 #: nikto's end-of-run summary reports how many requests errored. A non-zero count
@@ -33,14 +35,15 @@ class NiktoAdapter(ScannerAdapter):
 
     def build_argv(self, host: str, request: ScanRequest) -> list[str]:
         # nikto takes -host and -port; keep it bounded with -maxtime.
-        is_https = request.target_kind == "url" and request.target.startswith("https")
-        port = "443" if is_https else "80"
+        parts = urlsplit(request.target if request.target_kind == "url" else f"http://{host}")
+        is_https = parts.scheme == "https"
         return [
             self.binary,
             "-host",
             host,
             "-port",
-            port,
+            str(parts.port or (443 if is_https else 80)),
+            *(["-ssl"] if is_https else []),
             "-maxtime",
             f"{max(request.timeout_seconds - 5, 30)}s",
             "-nointeractive",

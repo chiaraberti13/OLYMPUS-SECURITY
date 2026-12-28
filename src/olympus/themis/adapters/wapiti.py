@@ -96,7 +96,9 @@ class WapitiAdapter(ScannerAdapter):
             raise ParseError("wapiti produced no JSON report")
         check_json_depth(text[start:], scanner="wapiti")
         try:
-            report = json.loads(text[start:])
+            # wapiti appends a line ("A report has been generated in ...") after the
+            # JSON object on stdout; decode just the object and ignore the trailer.
+            report, _ = json.JSONDecoder().raw_decode(text[start:])
         except json.JSONDecodeError as exc:
             raise ParseError(f"wapiti JSON unparseable: {exc.msg}") from exc
         vulnerabilities = report.get("vulnerabilities")

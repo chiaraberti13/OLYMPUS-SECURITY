@@ -1,0 +1,58 @@
+{
+  "schema_name": "olympus.engine-run-evidence",
+  "schema_version": "1.0.0",
+  "run_id": "themis-9980423286854de694eee9be3f200401",
+  "created_at": "2026-12-28T07:25:43.338377Z",
+  "engine": {
+    "name": "testssl",
+    "detected_version": "testssl.sh version 3.2.4 from https://testssl.sh/",
+    "pinned_version": "v3.2.4",
+    "distribution": "git",
+    "source_commit": "97763a411c525720a5f9bd9d2cded416b10f210a",
+    "manifest_sha256": "2dc961152ad824e732eb963f2b16d4cd053f6f25a21b96c547a8a666c31ee8f9"
+  },
+  "data_dependencies": [],
+  "command": [
+    "testssl.sh",
+    "--quiet",
+    "--color",
+    "0",
+    "--jsonfile",
+    "/dev/stderr",
+    "--severity",
+    "LOW",
+    "https://172.30.77.10/"
+  ],
+  "scope": {
+    "target": "https://172.30.77.10/",
+    "target_kind": "url",
+    "allowed_hosts": [
+      "172.30.77.10"
+    ],
+    "allowed_domains": [],
+    "allowed_cidrs": [
+      "172.30.77.0/24"
+    ],
+    "scope_sha256": "26d9dd6a965ddab1150a698754c4a7100815df7afb8872d1759a23c4067a2b6c"
+  },
+  "authorization": {
+    "job_id": "THEMIS-BDCCCDE53D3C409BBF3C16176B29D9A1",
+    "manifest_sha256": "ff25a651b0ee156ec6c4d819d035df4b1e85d0f8c6c53c97c0d61d1425ef6c7d",
+    "lab_policy_sha256": null
+  },
+  "outcome": {
+    "state": "live",
+    "exit_code": 0,
+    "termination_cause": "completed",
+    "partial": false,
+    "partial_reason": null,
+    "finding_count": 15,
+    "duration_seconds": 51.485
+  },
+  "outputs": {
+    "stdout_sha256": "22e5919df26d838e76721efb6ac775288dab49a02ba1dec66c4bbf9f1f4e940e",
+    "stderr_sha256": "dd0f5672444c54d3a73c153690055c324b6c16bda0d6144dffbf8e27058ebe04",
+    "stdout_bytes": 11817,
+    "stderr_bytes": 4351
+  }
+}

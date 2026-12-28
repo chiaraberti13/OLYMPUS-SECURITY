@@ -12,6 +12,23 @@ file authorizes only 127.0.0.1; THEMIS_ENABLE_LIVE_SCANS=true._
 Binaries present in this environment: nmap 7.94, nikto 2.5, wafw00f 2.x,
 sqlmap 1.10.8, testssl.sh 3.x, whatweb (apt binary — broken Ruby env).
 
+## 2026-12-28 — whatweb, wapiti, testssl live-tested (engagement-signed)
+
+Three engines ran **live** inside the hardened scanner container against the
+deliberately-vulnerable target `labs/l3/target/app.py`, each authorized by a signed
+engagement manifest and producing **signed evidence** verifiable with the committed
+public key. This promotes them from *offline-tested* to *live-tested*.
+
+- **whatweb** `0.6.4` — 5 technology-disclosure findings (nginx 1.18.0, PHP 8.1.0, WordPress).
+- **wapiti** `3.3.8` — 5 findings including a reflected XSS in parameter `q`.
+- **testssl** `3.2.4` — 15 findings including the self-signed chain of trust (CRITICAL).
+
+Produced by `bash labs/l3/run_all.sh whatweb wapiti testssl`; evidence, signatures and the
+evidence public key are in
+[docs/verify/2026-12-28-l3-engagement/](verify/2026-12-28-l3-engagement.md). The image was
+built on an Ubuntu base because the pinned Debian mirror was unreachable from the build
+machine; the Debian build and every engine's startup are checked by the `scanner-image` CI job.
+
 ## 2026-11-19 — Nuclei pilot: live run with verified signed evidence
 
 Captured against a **local authorized lab** — a throw-away Python HTTP server on

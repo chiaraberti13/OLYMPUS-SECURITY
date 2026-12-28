@@ -1,0 +1,66 @@
+{
+  "schema_name": "olympus.engine-run-evidence",
+  "schema_version": "1.0.0",
+  "run_id": "themis-58021e65af6f40afab3882bca18e2d9a",
+  "created_at": "2026-12-28T07:24:49.586261Z",
+  "engine": {
+    "name": "wapiti",
+    "detected_version": "3.3.8",
+    "pinned_version": "3.3.8",
+    "distribution": "pip",
+    "source_commit": null,
+    "manifest_sha256": "ccdb72a08837f1ab19a4db29beef14de00a63f08100bfcab8bf795ff8234b609"
+  },
+  "data_dependencies": [],
+  "command": [
+    "wapiti",
+    "-u",
+    "http://172.30.77.10/search?q=olympus",
+    "-d",
+    "1",
+    "--max-scan-time",
+    "895",
+    "--flush-session",
+    "--no-bugreport",
+    "--verify-ssl",
+    "0",
+    "-v",
+    "0",
+    "-f",
+    "json",
+    "-o",
+    "/dev/stdout"
+  ],
+  "scope": {
+    "target": "http://172.30.77.10/search?q=olympus",
+    "target_kind": "url",
+    "allowed_hosts": [
+      "172.30.77.10"
+    ],
+    "allowed_domains": [],
+    "allowed_cidrs": [
+      "172.30.77.0/24"
+    ],
+    "scope_sha256": "26d9dd6a965ddab1150a698754c4a7100815df7afb8872d1759a23c4067a2b6c"
+  },
+  "authorization": {
+    "job_id": "THEMIS-E80AE640F7CD423485E64AEF0400928C",
+    "manifest_sha256": "dbe74d87bada5c63ef2446e83f0ee906c0bcc7de3ca7e72f80f36be62df6d6f9",
+    "lab_policy_sha256": null
+  },
+  "outcome": {
+    "state": "live",
+    "exit_code": 0,
+    "termination_cause": "completed",
+    "partial": false,
+    "partial_reason": null,
+    "finding_count": 5,
+    "duration_seconds": 3.835
+  },
+  "outputs": {
+    "stdout_sha256": "bcba401ec15f5cdccea83ef254cf30e54333a2dba44f70d96a6b2d887f53cdba",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 50304,
+    "stderr_bytes": 0
+  }
+}

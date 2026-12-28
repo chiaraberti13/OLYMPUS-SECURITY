@@ -41,7 +41,8 @@ class WhatwebAdapter(ScannerAdapter):
 
     def build_argv(self, host: str, request: ScanRequest) -> list[str]:
         url = request.target if request.target_kind == "url" else f"http://{host}"
-        return [self.binary, "--color=never", "--quiet", url]
+        # Never --quiet: it silences the fingerprint line itself, not only the banner.
+        return [self.binary, "--color=never", url]
 
     def parse(self, output: CommandOutput, host: str, request: ScanRequest) -> list[Finding]:
         # whatweb prints one fingerprint line per target, and a redirect (301 -> 200)

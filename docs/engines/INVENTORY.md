@@ -52,11 +52,11 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 | `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | sì | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
 | `sqlmap` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
 | `subfinder` | dns | catalog-only | no | - | https://github.com/projectdiscovery/subfinder | sì | MIT | Go | go | `v2.17.0` | - (-) | sì | L1 L2 |
-| `testssl` | tls | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 |
+| `testssl` | tls | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
 | `theharvester` | dns | catalog-only | no | - | https://github.com/laramies/theHarvester | sì | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no | - |
 | `wafw00f` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/EnableSecurity/wafw00f | sì | BSD-3-Clause | Python | pip | `2.4.2` | 2.x (compatible) | sì | L1 L2 |
-| `wapiti` | web | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/wapiti-scanner/wapiti | sì | GPL-2.0 | Python | pip | `3.3.8` | - (-) | sì | L1 L2 |
-| `whatweb` | web | offline-tested | sì (timeout/profilo non rivisti) | - | https://github.com/urbanadventurer/WhatWeb | sì | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | - (-) | sì | L1 L2 |
+| `wapiti` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/wapiti-scanner/wapiti | sì | GPL-2.0 | Python | pip | `3.3.8` | 3.3.8 (match) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
+| `whatweb` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/urbanadventurer/WhatWeb | sì | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | 0.6.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
 | `wpscan` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/wpscanteam/wpscan | sì | WPScan Public Source (non-OSI) | Ruby | gem | `4.2.1` | - (-) | sì | L1 L2 |
 | `xsstrike` | web | live-tested | sì (timeout/profilo non rivisti) | - | https://github.com/s0md3v/XSStrike | sì | GPL-3.0 | Python | git | `3.1.6` @ `65dd68a` (l'engine stampa `3.1.5`: pin = commit) | 3.1.5 (RECONFIRM) | sì | L1 L2 |
 
@@ -115,6 +115,13 @@ evidenza firmata) non si deduce mai da L1/L2 e vale solo con evidenza **committa
   `nmap`, su un URL dell'host autorizzato. Evidenze e limiti in
   [`docs/verify/2026-12-27-httpx-nuclei-l3-engagement.md`](../verify/2026-12-27-httpx-nuclei-l3-engagement.md):
   l'immagine usata aveva Ubuntu 24.04 come base, non quella Debian fissata.
+
+- **`whatweb`, `wapiti`, `testssl` — L3 committato (2026-12-28, engagement-signed).** Stesso
+  percorso, contro il bersaglio volutamente vulnerabile `labs/l3/target/app.py`, con l'harness
+  `labs/l3/run_all.sh`. Evidenze, firme e chiave pubblica in
+  [`docs/verify/2026-12-28-l3-engagement.md`](../verify/2026-12-28-l3-engagement.md)
+  (whatweb 5 finding, wapiti XSS riflesso, testssl catena self-signed CRITICAL). Come sopra,
+  l'immagine aveva base Ubuntu perché il mirror Debian fissato non era raggiungibile.
 
 ## Supply chain: cosa è stato trovato e deciso
 

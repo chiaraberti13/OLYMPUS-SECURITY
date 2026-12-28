@@ -7,10 +7,15 @@ language = "Ruby"
 license = "GPL-2.0"
 distribution = "git"
 pinned_version = "v0.6.4"
+evidence_version = "0.6.x"
 update_policy = "manual"
 mandatory = false
 presence_probe = ["whatweb", "--version"]
 capability = "web.fingerprint"
+
+[engine.authorized_scan]
+version = "v0.6.4"
+document = "docs/verify/2026-12-28-l3-engagement.md"
 
 [engine.source]
 repo = "https://github.com/urbanadventurer/WhatWeb"

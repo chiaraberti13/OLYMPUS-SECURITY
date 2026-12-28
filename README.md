@@ -108,8 +108,8 @@ installation channels. Native for 16 of 24 catalogued engines. Today:
 | --- | --- | --- |
 | `catalog-only` | 8 | Registry entry only; nothing executes. |
 | `adapter-ready` | 1 | Adapter registered, parser unproven. |
-| `offline-tested` | 3 | Parser proven against recorded output. |
-| `live-tested` | 12 | Run end to end against a real engine. |
+| `offline-tested` | 0 | Parser proven against recorded output. |
+| `live-tested` | 15 | Run end to end against a real engine. |
 | **`production-ready`** | **0** | Live-tested **and** the full Definition of Done met. |
 
 The tests compare this table with the code. `olympus themis capabilities` lists each engine;

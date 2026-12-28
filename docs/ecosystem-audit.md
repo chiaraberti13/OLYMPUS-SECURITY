@@ -173,11 +173,11 @@ Licenze: metadata dichiarati, non verifica legale/upstream. Esecuzione network-a
 |---|---|---|---|---|---|
 | nmap | Network port & service enumeration | nmap | GPL-2.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
 | nikto | Web server misconfiguration scan | nikto | GPL-2.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
-| whatweb | Web technology fingerprinting | whatweb | GPL-3.0 | offline-tested | tests/unit/test_themis_execution.py; No authorized live run yet: the captured run failed on a broken Ruby environment, so the adapter has never parsed real engine output. |
+| whatweb | Web technology fingerprinting | whatweb | GPL-3.0 | live-tested | tests/unit/test_themis_execution.py; live run 2026-12-28 against labs/l3, signed evidence in docs/verify/2026-12-28-l3-engagement. |
 | wafw00f | WAF detection | wafw00f | BSD-3-Clause | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
 | sqlmap | SQL injection detection/exploitation | sqlmap | GPL-2.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
 | arjun | HTTP parameter discovery | arjun | AGPL-3.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
-| wapiti | Web application vulnerability scan | wapiti | GPL-2.0 | offline-tested | tests/unit/test_themis_execution.py; No authorized live run through the scope-gate yet: the committed evidence is a real wapiti JSON report (labs/mars) exercising the parser only. |
+| wapiti | Web application vulnerability scan | wapiti | GPL-2.0 | live-tested | tests/unit/test_themis_execution.py; live run 2026-12-28 against labs/l3 (reflected XSS), signed evidence in docs/verify/2026-12-28-l3-engagement. |
 | commix | Command-injection detection | commix | GPL-3.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
 | xsstrike | XSS detection | xsstrike | GPL-3.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
 | dirsearch | Content/path discovery | dirsearch | GPL-2.0 | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
@@ -187,7 +187,7 @@ Licenze: metadata dichiarati, non verifica legale/upstream. Esecuzione network-a
 | katana | Crawling / endpoint discovery | katana | MIT | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
 | subfinder | Passive subdomain enumeration | subfinder | MIT | catalog-only | Nessun adapter |
 | dalfox | XSS scanning/parameter analysis | dalfox | MIT | live-tested | docs/themis-execution-evidence.md; Definition of Done incomplete: no per-adapter evidence manifest or SBOM. |
-| testssl | TLS/SSL configuration analysis | testssl.sh | GPL-2.0 | offline-tested | tests/unit/test_themis_execution.py; No authorized live run yet: the captured evidence covers the parser only. |
+| testssl | TLS/SSL configuration analysis | testssl.sh | GPL-2.0 | live-tested | tests/unit/test_themis_execution.py; live run 2026-12-28 against labs/l3 (self-signed chain), signed evidence in docs/verify/2026-12-28-l3-engagement. |
 | theharvester | OSINT email/subdomain harvesting | theHarvester | GPL-2.0 | catalog-only | Nessun adapter |
 | wpscan | WordPress vulnerability scan | wpscan | WPScan Public Source (non-OSI) | catalog-only | Nessun adapter |
 | zap | OWASP ZAP DAST (API/daemon) | API/daemon e credenziali | Apache-2.0 | catalog-only | Nessun adapter |

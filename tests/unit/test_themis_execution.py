@@ -91,7 +91,7 @@ WAFW00F_NONE = '[{"detected": false, "firewall": "None", "url": "http://x"}]'
 SQLMAP_VULN = "[INFO] GET parameter 'id' is vulnerable. Do you want to keep testing?"
 SQLMAP_SAFE = "[WARNING] GET parameter 'id' does not seem to be injectable"
 TESTSSL_JSON = '[{"id":"BEAST","severity":"LOW","finding":"VULNERABLE (CVE-2011-3389)"}]'
-# whatweb --color=never --quiet: one fingerprint line per target.
+# whatweb --color=never: one fingerprint line per target.
 WHATWEB_LINE = (
     "http://127.0.0.1:8000 [200 OK] Apache[2.4.29], Country[RESERVED][ZZ], "
     "HTTPServer[Ubuntu Linux][Apache/2.4.29 (Ubuntu)], IP[127.0.0.1], "
@@ -380,6 +380,46 @@ def test_nikto_early_termination_makes_the_run_partial() -> None:
 def test_testssl_parser() -> None:
     findings = TestsslAdapter().parse(_out(TESTSSL_JSON), "x", _req())
     assert findings and findings[0].severity == Severity.LOW
+
+
+def test_testssl_parser_reads_the_report_from_stderr() -> None:
+    # A live run writes the JSON report to stderr (stdout carries progress); the
+    # parser must read it there, not only from stdout.
+    findings = TestsslAdapter().parse(
+        _out(stdout="Start 2026...\n", stderr=TESTSSL_JSON), "x", _req()
+    )
+    assert findings and findings[0].severity == Severity.LOW
+
+
+def test_testssl_parser_tolerates_text_after_the_json_array() -> None:
+    # testssl can print a human line after the array; decoding must ignore it.
+    noisy = TESTSSL_JSON + "\nDone 2026-01-01 00:00:00\n"
+    assert TestsslAdapter().parse(_out(stderr=noisy), "x", _req())
+
+
+def test_nikto_uses_the_url_port_and_adds_ssl_for_https() -> None:
+    http = NiktoAdapter().build_argv("h", _req(target="http://h:8080/", target_kind="url"))
+    assert "8080" in http and "-ssl" not in http
+    https = NiktoAdapter().build_argv("h", _req(target="https://h:8443/", target_kind="url"))
+    assert "8443" in https and "-ssl" in https
+
+
+def test_nikto_parser_skips_request_count_and_host_summary_lines() -> None:
+    out = (
+        "+ The X-Content-Type-Options header is not set.\n"
+        "+ 8231 requests: 0 error(s) and 13 item(s) reported on the remote host\n"
+        "+ 1 host(s) tested\n"
+    )
+    titles = " ".join(f.title for f in NiktoAdapter().parse(_out(out), "h", _req()))
+    assert "X-Content-Type-Options" in titles
+    assert "requests:" not in titles and "host(s) tested" not in titles
+
+
+def test_whatweb_argv_does_not_silence_the_fingerprint_line() -> None:
+    # --quiet suppresses whatweb's own fingerprint line, so a live run would parse
+    # to nothing; the command must never pass it.
+    argv = WhatwebAdapter().build_argv("h", _req(target="http://h/", target_kind="url"))
+    assert "--quiet" not in argv and "--color=never" in argv
 
 
 def test_whatweb_parser_keeps_only_interesting_plugins() -> None:

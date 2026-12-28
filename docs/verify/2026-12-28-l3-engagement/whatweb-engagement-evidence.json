@@ -1,0 +1,52 @@
+{
+  "schema_name": "olympus.engine-run-evidence",
+  "schema_version": "1.0.0",
+  "run_id": "themis-947dbc241b7d435cb0a95162ec856cd7",
+  "created_at": "2026-12-28T07:24:43.567017Z",
+  "engine": {
+    "name": "whatweb",
+    "detected_version": "WhatWeb version 0.6.4 ( https://morningstarsecurity.com/research/whatweb/ )",
+    "pinned_version": "v0.6.4",
+    "distribution": "git",
+    "source_commit": "d279d93042d034f3fd29d5a893d44ccc0595d3f8",
+    "manifest_sha256": "faf49b6fe4e2e81601abb6316fef99f9b01887cd4f96440ffa6868abe9018aee"
+  },
+  "data_dependencies": [],
+  "command": [
+    "whatweb",
+    "--color=never",
+    "http://172.30.77.10/"
+  ],
+  "scope": {
+    "target": "http://172.30.77.10/",
+    "target_kind": "url",
+    "allowed_hosts": [
+      "172.30.77.10"
+    ],
+    "allowed_domains": [],
+    "allowed_cidrs": [
+      "172.30.77.0/24"
+    ],
+    "scope_sha256": "26d9dd6a965ddab1150a698754c4a7100815df7afb8872d1759a23c4067a2b6c"
+  },
+  "authorization": {
+    "job_id": "THEMIS-2130ACEAB5BD4BE7BB61DA1929C2914F",
+    "manifest_sha256": "761b9571c8ae7438e7e43fd02e8efe3252585b715b67fc1a01369cd02458ff9b",
+    "lab_policy_sha256": null
+  },
+  "outcome": {
+    "state": "live",
+    "exit_code": 0,
+    "termination_cause": "completed",
+    "partial": false,
+    "partial_reason": null,
+    "finding_count": 5,
+    "duration_seconds": 1.114
+  },
+  "outputs": {
+    "stdout_sha256": "e3e1cfb749cb6ffa5db396f8a8399ad1d30d95f06b429426a70e733c20fffcae",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 231,
+    "stderr_bytes": 0
+  }
+}

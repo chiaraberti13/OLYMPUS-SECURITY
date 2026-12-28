@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -24,7 +25,13 @@ from olympus.core.execution import (
 )
 from olympus.core.fileio import atomic_write_text, read_regular_text
 from olympus.core.migrations import migrate_document
-from olympus.engines.evidence import Signer, build_evidence, signature_path, write_signed
+from olympus.engines.evidence import (
+    EvidenceError,
+    Signer,
+    build_evidence,
+    signature_path,
+    write_signed,
+)
 from olympus.themis.base import ScannerAdapter
 from olympus.themis.model import (
     DEFAULT_MAX_FINDINGS,
@@ -340,3 +347,10 @@ def _validate_path_conflicts(request: ThemisRunRequest) -> None:
         raise ValueError("Themis result and audit paths must differ")
     if scope in outputs:
         raise ValueError("Themis output paths must not overwrite the scope input")
+    # Evidence is never replaced. Saying so here, and not after the scan, spares the target a
+    # run whose record could not be kept.
+    if request.evidence_path is not None and any(
+        os.path.lexists(path)
+        for path in (request.evidence_path, signature_path(request.evidence_path))
+    ):
+        raise EvidenceError(f"refusing to overwrite existing evidence: {request.evidence_path}")

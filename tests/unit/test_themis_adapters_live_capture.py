@@ -105,6 +105,15 @@ def test_wapiti_parser_locates_the_report_after_a_progress_preamble() -> None:
     assert len(findings) == 1
 
 
+def test_wapiti_parser_tolerates_the_trailer_line_after_the_report() -> None:
+    # A live wapiti run appends "A report has been generated in the file ..." after
+    # the JSON object on stdout; the parser must ignore the trailer, not choke on it.
+    captured = (_FIXTURES / "wapiti.json").read_text(encoding="utf-8")
+    noisy = captured + "A report has been generated in the file /dev/stdout\n"
+    findings = WapitiAdapter().parse(_out(noisy), "127.0.0.1", _req())
+    assert len(findings) == 1
+
+
 def test_testssl_parser_reads_real_tls_findings_for_a_self_signed_endpoint() -> None:
     captured = (_FIXTURES / "testssl.json").read_text(encoding="utf-8")
     findings = TestsslAdapter().parse(_out(captured), "127.0.0.1", _req())

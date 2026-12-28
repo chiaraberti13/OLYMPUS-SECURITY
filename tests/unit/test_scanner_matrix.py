@@ -59,10 +59,13 @@ def test_render_carries_the_reviewed_risk_column() -> None:
     assert "destructive-prohibited" in rendered
 
 
-def test_render_shows_offline_tested_as_parser_only() -> None:
+def test_render_shows_live_tested_engines_as_verified() -> None:
+    # testssl, wapiti and whatweb were promoted to live-tested (QA-3, 2026-12-28),
+    # so the matrix must render them as live-verified, not "parser only".
     rendered = matrix.render()
-    row = next(line for line in rendered.splitlines() if line.startswith("| testssl |"))
-    assert "parser only" in row
+    for name in ("testssl", "wapiti", "whatweb"):
+        row = next(line for line in rendered.splitlines() if line.startswith(f"| {name} |"))
+        assert "yes" in row and "parser only" not in row
 
 
 def test_totals_count_the_whole_catalogue() -> None:

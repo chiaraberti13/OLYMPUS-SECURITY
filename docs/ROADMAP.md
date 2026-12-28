@@ -74,9 +74,9 @@ Le ondate sostituiscono le tappe T1–T13, archiviate nel [riferimento tecnico](
 | **5 · Release stabile** | Una versione installabile e sostenibile | `REL-1`, `SEC-4.1`, `CICD-3`, `DEPLOY-2`, `DEPLOY-3`, `DEMO-3`, `API-4`, `DATA-2`, `TECH-3` | Validazione finale superata, tag firmato, protezioni attive |
 | **6 · Evoluzione** | Nuove capacità su basi stabili | Cicli H, I e J | Valutazione voce per voce dopo l'ondata 5 |
 
-**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 restano `TOOLS-4.6` (confronto fra due build, parere sulle licenze), `TOOLS-5` (con `QA-3`) e la prova con lettore di schermo di `QA-6`.
+**Avanzamento:** ondate 0, 1 e 2 implementate, in attesa di una CI interamente verde. Il criterio dell'ondata 2 è verificato da due percorsi automatici in browser, in due lingue, a 375 e 1280 px. Dell'ondata 3 restano `TOOLS-4.6` (confronto fra due build, parere sulle licenze) e la prova con lettore di schermo di `QA-6`. **Ondata 4 avviata:** 15 adapter su 16 sono *live-tested* (`whatweb`, `wapiti` e `testssl` promossi il 28 dicembre 2026 con evidenza firmata); harness riproducibile `labs/l3/run_all.sh`.
 
-**Prima attività da riprendere:** confronto fra due build dell'immagine (`TOOLS-4.6`), poi ondata 4 con `QA-3`, che chiude anche `TOOLS-5`. Le prove manuali del proprietario sono in [manual-testing.it.md](manual-testing.it.md).
+**Prima attività da riprendere:** ondata 4 — `wpscan` live (serve WordPress reale e token) e i motori API/daemon; poi misure reali per `TOOLS-5`. Le prove manuali del proprietario sono in [manual-testing.it.md](manual-testing.it.md).
 
 Le voci dell'ondata 5 dedicate a Postgres, multiutenza e backend separato (`DATA-2`, `TECH-3`, `DEPLOY-2`, `API-4`) entrano nella release solo se esiste un uso reale multiutente. In caso contrario si rinviano con motivazione, senza bloccare il tag.
 
@@ -237,7 +237,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 
 - [x] **TOOLS-1** — Catalogo capability allineato e verificabile · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 - [ ] **TOOLS-2** — Colmare le capability missing/simulated con strumenti reali — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
-- [ ] **TOOLS-3** — Promuovere adapter a *live-tested* in lab autorizzato (con evidenze committate) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
+- [~] **TOOLS-3** — Promuovere adapter a *live-tested* in lab autorizzato (con evidenze committate) — **In corso**: 15 adapter su 16 sono *live-tested*. Il 28 dicembre 2026 `whatweb`, `wapiti` e `testssl` sono stati eseguiti dal vivo contro un bersaglio volutamente vulnerabile (`labs/l3/`) con evidenza firmata committata; restano `wpscan` (serve un WordPress reale e un token) e la Definition of Done per *production-ready* · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
 - [ ] **TOOLS-4** — Governance supply-chain degli engine esterni — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.1** — (P0) Preflight fail-closed condiviso (CLI, API, Web, worker, step Athena) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
   - [x] **TOOLS-4.2** — (P1) Diagnostica rigorosa: `olympus engines doctor --strict` — **Fatto (27 dicembre 2026)**: tre livelli separati per motore (presenza, avvio, scansione reale), contratto `olympus.engine-doctor` 2.0.0, evidenza firmata committata per `nmap`, `httpx` e `nuclei` ([verifica](verify/2026-12-27-httpx-nuclei-l3-engagement.md)) · [Dettagli](ROADMAP-REFERENCE.md#6-inventario-dei-tool-e-capacità)
@@ -428,7 +428,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
   - [x] **QA-2-check-3** — Due percorsi end-to-end verificano il recupero dopo un login rifiutato e il risultato dell’estrazione offline di indicatori in Metis · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-2-check-4** — Flussi dopo l'invio dei moduli (19 novembre 2026) · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-2-check-5** — Percorso guidato completo in browser, dal modulo al report, e revisione di accessibilità in [italiano](accessibility.it.md) e [inglese](accessibility.md). Le verifiche che restano sono in `QA-6` · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
-- [ ] **QA-3** — Validazione adapter su output reale in lab autorizzato — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
+- [~] **QA-3** — Validazione adapter su output reale in lab autorizzato — **In corso**: nuovo harness riproducibile `labs/l3/run_all.sh` + bersaglio vulnerabile `labs/l3/target/app.py` + attese versionate `labs/l3/expected.toml`; una scansione che finisce bene ma non trova la debolezza presente fa fallire il laboratorio. Il 28 dicembre 2026 ha promosso `whatweb`, `wapiti` e `testssl` a *live-tested* con evidenza firmata. Residuo: motori API/daemon e `wpscan` (WordPress reale) · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
 - [x] **QA-4** — Matrice OS/Python e performance/concorrenza sotto carico · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-4-check-1** — Contratti portabili superati in tutti gli otto ambienti macOS e Windows con Python 3.11–3.14 · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)
   - [x] **QA-4-check-2** — Profilo prestazionale standard completato su Ubuntu · [Dettagli](ROADMAP-REFERENCE.md#14-quality-assurance-e-test)

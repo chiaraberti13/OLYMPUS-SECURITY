@@ -43,21 +43,28 @@ class TestsslAdapter(ScannerAdapter):
             "--color",
             "0",
             "--jsonfile",
-            "/dev/stdout",
+            # testssl refuses to write JSON to a non-empty /dev/stdout (its own
+            # progress reaches stdout first), so the machine-readable report goes to
+            # a clean stderr and the parser reads it there. --fast is dropped: it
+            # only prints a deprecation warning and is not needed for the lab.
+            "/dev/stderr",
             "--severity",
             "LOW",
-            "--fast",
             target,
         ]
 
     def parse(self, output: CommandOutput, host: str, request: ScanRequest) -> list[Finding]:
-        text = output.stdout.strip()
+        # The JSON report is written to stderr (see build_argv); older recorded
+        # output keeps it on stdout, so read whichever stream carries the array.
+        raw = output.stderr if output.stderr.find("[") != -1 else output.stdout
+        text = raw.strip()
         start = text.find("[")
         if start == -1:
             raise ParseError("testssl produced no JSON output")
         check_json_depth(text[start:], scanner="testssl")
         try:
-            entries = json.loads(text[start:])
+            # testssl can append a human line after the array; decode just the value.
+            entries, _ = json.JSONDecoder().raw_decode(text[start:])
         except json.JSONDecodeError as exc:
             raise ParseError(f"testssl JSON unparseable: {exc}") from exc
         if not isinstance(entries, list):

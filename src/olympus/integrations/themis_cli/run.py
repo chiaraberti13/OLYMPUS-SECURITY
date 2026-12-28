@@ -248,6 +248,7 @@ def themis_run(
     from pathlib import Path
 
     from olympus.core.execution import AuthorizationRequiredError, CancellationRequested
+    from olympus.engines.evidence import EvidenceError
     from olympus.themis import config as themis_config
     from olympus.themis.application import (
         ThemisApplicationService,
@@ -281,7 +282,7 @@ def themis_run(
 
     evidence_signer = None
     if evidence:
-        from olympus.engines.evidence import EvidenceError, signer_from_environment
+        from olympus.engines.evidence import signer_from_environment
 
         try:
             evidence_signer = signer_from_environment()
@@ -413,7 +414,7 @@ def themis_run(
             err=True,
         )
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    except (ThemisConfigError, OSError, TimeoutError, ValueError) as exc:
+    except (EvidenceError, ThemisConfigError, OSError, TimeoutError, ValueError) as exc:
         typer.echo(say("olympus: Themis execution error: %(exc)s", exc=exc), err=True)
         raise typer.Exit(code=ExitCode.FAILED) from exc
 

@@ -200,8 +200,8 @@ def test_summary_reflects_the_repository_today() -> None:
     assert summary() == {
         "catalog-only": 8,
         "adapter-ready": 1,
-        "offline-tested": 3,
-        "live-tested": 12,
+        "offline-tested": 0,
+        "live-tested": 15,
         "production-ready": 0,
     }
 
@@ -250,7 +250,7 @@ def test_inventory_document_carries_the_histogram() -> None:
 
 
 def test_count_at_least_matches_the_histogram() -> None:
-    assert count_at_least(Maturity.LIVE_TESTED, {}) == 12
+    assert count_at_least(Maturity.LIVE_TESTED, {}) == 15
     assert count_at_least(Maturity.OFFLINE_TESTED, {}) == 15
     assert count_at_least(Maturity.ADAPTER_READY, {}) == len(implemented())
     assert count_at_least(Maturity.CATALOG_ONLY, {}) == len(REGISTRY)
@@ -268,7 +268,7 @@ def test_capabilities_reports_maturity_per_engine() -> None:
     document = json.loads(result.stdout)
     by_name = {item["name"]: item for item in document["capabilities"]}
     assert by_name["nmap"]["maturity"] == "live-tested"
-    assert by_name["whatweb"]["maturity"] == "offline-tested"
+    assert by_name["whatweb"]["maturity"] == "live-tested"
     assert by_name["wpscan"]["maturity"] == "adapter-ready"
     assert by_name["nosqlmap"]["maturity"] == "catalog-only"
     assert document["maturity"]["production-ready"] == 0
@@ -276,17 +276,17 @@ def test_capabilities_reports_maturity_per_engine() -> None:
 
 def test_capabilities_gate_passes_when_the_bar_is_met() -> None:
     result = runner.invoke(
-        app, ["themis", "capabilities", "--min-maturity", "live-tested", "--count", "12"]
+        app, ["themis", "capabilities", "--min-maturity", "live-tested", "--count", "15"]
     )
     assert result.exit_code == 0, result.output
 
 
 def test_capabilities_gate_fails_when_the_bar_is_not_met() -> None:
     result = runner.invoke(
-        app, ["themis", "capabilities", "--min-maturity", "live-tested", "--count", "13"]
+        app, ["themis", "capabilities", "--min-maturity", "live-tested", "--count", "16"]
     )
     assert result.exit_code == int(ExitCode.NOT_AUTHORIZED)
-    assert "12 integration(s) reach live-tested, 13 required" in result.output
+    assert "15 integration(s) reach live-tested, 16 required" in result.output
 
 
 def test_capabilities_gate_rejects_an_unknown_stage() -> None:

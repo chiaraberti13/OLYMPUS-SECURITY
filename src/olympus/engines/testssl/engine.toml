@@ -17,6 +17,10 @@ presence_probe = ["testssl.sh", "--version"]
 requires_commands = ["hexdump", "ps"]
 capability = "tls.scan"
 
+[engine.authorized_scan]
+version = "v3.2.4"
+document = "docs/verify/2026-12-28-l3-engagement.md"
+
 [engine.source]
 repo = "https://github.com/testssl/testssl.sh"
 commit = "97763a411c525720a5f9bd9d2cded416b10f210a"
