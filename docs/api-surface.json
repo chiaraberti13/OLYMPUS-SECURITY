@@ -343,6 +343,14 @@
     {
       "api_operation": null,
       "method": "POST",
+      "path": "/argus/graph-export",
+      "request": "Body_argus_graph_export_argus_graph_export_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
       "path": "/argus/metadata",
       "request": "Body_argus_metadata_argus_metadata_post",
       "response": null,

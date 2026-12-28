@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Argus investigation-graph interchange export and versioned site registry (OSINT-4)
+
+- `Investigation` graphs now export to a **Maltego connectivity CSV**
+  (`to_maltego_csv`) alongside the existing GraphML, Graphviz DOT and Mermaid
+  renderers. The CSV is deterministic — rows are sorted, isolated nodes are
+  emitted as source-only rows so a lone entity is never dropped, and values
+  containing the separator are quoted — so it is safe to version or diff. The
+  CLI gains `olympus argus investigate --maltego PATH` (written 0600), and the
+  `/argus` web page gains an offline **graph-export** form (`POST
+  /argus/graph-export`) that converts a pasted investigation JSON into any of
+  the four formats with no network access.
+- The account-enumeration **site registry** is now a versioned document
+  (`{"schema_version": "1.0.0", "sites": [...]}`) validated on load: a registry
+  of the same major whose minor is not newer than the build is accepted, and the
+  historical bare JSON array still loads for backward compatibility. The shipped
+  registry was broadened to 32 well-known public sites, all HTTPS and
+  declarative. Italian translations added.
+
 ### Added — Metis sanctions / watchlist screening for engagement due-diligence (INTEL-2)
 
 - New `src/olympus/metis/sanctions.py` and `olympus metis screen` screen a subject

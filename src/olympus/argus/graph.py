@@ -186,6 +186,49 @@ class Investigation:
         lines += ["  </graph>", "</graphml>"]
         return "\n".join(lines) + "\n"
 
+    def to_maltego_csv(self) -> str:
+        """Render the graph as a Maltego connectivity CSV (deterministic).
+
+        One row per edge with ``source_type,source_value,relationship,target_type,
+        target_value`` — the shape Maltego's "Import graph from table/CSV" reads.
+        Entities with no incident edge are emitted as source-only rows so an
+        isolated node is never silently lost. Rows are sorted, so the same graph
+        always yields byte-identical output (round-trippable, diff-friendly).
+        """
+        import csv
+        import io
+
+        by_id = {entity.id: entity for entity in self.entities}
+        rows: list[tuple[str, str, str, str, str]] = []
+        connected: set[str] = set()
+        for rel in self._relationships:
+            source = by_id.get(rel.source_id)
+            target = by_id.get(rel.target_id)
+            if source is None or target is None:
+                continue
+            connected.add(source.id)
+            connected.add(target.id)
+            rows.append(
+                (
+                    source.entity_type.value,
+                    source.value,
+                    rel.label,
+                    target.entity_type.value,
+                    target.value,
+                )
+            )
+        for entity in self.entities:
+            if entity.id not in connected:
+                rows.append((entity.entity_type.value, entity.value, "", "", ""))
+        rows.sort()
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow(
+            ["source_type", "source_value", "relationship", "target_type", "target_value"]
+        )
+        writer.writerows(rows)
+        return buffer.getvalue()
+
 
 def export_investigation(investigation: Investigation, path: Path) -> None:
     """Write the investigation graph as JSON to ``path``."""

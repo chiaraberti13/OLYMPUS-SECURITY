@@ -71,3 +71,30 @@ def test_to_dot_and_graphml() -> None:
     assert "<graphml" in graphml
     assert "203.0.113.1" in graphml
     assert 'edgedefault="directed"' in graphml
+
+
+def test_to_maltego_csv_is_deterministic_and_covers_isolated_nodes() -> None:
+    graph = Investigation("case")
+    d = graph.add_entity(Entity(EntityType.DOMAIN, "x.example"))
+    ip = graph.add_entity(Entity(EntityType.IP, "203.0.113.1"))
+    graph.add_relationship(d, ip, "resolves_to")
+    graph.add_entity(Entity(EntityType.USERNAME, "lonely"))  # no incident edge
+
+    csv_text = graph.to_maltego_csv()
+    lines = csv_text.splitlines()
+    assert lines[0] == "source_type,source_value,relationship,target_type,target_value"
+    assert "domain,x.example,resolves_to,ip,203.0.113.1" in lines
+    # The isolated node is emitted as a source-only row, never dropped.
+    assert "username,lonely,,," in lines
+    # Byte-identical output for the same graph (round-trippable / diff-friendly).
+    assert graph.to_maltego_csv() == csv_text
+
+
+def test_to_maltego_csv_escapes_separators() -> None:
+    graph = Investigation("case")
+    org = graph.add_entity(Entity(EntityType.ORG, "Acme, Inc."))
+    dom = graph.add_entity(Entity(EntityType.DOMAIN, "acme.example"))
+    graph.add_relationship(org, dom, "owns")
+    row = graph.to_maltego_csv().splitlines()[1]
+    # A value with a comma is quoted, so the column count stays five.
+    assert '"Acme, Inc."' in row

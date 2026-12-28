@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
@@ -12,6 +13,7 @@ from olympus.argus.archive import ArchiveError, build_archive_intel, parse_cdx_r
 from olympus.argus.asn import AsnError, AsnParseError, build_asn_intel, parse_announced_prefixes
 from olympus.argus.breach import BreachError, build_breach_intel, parse_breach_response
 from olympus.argus.ct import CertificateTransparencyError, parse_crtsh_response
+from olympus.argus.graph import investigation_from_dict
 from olympus.argus.metadata import (
     MAX_FILE_BYTES,
     MetadataError,
@@ -49,6 +51,19 @@ def _parse_header_lines(raw: str) -> dict[str, str]:
     return headers
 
 
+#: Deterministic render targets for an investigation graph, offered in the Web
+#: export form. Each maps to a zero-argument renderer on ``Investigation``.
+_GRAPH_EXPORT_FORMATS: tuple[tuple[str, str], ...] = (
+    ("graphml", "GraphML (Gephi / Neo4j / yEd)"),
+    ("maltego", "Maltego connectivity CSV"),
+    ("dot", "Graphviz DOT"),
+    ("mermaid", "Mermaid diagram"),
+)
+
+#: Cap on a pasted investigation JSON for the Web export form.
+_GRAPH_EXPORT_MAX_BYTES = 2_000_000
+
+
 def register(router: APIRouter, web: WebContext) -> None:
     """Add the routes of this area over the shared web context."""
     reads_argus = web.requires("argus:read")
@@ -83,6 +98,10 @@ def register(router: APIRouter, web: WebContext) -> None:
         rep_abuseipdb_text: str = "",
         rep_result: dict[str, object] | None = None,
         rep_error: str | None = None,
+        gex_json: str = "",
+        gex_format: str = "graphml",
+        gex_output: str | None = None,
+        gex_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "domain": domain,
@@ -108,6 +127,11 @@ def register(router: APIRouter, web: WebContext) -> None:
             "rep_abuseipdb_text": rep_abuseipdb_text,
             "rep_result": rep_result,
             "rep_error": rep_error,
+            "gex_json": gex_json,
+            "gex_format": gex_format,
+            "gex_output": gex_output,
+            "gex_error": gex_error,
+            "gex_formats": _GRAPH_EXPORT_FORMATS,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -341,6 +365,56 @@ def register(router: APIRouter, web: WebContext) -> None:
                 rep_greynoise_text=greynoise,
                 rep_abuseipdb_text=abuseipdb,
                 rep_result=rep_result,
+            ),
+        )
+
+    @router.post("/argus/graph-export", response_class=HTMLResponse, include_in_schema=False)
+    def argus_graph_export(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        investigation: Annotated[str, Form()],
+        export_format: Annotated[str, Form()] = "graphml",
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        fmt = export_format if export_format in dict(_GRAPH_EXPORT_FORMATS) else "graphml"
+
+        def _fail(message: str) -> Response:
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(session, gex_json=investigation, gex_format=fmt, gex_error=message),
+                code=422,
+            )
+
+        if len(investigation.encode("utf-8")) > _GRAPH_EXPORT_MAX_BYTES:
+            return _fail(msg("The investigation document exceeds the accepted size."))
+        try:
+            document = json.loads(investigation)
+        except json.JSONDecodeError:
+            return _fail(msg("The investigation is not valid JSON."))
+        try:
+            graph = investigation_from_dict(document)
+        except ValueError:
+            # Static, structural message: not an Argus investigation export.
+            return _fail(
+                msg(
+                    "The JSON is not an Argus investigation export "
+                    "(as written by 'olympus argus investigate')."
+                )
+            )
+        renderers = {
+            "graphml": graph.to_graphml,
+            "maltego": graph.to_maltego_csv,
+            "dot": graph.to_dot,
+            "mermaid": graph.to_mermaid,
+        }
+        return web.page(
+            request,
+            "argus.html",
+            _argus_context(
+                session, gex_json=investigation, gex_format=fmt, gex_output=renderers[fmt]()
             ),
         )
 

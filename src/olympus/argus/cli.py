@@ -649,6 +649,9 @@ def investigate(
     graphml: Path | None = typer.Option(
         None, "--graphml", help="If set, also write a GraphML graph (Gephi/Neo4j/yEd)."
     ),
+    maltego: Path | None = typer.Option(
+        None, "--maltego", help="If set, also write a Maltego connectivity CSV."
+    ),
 ) -> None:
     """Build an OSINT investigation graph by pivoting from a seed entity (flowsint-style)."""
     try:
@@ -704,6 +707,7 @@ def investigate(
         (mermaid, graph.to_mermaid),
         (dot, graph.to_dot),
         (graphml, graph.to_graphml),
+        (maltego, graph.to_maltego_csv),
     ):
         if target is not None:
             atomic_write_text(target, renderer(), mode=0o600)

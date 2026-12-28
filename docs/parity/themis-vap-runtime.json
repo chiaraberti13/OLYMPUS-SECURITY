@@ -592,6 +592,12 @@
     {
       "surface": "web",
       "method": "POST",
+      "path": "/argus/graph-export",
+      "handler": "argus_graph_export"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
       "path": "/argus/metadata",
       "handler": "argus_metadata"
     },

@@ -30,6 +30,11 @@ from olympus.core.fileio import atomic_write_text
 from olympus.core.http import HttpClient, HttpRequestError
 from olympus.core.models import Asset, Finding
 
+#: Current major.minor of the account site registry contract. The loader accepts
+#: a document of the same major whose minor is not newer than this one, so older
+#: 1.x registries keep working while a newer loader can add optional fields.
+REGISTRY_SCHEMA_VERSION = "1.0.0"
+
 
 class SiteRegistryError(Exception):
     """Raised when the site registry file is missing, unreadable or invalid."""
@@ -89,6 +94,44 @@ class AccountScanResult:
         }
 
 
+def _check_registry_version(declared: object, path: Path) -> None:
+    """Accept a same-major registry whose minor is not newer than the loader's."""
+    if not isinstance(declared, str):
+        raise SiteRegistryError(f"site registry {path} schema_version must be a string")
+    try:
+        got = tuple(int(part) for part in declared.split("."))
+        want = tuple(int(part) for part in REGISTRY_SCHEMA_VERSION.split("."))
+    except ValueError as exc:
+        raise SiteRegistryError(
+            f"site registry {path} has a malformed schema_version {declared!r}"
+        ) from exc
+    if len(got) != 3 or got[0] != want[0] or got[1] > want[1]:
+        raise SiteRegistryError(
+            f"site registry {path} declares unsupported schema_version {declared!r}; "
+            f"this build supports {REGISTRY_SCHEMA_VERSION} (same major, minor <= "
+            f"{want[1]})"
+        )
+
+
+def _registry_sites(raw: object, path: Path) -> list[object]:
+    """Return the site list from either a bare array (legacy) or a versioned envelope.
+
+    A versioned registry is ``{"schema_version": "1.0.0", "sites": [...]}``; the
+    historical bare JSON array is still accepted so older registries keep loading.
+    """
+    if isinstance(raw, list):
+        return raw
+    if isinstance(raw, dict):
+        _check_registry_version(raw.get("schema_version"), path)
+        sites = raw.get("sites")
+        if not isinstance(sites, list):
+            raise SiteRegistryError(f"site registry {path} envelope must have a 'sites' array")
+        return sites
+    raise SiteRegistryError(
+        f"site registry {path} must be a JSON array or a versioned {{schema_version, sites}} object"
+    )
+
+
 def load_site_registry(path: Path) -> list[SiteSpec]:
     """Load and validate the JSON site registry (a list of site specs)."""
     try:
@@ -97,10 +140,9 @@ def load_site_registry(path: Path) -> list[SiteSpec]:
         raise SiteRegistryError(f"site registry not found: {path}") from exc
     except (OSError, json.JSONDecodeError) as exc:
         raise SiteRegistryError(f"site registry could not be read: {path} ({exc})") from exc
-    if not isinstance(raw, list):
-        raise SiteRegistryError(f"site registry {path} must contain a JSON array")
+    raw_sites = _registry_sites(raw, path)
     try:
-        specs = [SiteSpec.model_validate(item) for item in raw]
+        specs = [SiteSpec.model_validate(item) for item in raw_sites]
     except ValidationError as exc:
         raise SiteRegistryError(f"site registry {path} failed validation: {exc}") from exc
     for spec in specs:

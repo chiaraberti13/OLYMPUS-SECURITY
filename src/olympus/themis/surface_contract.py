@@ -66,6 +66,7 @@ WEB_ONLY: dict[str, str] = {
     "POST /argus/archive": "offline web-archive URL parsing; it stores nothing",
     "POST /argus/asn": "offline ASN/BGP parsing; it stores nothing",
     "POST /argus/breach": "offline breach-exposure parsing; it stores nothing",
+    "POST /argus/graph-export": "offline deterministic graph conversion; it stores nothing",
     "POST /argus/metadata": "offline response-metadata parsing; it stores nothing",
     "POST /argus/reputation": "offline IP-reputation parsing; it stores nothing",
     "GET /artemis": "empty form",

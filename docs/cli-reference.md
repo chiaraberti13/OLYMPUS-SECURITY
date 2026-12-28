@@ -275,6 +275,7 @@ Build an OSINT investigation graph by pivoting from a seed entity (flowsint-styl
 | `--mermaid` | option | no | — | If set, also write a Mermaid diagram of the graph. |
 | `--dot` | option | no | — | If set, also write a Graphviz DOT graph. |
 | `--graphml` | option | no | — | If set, also write a GraphML graph (Gephi/Neo4j/yEd). |
+| `--maltego` | option | no | — | If set, also write a Maltego connectivity CSV. |
 
 ### `olympus argus ip`
 

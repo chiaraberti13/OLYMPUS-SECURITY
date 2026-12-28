@@ -207,7 +207,8 @@
         "--output",
         "--mermaid",
         "--dot",
-        "--graphml"
+        "--graphml",
+        "--maltego"
       ],
       "capabilities": [
         "entity-pivots",

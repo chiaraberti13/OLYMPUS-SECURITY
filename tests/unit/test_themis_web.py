@@ -3586,3 +3586,61 @@ def test_metis_web_screen_rejects_bad_dataset_and_forged_csrf(tmp_path: Path) ->
         data={"csrf_token": "forged", "subject": "x", "dataset": _SANCTIONS_DATASET},
     )
     assert forged.status_code == 403
+
+
+def _sample_investigation_json() -> str:
+    from olympus.argus.graph import Entity, EntityType, Investigation
+
+    graph = Investigation("case")
+    d = graph.add_entity(Entity(EntityType.DOMAIN, "x.example"))
+    ip = graph.add_entity(Entity(EntityType.IP, "203.0.113.1"))
+    graph.add_relationship(d, ip, "resolves_to")
+    return json.dumps(graph.to_dict())
+
+
+def test_argus_web_graph_export_renders_requested_format(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/argus")
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    assert "Investigation graph export" in page.text
+    result = client.post(
+        "/argus/graph-export",
+        data={
+            "csrf_token": token.group(1),
+            "export_format": "maltego",
+            "investigation": _sample_investigation_json(),
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "source_type,source_value,relationship,target_type,target_value" in result.text
+    assert "domain,x.example,resolves_to,ip,203.0.113.1" in result.text
+
+
+def test_argus_web_graph_export_rejects_non_investigation_json(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/argus").text)
+    assert token is not None
+    bad_json = client.post(
+        "/argus/graph-export",
+        data={"csrf_token": token.group(1), "export_format": "graphml", "investigation": "{oops"},
+    )
+    assert bad_json.status_code == 422
+    assert "not valid JSON" in bad_json.text
+    wrong_shape = client.post(
+        "/argus/graph-export",
+        data={
+            "csrf_token": token.group(1),
+            "export_format": "graphml",
+            "investigation": json.dumps({"entities": "not-a-list"}),
+        },
+    )
+    assert wrong_shape.status_code == 422
+    assert "not an Argus investigation export" in wrong_shape.text
+    forged = client.post(
+        "/argus/graph-export",
+        data={"csrf_token": "forged", "export_format": "graphml", "investigation": "{}"},
+    )
+    assert forged.status_code == 403

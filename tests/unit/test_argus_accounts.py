@@ -160,10 +160,49 @@ def test_load_registry_not_found(tmp_path: Path) -> None:
         load_site_registry(tmp_path / "missing.json")
 
 
-def test_load_registry_not_a_list(tmp_path: Path) -> None:
+def test_load_registry_rejects_scalar_document(tmp_path: Path) -> None:
+    path = tmp_path / "sites.json"
+    path.write_text(json.dumps("not-a-registry"), encoding="utf-8")
+    with pytest.raises(SiteRegistryError, match="JSON array or a versioned"):
+        load_site_registry(path)
+
+
+def test_load_registry_dict_without_envelope_fields_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "sites.json"
     path.write_text(json.dumps({"name": "x"}), encoding="utf-8")
-    with pytest.raises(SiteRegistryError, match="must contain a JSON array"):
+    with pytest.raises(SiteRegistryError, match="schema_version"):
+        load_site_registry(path)
+
+
+def test_load_registry_accepts_versioned_envelope(tmp_path: Path) -> None:
+    path = tmp_path / "sites.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0.0",
+                "sites": [{"name": "GitHub", "url_template": "https://github.com/{username}"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    specs = load_site_registry(path)
+    assert [spec.name for spec in specs] == ["GitHub"]
+
+
+def test_load_registry_rejects_unsupported_envelope_version(tmp_path: Path) -> None:
+    path = tmp_path / "sites.json"
+    path.write_text(
+        json.dumps({"schema_version": "2.0.0", "sites": []}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SiteRegistryError, match="unsupported schema_version"):
+        load_site_registry(path)
+
+
+def test_load_registry_envelope_requires_sites_array(tmp_path: Path) -> None:
+    path = tmp_path / "sites.json"
+    path.write_text(json.dumps({"schema_version": "1.0.0"}), encoding="utf-8")
+    with pytest.raises(SiteRegistryError, match="'sites' array"):
         load_site_registry(path)
 
 
