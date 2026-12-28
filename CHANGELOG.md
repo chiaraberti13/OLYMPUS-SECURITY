@@ -11,6 +11,16 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — API/daemon engine lab: OWASP ZAP over its REST API (QA-3)
+
+- `labs/api/zap_lab.sh` stands the ZAP daemon up on a scope-only `--internal`
+  network with the L3 target and drives it end to end through its REST API with a
+  standard-library client (`labs/api/zap_scan.py`) — the same URL + API-key contract
+  (`THEMIS_ZAP_URL`/`THEMIS_ZAP_API_KEY`) a future adapter will use. ZAP 2.17.1
+  reported 44 alerts including reflected/DOM XSS, SQL injection and OS command
+  injection; the signed record is in `docs/verify/2026-12-28-api-zap/`. Olympus does
+  not yet ship a ZAP adapter — this is groundwork, not an integration.
+
 ### Added — Real resource measurements for fourteen engines (TOOLS-5, TOOLS-4.3)
 
 - `labs/l3/measure.sh` runs each engine binary with its adapter's real argv against

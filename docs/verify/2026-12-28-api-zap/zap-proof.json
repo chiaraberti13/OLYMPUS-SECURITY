@@ -1,0 +1,26 @@
+{
+  "alert_count": 44,
+  "alert_names": [
+    "Content Security Policy (CSP) Header Not Set",
+    "Cross Site Scripting (DOM Based)",
+    "Cross Site Scripting (Reflected)",
+    "Hidden File Found",
+    "Missing Anti-clickjacking Header",
+    "PHP Version with Known Vulnerabilities",
+    "Remote OS Command Injection",
+    "Remote OS Command Injection (Time Based)",
+    "SQL Injection",
+    "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+    "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+    "X-Content-Type-Options Header Missing",
+    "nginx Version with Known Vulnerabilities"
+  ],
+  "captured_at": "2026-12-28T10:22:56Z",
+  "engine_reached_over_api": true,
+  "found_xss": true,
+  "network": "scope-only --internal Docker network (ZAP has no egress)",
+  "schema_name": "olympus.lab-zap-proof",
+  "schema_version": "1.0.0",
+  "target": "http://172.27.55.10/",
+  "zap_version": "2.17.1"
+}
