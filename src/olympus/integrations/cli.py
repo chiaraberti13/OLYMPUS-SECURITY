@@ -23,6 +23,7 @@ from olympus.core.exit_codes import normalize_exit_code
 from olympus.core.i18n import say
 from olympus.integrations import scanners as scanner_registry
 from olympus.integrations.themis_cli import (
+    api_scan,
     catalogue,
     environment,
     identities,
@@ -42,7 +43,7 @@ themis_app = typer.Typer(
     no_args_is_help=True,
     help="Themis — Olympus vulnerability-assessment & scanner-orchestration platform.",
 )
-for _area in (services, legacy, workers, catalogue, environment, run):
+for _area in (services, legacy, workers, catalogue, environment, run, api_scan):
     themis_app.add_typer(_area.app)
 themis_app.add_typer(jobs.app, name="jobs")
 themis_app.add_typer(identities.app, name="identities")

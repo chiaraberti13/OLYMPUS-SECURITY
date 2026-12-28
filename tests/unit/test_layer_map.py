@@ -87,6 +87,7 @@ ADAPTERS = frozenset(
         "metis.misp_pull",
         "metis.opencti",
         "metis.taxii",
+        "themis.api_engines.transport",
         "themis.concurrency",
         "themis.jobs",
         "themis.legacy_vap",

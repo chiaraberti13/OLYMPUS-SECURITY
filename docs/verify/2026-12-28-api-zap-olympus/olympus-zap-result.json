@@ -1,0 +1,1745 @@
+{
+  "asset_count": 1,
+  "assets": [
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "asset_type": "url",
+      "criticality": "medium",
+      "engagement_id": null,
+      "first_seen": "2026-12-28T10:57:14.680910Z",
+      "hostname": "172.27.55.10",
+      "ip_addresses": [
+        "172.27.55.10"
+      ],
+      "last_seen": "2026-12-28T10:57:14.680911Z",
+      "metadata": {},
+      "owner": null,
+      "schema_name": "olympus.asset",
+      "schema_version": "1.0.0",
+      "source": "themis",
+      "tags": [
+        "themis",
+        "api",
+        "zap"
+      ]
+    }
+  ],
+  "dependency": null,
+  "duration_seconds": 153.56,
+  "error": null,
+  "exit_code": null,
+  "finding_count": 44,
+  "findings": [
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/sitemap.xml",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00001",
+      "first_seen": "2026-12-28T10:57:14.679096Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679104Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1021"
+      ],
+      "description": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/",
+        "method=GET",
+        "param=x-frame-options"
+      ],
+      "finding_id": "FND-2026-00002",
+      "first_seen": "2026-12-28T10:57:14.679190Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679191Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+      ],
+      "remediation": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.\nIf you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Missing Anti-clickjacking Header"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/robots.txt",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00003",
+      "first_seen": "2026-12-28T10:57:14.679240Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679240Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1021"
+      ],
+      "description": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/admin",
+        "method=GET",
+        "param=x-frame-options"
+      ],
+      "finding_id": "FND-2026-00004",
+      "first_seen": "2026-12-28T10:57:14.679275Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679275Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+      ],
+      "remediation": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.\nIf you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Missing Anti-clickjacking Header"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/",
+        "method=GET"
+      ],
+      "finding_id": "FND-2026-00005",
+      "first_seen": "2026-12-28T10:57:14.679306Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679307Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+        "https://www.w3.org/TR/CSP/",
+        "https://w3c.github.io/webappsec-csp/",
+        "https://web.dev/articles/csp",
+        "https://caniuse.com/#feat=contentsecuritypolicy",
+        "https://content-security-policy.com/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Content Security Policy (CSP) Header Not Set"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/admin",
+        "method=GET"
+      ],
+      "finding_id": "FND-2026-00006",
+      "first_seen": "2026-12-28T10:57:14.679330Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679330Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+        "https://www.w3.org/TR/CSP/",
+        "https://w3c.github.io/webappsec-csp/",
+        "https://web.dev/articles/csp",
+        "https://caniuse.com/#feat=contentsecuritypolicy",
+        "https://content-security-policy.com/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Content Security Policy (CSP) Header Not Set"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/admin",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00007",
+      "first_seen": "2026-12-28T10:57:14.679350Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679350Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00008",
+      "first_seen": "2026-12-28T10:57:14.679368Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679368Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1395"
+      ],
+      "description": "The server disclosed the version of a server side technology it is running via an HTTP response header, and that version is affected by known vulnerabilities. The version, header and vulnerabilities, listed by severity, are given in the other info. See the references for the details of each.\nNote that some distributions backport security fixes without changing the version number, so check whether the fixes have actually been applied before reporting these as confirmed.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00009",
+      "first_seen": "2026-12-28T10:57:14.679394Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679394Z",
+      "references": [
+        "https://nginx.org/en/security_advisories.html",
+        "https://nginx.org/en/CHANGES",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-113425",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-118899",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-123007",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-42533",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2021-23017",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2022-41741",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2022-41742",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2025-23419",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-123634",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-15176",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-1642",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-27654",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-27784",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-28753",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-32647",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-42055",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-42945",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/nginx-known-vulnerabilities/#cve-2026-42946"
+      ],
+      "remediation": "Upgrade nginx to a supported version which includes fixes for the listed vulnerabilities. Also configure the server not to disclose its version, e.g. by setting \"server_tokens off;\".",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: nginx Version with Known Vulnerabilities"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1395"
+      ],
+      "description": "The server disclosed the version of a server side technology it is running via an HTTP response header, and that version is affected by known vulnerabilities. The version, header and vulnerabilities, listed by severity, are given in the other info. See the references for the details of each.\nNote that some distributions backport security fixes without changing the version number, so check whether the fixes have actually been applied before reporting these as confirmed.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/sitemap.xml",
+        "method=GET",
+        "evidence=PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00010",
+      "first_seen": "2026-12-28T10:57:14.679432Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679433Z",
+      "references": [
+        "https://www.php.net/supported-versions.php",
+        "https://github.com/php/php-src/security/advisories",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-1874",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-109618",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-109619",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2023-0662",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-2757",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-4577",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-8929",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2025-14179",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-12184",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-17543",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-17544",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-6722",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-7263",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2026-91765",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-11233",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-11234",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-11235",
+        "https://www.zaproxy.org/docs/desktop/addons/passive-scan-rules/php-known-vulnerabilities/#cve-2024-11236"
+      ],
+      "remediation": "Upgrade PHP to a supported version which includes fixes for the listed vulnerabilities. Also configure the server not to disclose the PHP version, e.g. by setting \"expose_php = Off\" in php.ini and suppressing version details in the \"Server\" header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: PHP Version with Known Vulnerabilities"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/robots.txt",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00011",
+      "first_seen": "2026-12-28T10:57:14.679450Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679450Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/admin",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00012",
+      "first_seen": "2026-12-28T10:57:14.679467Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679468Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/admin",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00013",
+      "first_seen": "2026-12-28T10:57:14.679491Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679492Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00014",
+      "first_seen": "2026-12-28T10:57:14.679513Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679513Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/robots.txt",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00015",
+      "first_seen": "2026-12-28T10:57:14.679530Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679530Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00016",
+      "first_seen": "2026-12-28T10:57:14.679549Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679549Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/sitemap.xml",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00017",
+      "first_seen": "2026-12-28T10:57:14.679564Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679565Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1021"
+      ],
+      "description": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1",
+        "method=GET",
+        "param=x-frame-options"
+      ],
+      "finding_id": "FND-2026-00018",
+      "first_seen": "2026-12-28T10:57:14.679620Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679620Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+      ],
+      "remediation": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.\nIf you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Missing Anti-clickjacking Header"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1021"
+      ],
+      "description": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/profile",
+        "method=GET",
+        "param=x-frame-options"
+      ],
+      "finding_id": "FND-2026-00019",
+      "first_seen": "2026-12-28T10:57:14.679645Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679645Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+      ],
+      "remediation": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.\nIf you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Missing Anti-clickjacking Header"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1021"
+      ],
+      "description": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/item?id=1",
+        "method=GET",
+        "param=x-frame-options"
+      ],
+      "finding_id": "FND-2026-00020",
+      "first_seen": "2026-12-28T10:57:14.679687Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679688Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+      ],
+      "remediation": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.\nIf you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Missing Anti-clickjacking Header"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/profile",
+        "method=GET"
+      ],
+      "finding_id": "FND-2026-00021",
+      "first_seen": "2026-12-28T10:57:14.679719Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679720Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+        "https://www.w3.org/TR/CSP/",
+        "https://w3c.github.io/webappsec-csp/",
+        "https://web.dev/articles/csp",
+        "https://caniuse.com/#feat=contentsecuritypolicy",
+        "https://content-security-policy.com/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Content Security Policy (CSP) Header Not Set"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-1021"
+      ],
+      "description": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/search?q=olympus",
+        "method=GET",
+        "param=x-frame-options"
+      ],
+      "finding_id": "FND-2026-00022",
+      "first_seen": "2026-12-28T10:57:14.679779Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679780Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+      ],
+      "remediation": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.\nIf you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Missing Anti-clickjacking Header"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1",
+        "method=GET"
+      ],
+      "finding_id": "FND-2026-00023",
+      "first_seen": "2026-12-28T10:57:14.679863Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679864Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+        "https://www.w3.org/TR/CSP/",
+        "https://w3c.github.io/webappsec-csp/",
+        "https://web.dev/articles/csp",
+        "https://caniuse.com/#feat=contentsecuritypolicy",
+        "https://content-security-policy.com/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Content Security Policy (CSP) Header Not Set"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/item?id=1",
+        "method=GET"
+      ],
+      "finding_id": "FND-2026-00024",
+      "first_seen": "2026-12-28T10:57:14.679908Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679909Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+        "https://www.w3.org/TR/CSP/",
+        "https://w3c.github.io/webappsec-csp/",
+        "https://web.dev/articles/csp",
+        "https://caniuse.com/#feat=contentsecuritypolicy",
+        "https://content-security-policy.com/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Content Security Policy (CSP) Header Not Set"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/profile",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00025",
+      "first_seen": "2026-12-28T10:57:14.679934Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679935Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/search?q=olympus",
+        "method=GET"
+      ],
+      "finding_id": "FND-2026-00026",
+      "first_seen": "2026-12-28T10:57:14.679963Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679964Z",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+        "https://www.w3.org/TR/CSP/",
+        "https://w3c.github.io/webappsec-csp/",
+        "https://web.dev/articles/csp",
+        "https://caniuse.com/#feat=contentsecuritypolicy",
+        "https://content-security-policy.com/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Content Security Policy (CSP) Header Not Set"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/profile",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00027",
+      "first_seen": "2026-12-28T10:57:14.679987Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.679987Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/item?id=1",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00028",
+      "first_seen": "2026-12-28T10:57:14.680017Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680017Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/search?q=olympus",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00029",
+      "first_seen": "2026-12-28T10:57:14.680042Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680043Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1",
+        "method=GET",
+        "evidence=nginx/1.18.0"
+      ],
+      "finding_id": "FND-2026-00030",
+      "first_seen": "2026-12-28T10:57:14.680068Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680069Z",
+      "references": [
+        "https://httpd.apache.org/docs/current/mod/core.html#servertokens",
+        "https://learn.microsoft.com/en-us/previous-versions/msp-n-p/ff648552(v=pandp.10)",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/profile",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00031",
+      "first_seen": "2026-12-28T10:57:14.680087Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680087Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00032",
+      "first_seen": "2026-12-28T10:57:14.680110Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680111Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/search?q=olympus",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00033",
+      "first_seen": "2026-12-28T10:57:14.680132Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680133Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-693"
+      ],
+      "description": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/item?id=1",
+        "method=GET",
+        "param=x-content-type-options"
+      ],
+      "finding_id": "FND-2026-00034",
+      "first_seen": "2026-12-28T10:57:14.680155Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680155Z",
+      "references": [
+        "https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)",
+        "https://owasp.org/www-community/Security_Headers"
+      ],
+      "remediation": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.\nIf possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: X-Content-Type-Options Header Missing"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00035",
+      "first_seen": "2026-12-28T10:57:14.680175Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680176Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/search?q=olympus",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00036",
+      "first_seen": "2026-12-28T10:57:14.680198Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680198Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-497"
+      ],
+      "description": "The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Low",
+        "url=http://172.27.55.10/item?id=1",
+        "method=GET",
+        "evidence=X-Powered-By: PHP/8.1.0"
+      ],
+      "finding_id": "FND-2026-00037",
+      "first_seen": "2026-12-28T10:57:14.680218Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680219Z",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework",
+        "https://www.troyhunt.com/shhh-dont-let-your-response-headers/"
+      ],
+      "remediation": "Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "low",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-79"
+      ],
+      "description": "Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.\nWhen an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.\n\nThere are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.\nNon-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requ",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/search?q=%3CscrIpt%3Ealert%281%29%3B%3C%2FscRipt%3E",
+        "method=GET",
+        "param=q",
+        "attack=<scrIpt>alert(1);</scRipt>",
+        "evidence=<scrIpt>alert(1);</scRipt>"
+      ],
+      "finding_id": "FND-2026-00038",
+      "first_seen": "2026-12-28T10:57:14.680453Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680454Z",
+      "references": [
+        "https://community.owasp.org/attacks/xss/",
+        "https://cwe.mitre.org/data/definitions/79.html"
+      ],
+      "remediation": "Phase: Architecture and Design\nUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.\nExamples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.\n\nPhases: Implementation; Architecture and Design\nUnderstand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.\nFor any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.\nConsult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.\n\nPhase: Architecture and Design\nFor any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.\n\nIf available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.\n\nPhase: Implementation\nFor every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specifi",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Cross Site Scripting (Reflected)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-89"
+      ],
+      "description": "SQL injection may be possible.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/item?id=3-2",
+        "method=GET",
+        "param=id",
+        "attack=3-2"
+      ],
+      "finding_id": "FND-2026-00039",
+      "first_seen": "2026-12-28T10:57:14.680499Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680500Z",
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "remediation": "Do not trust client side input, even if there is client side validation in place.\nIn general, type check all data on the server side.\nIf the application uses JDBC, use PreparedStatement or CallableStatement, with parameters passed by '?'\nIf the application uses ASP, use ADO Command Objects with strong type checking and parameterized queries.\nIf database Stored Procedures can be used, use them.\nDo *not* concatenate strings into queries in the stored procedure, or use 'exec', 'exec immediate', or equivalent functionality!\nDo not create dynamic SQL queries using simple string concatenation.\nEscape all data received from the client.\nApply an 'allow list' of allowed characters, or a 'deny list' of disallowed characters in user input.\nApply the principle of least privilege by using the least privileged database user possible.\nIn particular, avoid using the 'sa' or 'db-owner' database users. This does not eliminate SQL injection, but minimizes its impact.\nGrant the minimum database access that is necessary for the application.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: SQL Injection"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-79"
+      ],
+      "description": "Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.\nWhen an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.\n\nThere are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.\nNon-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requ",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/search?q=%3Cscript%3Ealert%285397%29%3C%2Fscript%3E",
+        "method=GET",
+        "param=q",
+        "attack=<script>alert(5397)</script>"
+      ],
+      "finding_id": "FND-2026-00040",
+      "first_seen": "2026-12-28T10:57:14.680559Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680560Z",
+      "references": [
+        "https://community.owasp.org/attacks/xss/",
+        "https://cwe.mitre.org/data/definitions/79.html"
+      ],
+      "remediation": "Phase: Architecture and Design\nUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.\nExamples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.\n\nPhases: Implementation; Architecture and Design\nUnderstand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.\nFor any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.\nConsult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.\n\nPhase: Architecture and Design\nFor any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.\n\nIf available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.\n\nPhase: Implementation\nFor every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specifi",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Cross Site Scripting (DOM Based)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-79"
+      ],
+      "description": "Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.\nWhen an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.\n\nThere are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.\nNon-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requ",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+        "method=GET",
+        "attack=#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e"
+      ],
+      "finding_id": "FND-2026-00041",
+      "first_seen": "2026-12-28T10:57:14.680594Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680594Z",
+      "references": [
+        "https://community.owasp.org/attacks/xss/",
+        "https://cwe.mitre.org/data/definitions/79.html"
+      ],
+      "remediation": "Phase: Architecture and Design\nUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.\nExamples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.\n\nPhases: Implementation; Architecture and Design\nUnderstand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.\nFor any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.\nConsult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.\n\nPhase: Architecture and Design\nFor any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.\n\nIf available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.\n\nPhase: Implementation\nFor every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specifi",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Cross Site Scripting (DOM Based)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-78"
+      ],
+      "description": "Attack technique used for unauthorized execution of operating system commands. This attack is possible when an application accepts untrusted input to build operating system commands in an insecure manner involving improper data sanitization, and/or improper calling of external programs.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1%26cat+%2Fetc%2Fpasswd%26",
+        "method=GET",
+        "param=addr",
+        "attack=127.0.0.1&cat /etc/passwd&",
+        "evidence=root:x:0:0"
+      ],
+      "finding_id": "FND-2026-00042",
+      "first_seen": "2026-12-28T10:57:14.680656Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680657Z",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html",
+        "https://owasp.org/www-community/attacks/Command_Injection"
+      ],
+      "remediation": "If at all possible, use library calls rather than external processes to recreate the desired functionality.\n\nRun your code in a \"jail\" or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which files can be accessed in a particular directory or which commands can be executed by your software.\n\nOS-level examples include the Unix chroot jail, AppArmor, and SELinux. In general, managed code may provide some protection. For example, java.io.FilePermission in the Java SecurityManager allows you to specify restrictions on file operations.\nThis may not be a feasible solution, and it only limits the impact to the operating system; the rest of your application may still be subject to compromise.\n\nFor any data that will be used to generate a command to be executed, keep as much of that data out of external control as possible. For example, in web applications, this may require storing the command locally in the session's state instead of sending it out to the client in a hidden form field.\n\nUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.\n\nFor example, consider using the ESAPI Encoding control or a similar tool, library, or framework. These will help the programmer encode outputs in a manner less prone to error.\n\nIf you need to use dynamically-generated query strings or commands in spite of the risk, properly quote arguments and escape any special characters within those arguments. The most conservative approach is to escape or filter all characters that do not pass an extremely strict allow list (such as everything that is not alphanumeric or white space). If some special characters are still needed, such as white space, wrap each argument in quotes after the escaping/filtering step. Be careful of argument injection.\n\nIf the program to be executed allows arguments to be specified within an input file",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Remote OS Command Injection"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "medium",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-78"
+      ],
+      "description": "Attack technique used for unauthorized execution of operating system commands. This attack is possible when an application accepts untrusted input to build operating system commands in an insecure manner involving improper data sanitization, and/or improper calling of external programs.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=High",
+        "url=http://172.27.55.10/ping?addr=127.0.0.1%26sleep+1.0%26",
+        "method=GET",
+        "param=addr",
+        "attack=127.0.0.1&sleep 15&"
+      ],
+      "finding_id": "FND-2026-00043",
+      "first_seen": "2026-12-28T10:57:14.680705Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680706Z",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html",
+        "https://owasp.org/www-community/attacks/Command_Injection"
+      ],
+      "remediation": "If at all possible, use library calls rather than external processes to recreate the desired functionality.\n\nRun your code in a \"jail\" or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which files can be accessed in a particular directory or which commands can be executed by your software.\n\nOS-level examples include the Unix chroot jail, AppArmor, and SELinux. In general, managed code may provide some protection. For example, java.io.FilePermission in the Java SecurityManager allows you to specify restrictions on file operations.\nThis may not be a feasible solution, and it only limits the impact to the operating system; the rest of your application may still be subject to compromise.\n\nFor any data that will be used to generate a command to be executed, keep as much of that data out of external control as possible. For example, in web applications, this may require storing the command locally in the session's state instead of sending it out to the client in a hidden form field.\n\nUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.\n\nFor example, consider using the ESAPI Encoding control or a similar tool, library, or framework. These will help the programmer encode outputs in a manner less prone to error.\n\nIf you need to use dynamically-generated query strings or commands in spite of the risk, properly quote arguments and escape any special characters within those arguments. The most conservative approach is to escape or filter all characters that do not pass an extremely strict allow list (such as everything that is not alphanumeric or white space). If some special characters are still needed, such as white space, wrap each argument in quotes after the escaping/filtering step. Be careful of argument injection.\n\nIf the program to be executed allows arguments to be specified within an input file",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "high",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Remote OS Command Injection (Time Based)"
+    },
+    {
+      "asset_id": "AST-THEMIS-13CA638B5F1065C36BCDD50A",
+      "confidence": "high",
+      "cve": [],
+      "cvss": null,
+      "cwe": [
+        "CWE-538"
+      ],
+      "description": "A sensitive file was identified as accessible or available. This may leak administrative, configuration, or credential information which can be leveraged by a malicious individual to further attack the system or conduct social engineering efforts.",
+      "engagement_id": null,
+      "epss": null,
+      "epss_percentile": null,
+      "evidence": [
+        "risk=Medium",
+        "url=http://172.27.55.10/.git/config",
+        "method=GET",
+        "evidence=HTTP/1.0 200 OK"
+      ],
+      "finding_id": "FND-2026-00044",
+      "first_seen": "2026-12-28T10:57:14.680733Z",
+      "kev": false,
+      "last_seen": "2026-12-28T10:57:14.680734Z",
+      "references": [
+        "https://blog.hboeck.de/archives/892-Introducing-Snallygaster-a-Tool-to-Scan-for-Secrets-on-Web-Servers.html",
+        "https://git-scm.com/docs/git-config"
+      ],
+      "remediation": "Consider whether or not the component is actually required in production, if it isn't then disable it. If it is then ensure access to it requires appropriate authentication and authorization, or limit exposure to internal systems or specific source IPs, etc.",
+      "schema_name": "olympus.finding",
+      "schema_version": "1.0.0",
+      "severity": "medium",
+      "source": "themis",
+      "status": "new",
+      "tags": [
+        "zap"
+      ],
+      "title": "ZAP: Hidden File Found"
+    }
+  ],
+  "job_id": null,
+  "manifest_sha256": null,
+  "raw_evidence": "{\"active_scan\": true, \"alert_count\": 44, \"by_risk\": {\"high\": 8, \"low\": 23, \"medium\": 13}, \"engine\": \"zap\", \"names\": [\"ZAP: Content Security Policy (CSP) Header Not Set\", \"ZAP: Cross Site Scripting (DOM Based)\", \"ZAP: Cross Site Scripting (Reflected)\", \"ZAP: Hidden File Found\", \"ZAP: Missing Anti-clickjacking Header\", \"ZAP: PHP Version with Known Vulnerabilities\", \"ZAP: Remote OS Command Injection\", \"ZAP: Remote OS Command Injection (Time Based)\", \"ZAP: SQL Injection\", \"ZAP: Server Leaks Information via \\\"X-Powered-By\\\" HTTP Response Header Field(s)\", \"ZAP: Server Leaks Version Information via \\\"Server\\\" HTTP Response Header Field\", \"ZAP: X-Content-Type-Options Header Missing\", \"ZAP: nginx Version with Known Vulnerabilities\"], \"target\": \"http://172.27.55.10/\"}",
+  "raw_evidence_sha256": "3e329cdf8694b3f42b36f11541acfa344aa55dacfbd4bf6efe4777315c96ac15",
+  "real_execution": true,
+  "resolved_addresses": [
+    "172.27.55.10"
+  ],
+  "scanner": "zap",
+  "schema_name": "olympus.themis-result",
+  "schema_version": "1.2.0",
+  "state": "live",
+  "target": "http://172.27.55.10/",
+  "termination": null,
+  "version": "2.17.1"
+}

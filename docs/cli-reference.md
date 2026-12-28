@@ -1403,6 +1403,25 @@ Serve the authenticated native Themis API.
 | `--ssl-certfile` | option | no | — | — |
 | `--ssl-keyfile` | option | no | — | — |
 
+### `olympus themis api-scan`
+
+Scan an authorized target through an API/daemon engine, with explicit states.
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `scanner` | argument | no | — | API engine name, e.g. 'zap' (see 'olympus themis api-scan --list'). |
+| `--target` | option | no | — | Authorized target URL to scan. |
+| `--scope` | option | no | — | Versioned Themis scope JSON file. |
+| `--daemon-url` | option | no | — | Engine daemon base URL. Default: THEMIS_<ENGINE>_URL. |
+| `--active` | option | no | `True` | Run an active scan after the spider (attack payloads). |
+| `--timeout` | option | no | `300.0` | Per-request timeout in seconds. |
+| `--deadline` | option | no | `900.0` | Overall scan deadline in seconds. |
+| `--max-findings` | option | no | `10000` | — |
+| `--output` | option | no | — | Optional private result JSON path. |
+| `--i-am-authorized` | option | no | `False` | Confirm documented authorization for a real scan. |
+| `--simulate` | option | no | `False` | Explicitly produce ILLUSTRATIVE output (never a real scan). |
+| `--list` | option | no | `False` | List implemented API engines and exit. |
+
 ### `olympus themis capabilities`
 
 Report what Themis can actually execute, and how far each engine is proven.

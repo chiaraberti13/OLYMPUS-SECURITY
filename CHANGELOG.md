@@ -11,6 +11,22 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — OWASP ZAP as a first-class API/daemon engine (QA-3)
+
+- New subsystem `src/olympus/themis/api/`: `ApiScanEngine` (the scope-safe HTTP
+  execution spine), `ZapScanEngine` (the ZAP REST conversation), a bounded `urllib`
+  transport, and a manifest-gated registry. It reuses the subprocess adapters'
+  security spine — explicit `--i-am-authorized`, the live-enable gate, and defensive
+  scope + SSRF validation of the target before ZAP is asked to fetch it — and maps
+  ZAP alerts onto the shared `Finding` contract (risk→severity, confidence, `CWE-*`).
+- New command `olympus themis api-scan` (sibling of `olympus themis run`) with the
+  same explicit states and `olympus.themis-result` document; the API key is read only
+  from `THEMIS_ZAP_API_KEY`, never a flag.
+- A real `olympus themis api-scan zap` run against the L3 target produced 44 findings
+  (reflected/DOM XSS, SQL injection, OS command injection); the signed result is in
+  `docs/verify/2026-12-28-api-zap-olympus/`. The other four API engines are declared
+  but report an honest "not implemented" error. ZAP's manifest keeps `adapter = None`.
+
 ### Added — API/daemon engine lab: OWASP ZAP over its REST API (QA-3)
 
 - `labs/api/zap_lab.sh` stands the ZAP daemon up on a scope-only `--internal`
