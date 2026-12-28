@@ -46,4 +46,60 @@
   {% endif %}
 </section>
 {% endif %}
+
+<section class="card">
+  <h2>{{ _("Public exposure analysis") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Analyze an authorized organization's public exposure offline. The live,
+    scope-gated query runs in the CLI (<code>olympus hermes exposure</code>); paste its recorded
+    response here — a GitHub code-search JSON body or an S3 bucket-listing XML — together with the
+    authorized scope. Results outside the scope are dropped, and any secret is shown
+    <strong>masked</strong>. This analyzer performs no network access.{% endtrans %}
+  </p>
+  {% if exp_error %}<p class="alert" role="alert">{{ exp_error }}</p>{% endif %}
+  <form method="post" action="/hermes/exposure">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="exp_scope">{{ _("Authorized scope (JSON)") }}</label>
+    <textarea id="exp_scope" name="scope" rows="4" required placeholder='{"github_owners": ["acmecorp"], "buckets": ["acme-backups"]}'>{{ exp_scope }}</textarea>
+    <label for="exp_kind">{{ _("Source") }}</label>
+    <select id="exp_kind" name="kind">
+      {% for value in exp_kinds %}
+      <option value="{{ value }}"{% if value == exp_kind %} selected{% endif %}>{{ value }}</option>
+      {% endfor %}
+    </select>
+    <label for="exp_bucket">{{ _("Bucket name") }} <span class="muted">{{ _("(only for an open-bucket listing)") }}</span></label>
+    <input id="exp_bucket" name="bucket" value="{{ exp_bucket }}" placeholder="acme-backups">
+    <label for="exp_payload">{{ _("Recorded response") }}</label>
+    <textarea id="exp_payload" name="payload" rows="8" required placeholder="{{ _('paste the recorded code-search JSON or bucket-listing XML') }}">{{ exp_payload }}</textarea>
+    <button type="submit">{{ _("Analyze exposure") }}</button>
+  </form>
+  {% if exposure is not none %}
+  <h3>{% trans trimmed exposures=exposure.exposures %}{{ exposures }} in-scope exposure(s){% endtrans %}</h3>
+  {% if exposure.code_hits %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Code exposures') }}"><table>
+    <thead><tr><th>{{ _("Repository") }}</th><th>{{ _("Path") }}</th><th>{{ _("Severity") }}</th><th>{{ _("Masked secrets") }}</th></tr></thead>
+    <tbody>{% for hit in exposure.code_hits %}<tr>
+      <td><code>{{ hit.repo }}</code></td>
+      <td>{{ hit.path }}</td>
+      <td>{{ hit.severity }}</td>
+      <td>{% for s in hit.secrets %}<code>{{ s.rule }}: {{ s.masked }}</code>{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% if exposure.bucket_objects %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Bucket objects') }}"><table>
+    <thead><tr><th>{{ _("Bucket") }}</th><th>{{ _("Object key") }}</th><th>{{ _("Size") }}</th></tr></thead>
+    <tbody>{% for obj in exposure.bucket_objects %}<tr>
+      <td><code>{{ obj.bucket }}</code></td>
+      <td>{{ obj.key }}</td>
+      <td>{{ obj.size }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% if not exposure.code_hits and not exposure.bucket_objects %}
+  <p class="muted">{{ _("No in-scope exposure was found in the recorded response.") }}</p>
+  {% endif %}
+  <ul class="muted">{% for note in exposure.limitations %}<li>{{ note }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
 {% endblock %}

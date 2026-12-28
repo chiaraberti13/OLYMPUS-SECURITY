@@ -79,6 +79,7 @@ WEB_ONLY: dict[str, str] = {
     "GET /explain": "empty form",
     "GET /helios": "empty form",
     "GET /hermes": "empty form",
+    "POST /hermes/exposure": "offline exposure analysis of recorded responses; it stores nothing",
     "GET /metis": "empty form",
     "POST /metis/screen": "offline sanctions screening; it stores nothing",
     "GET /minerva": "empty form",

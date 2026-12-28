@@ -581,6 +581,14 @@
       "scope": "hermes:read"
     },
     {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/hermes/exposure",
+      "request": "Body_hermes_exposure_hermes_exposure_post",
+      "response": null,
+      "scope": "hermes:read"
+    },
+    {
       "api_operation": "POST /api/v1/hermes/scan-text",
       "method": "POST",
       "path": "/hermes/scan",

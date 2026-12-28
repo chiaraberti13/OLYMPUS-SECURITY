@@ -3821,3 +3821,72 @@ def test_artemis_web_snapshot_gallery_drops_hostile_thumbnail(tmp_path: Path) ->
     # can appear there; what must not happen is it being rendered as an image.
     assert 'src="data:text/html' not in result.text
     assert "No inline thumbnail in the manifest." in result.text
+
+
+def test_hermes_web_exposure_analyzer_scope_gates_and_masks(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/hermes")
+    assert "Public exposure analysis" in page.text
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    # Synthetic JWT fixture (not a live credential) to prove masked redaction.
+    _exposure_jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJvbHkifQ.c3ludGhzaWduYXR1cmU"
+    payload = json.dumps(
+        {
+            "items": [
+                {
+                    "repository": {"full_name": "acmecorp/app"},
+                    "path": "prod.env",
+                    "html_url": "https://github.com/acmecorp/app/blob/main/prod.env",
+                    "text_matches": [{"fragment": f"T={_exposure_jwt}"}],
+                },
+                {"repository": {"full_name": "attacker/x"}, "path": "y", "html_url": "u"},
+            ]
+        }
+    )
+    result = client.post(
+        "/hermes/exposure",
+        data={
+            "csrf_token": token.group(1),
+            "scope": json.dumps({"github_owners": ["acmecorp"]}),
+            "kind": "github-code",
+            "payload": payload,
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "1 in-scope exposure(s)" in result.text
+    assert "<code>acmecorp/app</code>" in result.text
+    # The pasted payload is echoed in the textarea, but the out-of-scope repo
+    # must never appear as a rendered result row.
+    assert "<code>attacker/x</code>" not in result.text
+    # The operator's pasted payload is echoed in the textarea like every paste
+    # form, but the detected secret must only ever be rendered masked in the
+    # results region (after the form), never raw.
+    results_region = result.text.split("</textarea>")[-1]
+    assert _exposure_jwt not in results_region
+    assert "jwt" in results_region
+    assert "eyJh…" in results_region
+
+
+def test_hermes_web_exposure_analyzer_rejects_bad_scope_and_forged(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/hermes").text)
+    assert token is not None
+    bad = client.post(
+        "/hermes/exposure",
+        data={
+            "csrf_token": token.group(1),
+            "scope": "{bad",
+            "kind": "github-code",
+            "payload": "{}",
+        },
+    )
+    assert bad.status_code == 422
+    assert "valid JSON" in bad.text
+    forged = client.post(
+        "/hermes/exposure",
+        data={"csrf_token": "forged", "scope": "{}", "kind": "github-code", "payload": "{}"},
+    )
+    assert forged.status_code == 403

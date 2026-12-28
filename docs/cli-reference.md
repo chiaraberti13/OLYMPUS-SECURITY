@@ -903,6 +903,18 @@ Perform bounded TCP discovery only after scope authorization.
 | `--banner` | option | no | `False` | Read (never send) the greeting of services that speak first, to identify them. |
 | `--i-am-authorized` | option | no | `False` | Confirm documented authorization for this live scan. |
 
+### `olympus hermes exposure`
+
+Assess an authorized organization's public exposure (code search, open buckets).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--scope` | option | yes | — | Authorized exposure-scope JSON file. |
+| `--i-am-authorized` | option | no | `False` | Confirm documented authorization to assess this organization's exposure. |
+| `--github-token` | option | no | — | Token for GitHub code search (required by GitHub; never hard-code it). |
+| `--no-code` | option | no | `False` | Skip public code search. |
+| `--no-buckets` | option | no | `False` | Skip open-bucket listing. |
+
 ### `olympus hermes pre-commit`
 
 Scan staged (or given) files and block the commit on any finding.

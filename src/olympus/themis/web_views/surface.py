@@ -33,6 +33,7 @@ from olympus.artemis.http import HttpResponse
 from olympus.artemis.snapshot import SnapshotError, parse_gallery_manifest
 from olympus.core.i18n import msg
 from olympus.helios.scanner import identify_banner, is_risky, sanitize_banner, service_for
+from olympus.hermes.exposure import ExposureError, ExposureKind, analyze_recorded, load_scope
 from olympus.hermes.scanner import scan_text
 from olympus.proteus.campaign import validate_campaign_metadata
 from olympus.themis.web_context import WebContext, WebSession
@@ -66,6 +67,12 @@ _GRAPH_EXPORT_MAX_BYTES = 2_000_000
 
 #: Cap on a pasted Artemis snapshot gallery manifest (embeds base64 thumbnails).
 _SNAPSHOT_GALLERY_MAX_BYTES = 25_000_000
+
+#: Cap on a pasted recorded exposure response for the offline Hermes analyzer.
+_EXPOSURE_WEB_MAX_BYTES = 5_000_000
+
+#: The exposure sources the offline Web analyzer can parse.
+_EXPOSURE_KINDS: tuple[ExposureKind, ...] = ("github-code", "open-bucket")
 
 
 def register(router: APIRouter, web: WebContext) -> None:
@@ -626,12 +633,25 @@ def register(router: APIRouter, web: WebContext) -> None:
         path: str = "submitted",
         result: dict[str, object] | None = None,
         error: str | None = None,
+        exp_scope: str = "",
+        exp_kind: str = "github-code",
+        exp_bucket: str = "",
+        exp_payload: str = "",
+        exposure: dict[str, object] | None = None,
+        exp_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "text": text,
             "path": path,
             "result": result,
             "error": error,
+            "exp_scope": exp_scope,
+            "exp_kind": exp_kind,
+            "exp_bucket": exp_bucket,
+            "exp_payload": exp_payload,
+            "exposure": exposure,
+            "exp_error": exp_error,
+            "exp_kinds": _EXPOSURE_KINDS,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -677,6 +697,57 @@ def register(router: APIRouter, web: WebContext) -> None:
             request,
             "hermes.html",
             _hermes_context(session, text=text, path=label, result=result),
+        )
+
+    @router.post("/hermes/exposure", response_class=HTMLResponse, include_in_schema=False)
+    def hermes_exposure(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        scope: Annotated[str, Form()],
+        payload: Annotated[str, Form()],
+        kind: Annotated[str, Form()] = "github-code",
+        bucket: Annotated[str, Form()] = "",
+        session: WebSession = reads_hermes,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        normalized_kind: ExposureKind = "open-bucket" if kind == "open-bucket" else "github-code"
+
+        def _error(message: str) -> Response:
+            return web.page(
+                request,
+                "hermes.html",
+                _hermes_context(
+                    session,
+                    exp_scope=scope,
+                    exp_kind=normalized_kind,
+                    exp_bucket=bucket,
+                    exp_payload=payload,
+                    exp_error=message,
+                ),
+                code=422,
+            )
+
+        if len(payload.encode("utf-8")) > _EXPOSURE_WEB_MAX_BYTES:
+            return _error(msg("The recorded response exceeds the accepted size."))
+        try:
+            parsed_scope = load_scope(scope)
+            run = analyze_recorded(
+                parsed_scope, kind=normalized_kind, bucket=bucket, payload=payload
+            )
+        except ExposureError as exc:
+            return _error(str(exc))
+        return web.page(
+            request,
+            "hermes.html",
+            _hermes_context(
+                session,
+                exp_scope=scope,
+                exp_kind=normalized_kind,
+                exp_bucket=bucket,
+                exp_payload=payload,
+                exposure=run.manifest(),
+            ),
         )
 
     def _proteus_context(

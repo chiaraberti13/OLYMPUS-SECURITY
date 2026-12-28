@@ -1,0 +1,8 @@
+{
+  "schema_name": "olympus.hermes-exposure-scope",
+  "schema_version": "1.0.0",
+  "engagement_id": "ENG-2026-00001",
+  "github_owners": ["acmecorp"],
+  "domains": ["acme.example"],
+  "buckets": ["acme-backups", "acme-public-assets"]
+}

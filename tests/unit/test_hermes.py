@@ -594,3 +594,40 @@ def test_pre_commit_allowlist_suppresses_a_staged_secret(tmp_path: Path) -> None
     )
     result = runner.invoke(app, ["hermes", "pre-commit", str(leaky), "--allowlist", str(allowlist)])
     assert result.exit_code == 0, result.output
+
+
+def test_exposure_cli_requires_authorization(tmp_path: Path) -> None:
+    scope = tmp_path / "scope.json"
+    scope.write_text(json.dumps({"github_owners": ["acmecorp"]}), encoding="utf-8")
+    result = runner.invoke(
+        app, ["hermes", "exposure", "--scope", str(scope), "--no-code", "--no-buckets"]
+    )
+    assert result.exit_code == 4  # NOT_AUTHORIZED
+
+
+def test_exposure_cli_clean_run_exits_ok(tmp_path: Path) -> None:
+    scope = tmp_path / "scope.json"
+    scope.write_text(json.dumps({"github_owners": ["acmecorp"]}), encoding="utf-8")
+    result = runner.invoke(
+        app,
+        [
+            "hermes",
+            "exposure",
+            "--scope",
+            str(scope),
+            "--i-am-authorized",
+            "--no-code",
+            "--no-buckets",
+        ],
+    )
+    assert result.exit_code == 0
+    manifest = json.loads(result.stdout)
+    assert manifest["schema_name"] == "olympus.hermes-exposure"
+    assert manifest["exposures"] == 0
+
+
+def test_exposure_cli_rejects_empty_scope(tmp_path: Path) -> None:
+    scope = tmp_path / "scope.json"
+    scope.write_text(json.dumps({"github_owners": [], "buckets": []}), encoding="utf-8")
+    result = runner.invoke(app, ["hermes", "exposure", "--scope", str(scope), "--i-am-authorized"])
+    assert result.exit_code == 2  # USAGE

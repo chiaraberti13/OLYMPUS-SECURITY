@@ -772,6 +772,12 @@
     {
       "surface": "web",
       "method": "POST",
+      "path": "/hermes/exposure",
+      "handler": "hermes_exposure"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
       "path": "/hermes/scan",
       "handler": "hermes_scan"
     },

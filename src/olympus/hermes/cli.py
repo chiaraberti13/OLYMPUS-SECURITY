@@ -10,11 +10,25 @@ import typer
 
 from olympus.core.contracts import ContractCompatibilityError
 from olympus.core.coverage import RunStatus, classify_run_status, exit_code_for
-from olympus.core.execution import CancellationRequested, ExecutionPolicyError, safe_terminal_text
+from olympus.core.execution import (
+    AuthorizationRequiredError,
+    CancellationRequested,
+    ExecutionPolicyError,
+    safe_terminal_text,
+)
 from olympus.core.exit_codes import ExitCode
+from olympus.core.fileio import read_regular_text
+from olympus.core.http import UrllibHttpClient
 from olympus.core.i18n import msg, say
 from olympus.core.paths import output_path
 from olympus.hermes.application import SecretScanRequest, SecretScanService
+from olympus.hermes.exposure import (
+    ExposureError,
+    GitHubCodeSearchClient,
+    S3BucketClient,
+    assess_exposure,
+    load_scope,
+)
 from olympus.hermes.sarif import write_sarif
 from olympus.hermes.scanner import (
     DEFAULT_MAX_COMMITS,
@@ -27,6 +41,9 @@ from olympus.hermes.scanner import (
 
 app = typer.Typer(help="Hermes — secret and configuration scanner.", no_args_is_help=True)
 DEFAULT_OUTPUT = output_path("hermes-results.sarif")
+
+#: Cap on a pasted exposure-scope document.
+_EXPOSURE_SCOPE_MAX_BYTES = 1_000_000
 
 
 def _echo_safe(message: str, *, err: bool = False) -> None:
@@ -232,3 +249,83 @@ def pre_commit(
             "hermes: clean (%(scanned_files)s file(s) scanned)", scanned_files=outcome.scanned_files
         )
     )
+
+
+@app.command()
+def exposure(
+    scope: Path = typer.Option(..., "--scope", help="Authorized exposure-scope JSON file."),
+    authorized: bool = typer.Option(
+        False,
+        "--i-am-authorized",
+        help="Confirm documented authorization to assess this organization's exposure.",
+    ),
+    github_token: str = typer.Option(
+        "",
+        "--github-token",
+        envvar="OLYMPUS_GITHUB_TOKEN",
+        help="Token for GitHub code search (required by GitHub; never hard-code it).",
+    ),
+    skip_code: bool = typer.Option(False, "--no-code", help="Skip public code search."),
+    skip_buckets: bool = typer.Option(False, "--no-buckets", help="Skip open-bucket listing."),
+) -> None:
+    """Assess an authorized organization's public exposure (code search, open buckets).
+
+    This is a live, scope-gated assessment: it only queries for owners, domains
+    and buckets declared in the scope, and it reports secrets only in masked
+    form. Results print as a JSON manifest; findings exit with the findings code.
+    """
+    try:
+        document = read_regular_text(scope, max_bytes=_EXPOSURE_SCOPE_MAX_BYTES, label="scope")
+        parsed_scope = load_scope(document)
+    except (OSError, ExposureError) as exc:
+        _echo_safe(say("hermes: exposure scope error: %(exc)s", exc=str(exc)), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+    http = UrllibHttpClient()
+    code_client = (
+        GitHubCodeSearchClient(http=http, token=github_token)
+        if not skip_code and parsed_scope.github_owners
+        else None
+    )
+    bucket_client = S3BucketClient(http=http) if not skip_buckets and parsed_scope.buckets else None
+
+    try:
+        run = assess_exposure(
+            parsed_scope,
+            code_client=code_client,
+            bucket_client=bucket_client,
+            authorized=authorized,
+        )
+    except AuthorizationRequiredError as exc:
+        _echo_safe(say("hermes: exposure: %(exc)s", exc=str(exc)), err=True)
+        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+    except (ExposureError, ExecutionPolicyError) as exc:
+        _echo_safe(say("hermes: exposure: %(exc)s", exc=str(exc)), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+    import json
+
+    typer.echo(json.dumps(run.manifest(), indent=2, sort_keys=True))
+    for source, message in run.errors:
+        _echo_safe(
+            say(
+                "hermes: exposure source %(source)s failed: %(error)s", source=source, error=message
+            ),
+            err=True,
+        )
+    _echo_safe(
+        say(
+            "hermes: exposure found %(total)s item(s), %(secrets)s with secrets",
+            total=run.total,
+            secrets=run.with_secrets,
+        ),
+        err=True,
+    )
+    attempted = (1 if code_client else 0) + (len(parsed_scope.buckets) if bucket_client else 0)
+    all_failed = attempted > 0 and len(run.errors) >= attempted and run.total == 0
+    status = classify_run_status(
+        run.total,
+        partial=bool(run.errors) and not all_failed,
+        failed=all_failed,
+    )
+    raise typer.Exit(code=exit_code_for(status))

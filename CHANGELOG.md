@@ -11,6 +11,28 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Hermes authorized public-exposure assessment (EXPO-1)
+
+- New `src/olympus/hermes/exposure.py` and `olympus hermes exposure` discover
+  what of an **authorized** organization is already exposed publicly: secrets in
+  public repositories (code search) and objects in open cloud buckets. Every
+  query is constrained to an explicit `ExposureScope` (authorized GitHub owners,
+  domains and bucket names); any result outside the scope is dropped, so
+  third-party assets are never surfaced. Retrieved content is run through the
+  Hermes secret scanner and reported **masked** only — a raw value is never
+  stored or returned — so an exposure correlates directly with Hermes findings
+  (`Finding`, `Source.HERMES`). The network clients are injected `Protocol`
+  ports, so the scope/redaction/parsing logic is tested offline against recorded
+  responses, with thin live adapters (`GitHubCodeSearchClient`, `S3BucketClient`)
+  over the shared `HttpClient`. `assess_exposure` is fail-closed: it requires
+  documented authorization before any client is called, and records a per-source
+  failure instead of aborting the run. The CLI prints a JSON manifest and exits
+  findings/partial/failed/not-authorized/usage accordingly. The `/hermes` web
+  page gains an **offline** exposure analyzer (`POST /hermes/exposure`) that
+  parses a pasted recorded response against the authorized scope with no network
+  access. Example scope at `examples/input/hermes-exposure-scope.json`. Italian
+  translations added.
+
 ### Added — Artemis visual perimeter triage: authorized snapshot capture (ART-1)
 
 - New `src/olympus/artemis/snapshot.py` and `olympus artemis snapshot` render
