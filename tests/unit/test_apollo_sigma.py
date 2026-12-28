@@ -128,3 +128,123 @@ def test_cli_sigma_import_reports_an_unsupported_rule(tmp_path: Path) -> None:
     )
     assert result.exit_code == 2
     assert "field modifier not supported" in result.output
+
+
+# A realistic SigmaHQ-style corpus: a mix of rules that fall inside Apollo's
+# faithful exact-match subset and rules that use features outside it. The
+# importer must convert the faithful ones (with correct event_type, severity
+# and ATT&CK technique extraction) and refuse the rest with a specific reason,
+# never silently mistranslating a modifier, list, wildcard or compound condition.
+_CORPUS_FAITHFUL: list[tuple[str, str, str, list[str]]] = [
+    (
+        """title: WMI Process Creation
+id: aa
+level: medium
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection:
+        ParentImage: wmiprvse.exe
+    condition: selection
+tags:
+    - attack.t1047
+""",
+        "windows.process_creation",
+        "medium",
+        ["T1047"],
+    ),
+    (
+        """title: Linux Shell From Web Server
+id: bb
+level: critical
+logsource:
+    product: linux
+    service: auditd
+detection:
+    sel:
+        comm: bash
+        parent: nginx
+    condition: sel
+tags:
+    - attack.t1059.004
+""",
+        "linux.auditd",
+        "critical",
+        ["T1059.004"],
+    ),
+]
+
+_CORPUS_REFUSED: list[tuple[str, str]] = [
+    (
+        """title: Contains modifier
+logsource:
+    product: windows
+detection:
+    selection:
+        CommandLine|contains: mimikatz
+    condition: selection
+""",
+        "modifier not supported",
+    ),
+    (
+        """title: Value list OR
+logsource:
+    product: windows
+detection:
+    selection:
+        Image:
+            - a.exe
+            - b.exe
+    condition: selection
+""",
+        "value list",
+    ),
+    (
+        """title: Wildcard value
+logsource:
+    product: windows
+detection:
+    selection:
+        Image: C:\\\\Users\\\\*\\\\evil.exe
+    condition: selection
+""",
+        "wildcard",
+    ),
+    (
+        """title: Multi selection AND
+logsource:
+    product: windows
+detection:
+    selection1:
+        Image: a.exe
+    selection2:
+        User: SYSTEM
+    condition: selection1 and selection2
+""",
+        "single named selection",
+    ),
+]
+
+
+@pytest.mark.parametrize(("document", "event_type", "severity", "techniques"), _CORPUS_FAITHFUL)
+def test_corpus_faithful_rules_convert(
+    document: str, event_type: str, severity: str, techniques: list[str]
+) -> None:
+    rule = sigma_to_rule(document)
+    assert rule.event_type == event_type
+    assert rule.severity.value == severity
+    assert rule.mitre_attack == techniques
+
+
+@pytest.mark.parametrize(("document", "reason"), _CORPUS_REFUSED)
+def test_corpus_unsupported_rules_are_refused(document: str, reason: str) -> None:
+    with pytest.raises(SigmaImportError, match=reason):
+        sigma_to_rule(document)
+
+
+def test_corpus_attack_coverage_is_the_union_of_faithful_rules() -> None:
+    covered: set[str] = set()
+    for document, _event_type, _severity, _techniques in _CORPUS_FAITHFUL:
+        covered.update(sigma_to_rule(document).mitre_attack)
+    assert covered == {"T1047", "T1059.004"}

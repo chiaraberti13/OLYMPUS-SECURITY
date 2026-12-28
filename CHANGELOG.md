@@ -11,6 +11,21 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Sigma-import web page and realistic corpus test in Apollo (DET-1, partial)
+
+- The Apollo web surface (`/apollo`) gains a **Sigma-import** paste form at CLI/Web parity
+  with `olympus apollo sigma-import`: paste a Sigma rule, and the page converts the faithful
+  exact-match subset into an Apollo rule (showing id, title, event type, severity, ATT&CK
+  techniques and conditions) or refuses an unsupported rule (field modifier, value list,
+  wildcard, multiple selections, compound condition) with a specific reason and HTTP 422 —
+  never a silent mistranslation. CSRF-protected, offline, no rule pack required. Added a
+  realistic Sigma **corpus** test (`tests/unit/test_apollo_sigma.py`): faithful rules convert
+  with correct event type, severity and ATT&CK technique extraction; out-of-subset rules are
+  each refused with their reason; ATT&CK coverage is the union of the faithful rules. Italian
+  translations added. DET-1 stays PARTIAL; the residual for FEATURE_DONE is modifier/value-list/
+  wildcard/multi-selection support, which requires evolving the published `olympus.apollo-rule`
+  contract (1.0.0 → 1.1.0 with migration and an optional `matchers` field).
+
 ### Added — abuse.ch ThreatFox/URLhaus feed import in Metis (INTEL-1 complete)
 
 - New `src/olympus/metis/abusech.py` and `olympus metis case threatfox-import` /

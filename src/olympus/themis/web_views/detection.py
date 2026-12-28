@@ -13,6 +13,7 @@ from olympus.apollo.application import ApolloApplicationService
 from olympus.apollo.engine import evaluate_stream
 from olympus.apollo.ingest import SkippedLine, parse_access_log, parse_windows_json, parse_zeek_json
 from olympus.apollo.rules import DetectionRule
+from olympus.apollo.sigma import SigmaImportError, sigma_to_rule
 from olympus.core.i18n import msg
 from olympus.core.models import Alert, Event
 from olympus.metis.extraction import EXTRACTION_FORMATS, extract_from_source
@@ -65,6 +66,9 @@ def register(router: APIRouter, web: WebContext) -> None:
         alerts: list[Alert] | None = None,
         event_count: int = 0,
         error: str | None = None,
+        sigma_text: str = "",
+        sigma_rule: dict[str, object] | None = None,
+        sigma_error: str | None = None,
     ) -> dict[str, object]:
         rules = _apollo_rules()
         return {
@@ -77,6 +81,9 @@ def register(router: APIRouter, web: WebContext) -> None:
             "alerts": alerts,
             "event_count": event_count,
             "error": error,
+            "sigma_text": sigma_text,
+            "sigma_rule": sigma_rule,
+            "sigma_error": sigma_error,
             "can_run": "apollo:run" in session.scopes,
             "csrf_token": web.csrf_token(session.nonce),
         }
@@ -167,6 +174,52 @@ def register(router: APIRouter, web: WebContext) -> None:
                 skipped=skipped,
                 alerts=alerts,
                 event_count=len(parsed),
+            ),
+        )
+
+    @router.post("/apollo/sigma-import", response_class=HTMLResponse, include_in_schema=False)
+    def apollo_sigma_import(
+        request: Request,
+        sigma: Annotated[str, Form()],
+        csrf_token: Annotated[str, Form()],
+        session: WebSession = reads_apollo,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        if not 1 <= len(sigma.splitlines()) <= 1_000:
+            return web.page(
+                request,
+                "apollo.html",
+                _apollo_context(
+                    session,
+                    sigma_text=sigma,
+                    sigma_error=msg("Provide between 1 and 1000 lines of Sigma YAML."),
+                ),
+                code=422,
+            )
+        try:
+            rule = sigma_to_rule(sigma)
+        except SigmaImportError as exc:
+            return web.page(
+                request,
+                "apollo.html",
+                _apollo_context(session, sigma_text=sigma, sigma_error=str(exc)),
+                code=422,
+            )
+        return web.page(
+            request,
+            "apollo.html",
+            _apollo_context(
+                session,
+                sigma_text=sigma,
+                sigma_rule={
+                    "rule_id": rule.rule_id,
+                    "title": rule.title,
+                    "event_type": rule.event_type,
+                    "severity": rule.severity.value,
+                    "conditions": dict(rule.conditions),
+                    "mitre_attack": list(rule.mitre_attack),
+                },
             ),
         )
 

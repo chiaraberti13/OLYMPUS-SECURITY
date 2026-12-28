@@ -3446,3 +3446,71 @@ def test_missing_resources_are_explained_with_a_remedy(tmp_path: Path) -> None:
     page = client.get(f"/jobs/{job_id}").text
     assert "did not have enough memory or disk space" in page
     assert "1024 MiB" in page
+
+
+_SIGMA_FAITHFUL = """\
+title: Encoded PowerShell
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    Image: powershell.exe
+    CommandLine: encoded
+  condition: selection
+level: high
+tags:
+  - attack.t1059.001
+"""
+
+_SIGMA_UNSUPPORTED = """\
+title: Contains modifier
+logsource:
+  product: windows
+detection:
+  selection:
+    CommandLine|contains: whoami
+  condition: selection
+"""
+
+
+def test_apollo_web_sigma_import_converts_faithful_subset(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/apollo")
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    assert "Import a Sigma rule" in page.text
+    result = client.post(
+        "/apollo/sigma-import",
+        data={"csrf_token": token.group(1), "sigma": _SIGMA_FAITHFUL},
+    )
+    assert result.status_code == 200, result.text
+    assert "Converted Apollo rule" in result.text
+    assert "windows.sysmon" in result.text
+    assert "T1059.001" in result.text
+
+
+def test_apollo_web_sigma_import_refuses_unsupported_with_reason(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/apollo")
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    result = client.post(
+        "/apollo/sigma-import",
+        data={"csrf_token": token.group(1), "sigma": _SIGMA_UNSUPPORTED},
+    )
+    assert result.status_code == 422
+    assert "modifier not supported" in result.text
+
+
+def test_apollo_web_sigma_import_rejects_forged_csrf(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    client.get("/apollo")
+    result = client.post(
+        "/apollo/sigma-import",
+        data={"csrf_token": "forged", "sigma": _SIGMA_FAITHFUL},
+    )
+    assert result.status_code == 403

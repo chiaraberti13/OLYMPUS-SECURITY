@@ -14,6 +14,37 @@
   </p>
 </section>
 
+<section class="card">
+  <h2>{{ _("Import a Sigma rule") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Convert a <a href="https://sigmahq.io">Sigma</a> detection rule into an Apollo
+    rule with the same offline core as <code>olympus apollo sigma-import</code>. Only the faithful
+    exact-match subset is imported; field modifiers, value lists, wildcards, multiple selections and
+    compound conditions are refused with a reason rather than silently mistranslated. No network
+    access.{% endtrans %}
+  </p>
+  {% if sigma_error %}<p class="alert" role="alert">{{ sigma_error }}</p>{% endif %}
+  <form method="post" action="/apollo/sigma-import">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="sigma">{{ _("Sigma rule (YAML)") }}</label>
+    <textarea id="sigma" name="sigma" rows="12" required placeholder="title: ...&#10;logsource:&#10;  product: windows&#10;detection:&#10;  selection:&#10;    Image: powershell.exe&#10;  condition: selection">{{ sigma_text }}</textarea>
+    <button type="submit">{{ _("Convert to Apollo rule") }}</button>
+  </form>
+  {% if sigma_rule is not none %}
+  <h3>{{ _("Converted Apollo rule") }}</h3>
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Converted rule table') }}"><table>
+    <tbody>
+      <tr><th>{{ _("ID") }}</th><td><code>{{ sigma_rule.rule_id }}</code></td></tr>
+      <tr><th>{{ _("Title") }}</th><td>{{ sigma_rule.title }}</td></tr>
+      <tr><th>{{ _("Event type") }}</th><td><code>{{ sigma_rule.event_type }}</code></td></tr>
+      <tr><th>{{ _("Severity") }}</th><td>{{ sigma_rule.severity | label }}</td></tr>
+      <tr><th>{% trans trimmed %}ATT&amp;CK{% endtrans %}</th><td>{{ sigma_rule.mitre_attack | join(', ') or '—' }}</td></tr>
+      <tr><th>{{ _("Conditions") }}</th><td>{% for k, v in sigma_rule.conditions.items() %}<code>{{ k }} = {{ v }}</code>{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+
 {% if not configured %}
 <section class="card"><h2>{{ _("Not configured") }}</h2><p>{{ _("No Apollo rule pack is configured on this server.") }}</p></section>
 {% elif unavailable %}
