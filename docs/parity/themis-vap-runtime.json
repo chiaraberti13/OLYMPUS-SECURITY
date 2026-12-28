@@ -604,6 +604,12 @@
     {
       "surface": "web",
       "method": "POST",
+      "path": "/argus/device-exposure",
+      "handler": "argus_device_exposure"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
       "path": "/argus/graph-export",
       "handler": "argus_graph_export"
     },

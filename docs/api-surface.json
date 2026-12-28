@@ -359,6 +359,14 @@
     {
       "api_operation": null,
       "method": "POST",
+      "path": "/argus/device-exposure",
+      "request": "Body_argus_device_exposure_argus_device_exposure_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
       "path": "/argus/graph-export",
       "request": "Body_argus_graph_export_argus_graph_export_post",
       "response": null,

@@ -1,0 +1,7 @@
+{
+  "schema_name": "olympus.argus-device-scope",
+  "schema_version": "1.0.0",
+  "engagement_id": "ENG-2026-00001",
+  "networks": ["192.0.2.0/24", "198.51.100.0/24"],
+  "domains": ["acme.example"]
+}

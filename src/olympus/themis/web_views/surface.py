@@ -13,6 +13,9 @@ from olympus.argus.archive import ArchiveError, build_archive_intel, parse_cdx_r
 from olympus.argus.asn import AsnError, AsnParseError, build_asn_intel, parse_announced_prefixes
 from olympus.argus.breach import BreachError, build_breach_intel, parse_breach_response
 from olympus.argus.ct import CertificateTransparencyError, parse_crtsh_response
+from olympus.argus.devices import DeviceScopeError
+from olympus.argus.devices import analyze_recorded as analyze_devices
+from olympus.argus.devices import load_scope as load_device_scope
 from olympus.argus.graph import investigation_from_dict
 from olympus.argus.metadata import (
     MAX_FILE_BYTES,
@@ -71,6 +74,9 @@ _SNAPSHOT_GALLERY_MAX_BYTES = 25_000_000
 #: Cap on a pasted recorded exposure response for the offline Hermes analyzer.
 _EXPOSURE_WEB_MAX_BYTES = 5_000_000
 
+#: Cap on a pasted recorded host-search response for the offline device analyzer.
+_DEVICE_EXPOSURE_MAX_BYTES = 10_000_000
+
 #: The exposure sources the offline Web analyzer can parse.
 _EXPOSURE_KINDS: tuple[ExposureKind, ...] = ("github-code", "open-bucket")
 
@@ -113,6 +119,10 @@ def register(router: APIRouter, web: WebContext) -> None:
         gex_format: str = "graphml",
         gex_output: str | None = None,
         gex_error: str | None = None,
+        dev_scope: str = "",
+        dev_payload: str = "",
+        dev_result: dict[str, object] | None = None,
+        dev_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "domain": domain,
@@ -143,6 +153,10 @@ def register(router: APIRouter, web: WebContext) -> None:
             "gex_output": gex_output,
             "gex_error": gex_error,
             "gex_formats": _GRAPH_EXPORT_FORMATS,
+            "dev_scope": dev_scope,
+            "dev_payload": dev_payload,
+            "dev_result": dev_result,
+            "dev_error": dev_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -426,6 +440,40 @@ def register(router: APIRouter, web: WebContext) -> None:
             "argus.html",
             _argus_context(
                 session, gex_json=investigation, gex_format=fmt, gex_output=renderers[fmt]()
+            ),
+        )
+
+    @router.post("/argus/device-exposure", response_class=HTMLResponse, include_in_schema=False)
+    def argus_device_exposure(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        scope: Annotated[str, Form()],
+        payload: Annotated[str, Form()],
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+
+        def _fail(message: str) -> Response:
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(session, dev_scope=scope, dev_payload=payload, dev_error=message),
+                code=422,
+            )
+
+        if len(payload.encode("utf-8")) > _DEVICE_EXPOSURE_MAX_BYTES:
+            return _fail(msg("The recorded response exceeds the accepted size."))
+        try:
+            parsed_scope = load_device_scope(scope)
+            run = analyze_devices(parsed_scope, payload)
+        except DeviceScopeError as exc:
+            return _fail(str(exc))
+        return web.page(
+            request,
+            "argus.html",
+            _argus_context(
+                session, dev_scope=scope, dev_payload=payload, dev_result=run.manifest()
             ),
         )
 

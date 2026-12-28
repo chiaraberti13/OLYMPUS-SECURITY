@@ -276,4 +276,42 @@
   <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Converted graph') }}"><pre>{{ gex_output }}</pre></div>
   {% endif %}
 </section>
+
+<section class="card">
+  <h2>{{ _("Exposed device analysis") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Analyze an authorized organization's exposed devices offline. The live,
+    scope-gated query runs in the CLI (<code>olympus argus devices</code>); paste its recorded
+    host-search response (Shodan/Censys-style JSON) here with the authorized scope. Hosts outside
+    the scope are dropped, and only exposure metadata is shown — <strong>no device content</strong>.
+    This analyzer performs no network access.{% endtrans %}
+  </p>
+  {% if dev_error %}<p class="alert" role="alert">{{ dev_error }}</p>{% endif %}
+  <form method="post" action="/argus/device-exposure">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="dev_scope">{{ _("Authorized scope (JSON)") }}</label>
+    <textarea id="dev_scope" name="scope" rows="4" required placeholder='{"networks": ["192.0.2.0/24"], "domains": ["acme.example"]}'>{{ dev_scope }}</textarea>
+    <label for="dev_payload">{{ _("Recorded host-search response") }}</label>
+    <textarea id="dev_payload" name="payload" rows="8" required placeholder="{{ _('paste the recorded host-search JSON') }}">{{ dev_payload }}</textarea>
+    <button type="submit">{{ _("Analyze devices") }}</button>
+  </form>
+  {% if dev_result is not none %}
+  <h3>{% trans trimmed found=dev_result.devices_found, risky=dev_result.risky_devices %}{{ found }} in-scope device(s), {{ risky }} high-risk{% endtrans %}</h3>
+  {% if dev_result.devices %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Exposed devices') }}"><table>
+    <thead><tr><th>{{ _("Address") }}</th><th>{{ _("Port") }}</th><th>{{ _("Service") }}</th><th>{{ _("Device type") }}</th><th>{{ _("Severity") }}</th></tr></thead>
+    <tbody>{% for d in dev_result.devices %}<tr>
+      <td><code>{{ d.ip }}</code></td>
+      <td>{{ d.port }}/{{ d.transport }}</td>
+      <td>{{ d.service or d.product or "—" }}</td>
+      <td>{{ d.device_type or "—" }}</td>
+      <td>{{ d.severity }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ _("No in-scope device was found in the recorded response.") }}</p>
+  {% endif %}
+  <ul class="muted">{% for note in dev_result.limitations %}<li>{{ note }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
 {% endblock %}

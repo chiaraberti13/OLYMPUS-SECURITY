@@ -111,6 +111,22 @@
         "graph.py"
       ]
     },
+    "devices": {
+      "capabilities": [
+        "scope-gated-enumeration",
+        "passive-no-content-access",
+        "injected-search-port"
+      ],
+      "mapping": [
+        "devices.py"
+      ],
+      "options": [
+        "--scope",
+        "--i-am-authorized",
+        "--api-key",
+        "--provider-url"
+      ]
+    },
     "diff": {
       "options": [
         "before",

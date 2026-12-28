@@ -227,6 +227,17 @@ Analyze an investigation graph: clusters, pivot hubs and value correlations.
 | `--limit` | option | no | `10` | Top-N pivots to report. |
 | `--max-bytes` | option | no | `20000000` | — |
 
+### `olympus argus devices`
+
+Enumerate an authorized organization's exposed devices (Shodan/Censys-style).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--scope` | option | yes | — | Authorized device-scope JSON file. |
+| `--i-am-authorized` | option | no | `False` | Confirm documented authorization to enumerate this organization's exposure. |
+| `--api-key` | option | no | — | API key for the host-search provider (never hard-code it). |
+| `--provider-url` | option | no | — | Host-search endpoint (Shodan-compatible). |
+
 ### `olympus argus diff`
 
 Compare two Argus asset snapshots without performing network activity.

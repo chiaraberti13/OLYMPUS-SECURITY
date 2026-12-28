@@ -82,6 +82,14 @@ from olympus.argus.correlation import (
     pivots,
 )
 from olympus.argus.ct import CertificateTransparencyError, CrtShClient
+from olympus.argus.devices import (
+    DeviceScopeError,
+    ShodanHostSearchClient,
+    assess_devices,
+)
+from olympus.argus.devices import (
+    load_scope as load_device_scope,
+)
 from olympus.argus.dns_records import (
     RECORD_TYPES,
     DnsRecordError,
@@ -156,7 +164,9 @@ from olympus.argus.whois import (
     build_whois_asset,
     export_whois_report,
 )
-from olympus.core.execution import safe_terminal_text
+from olympus.core.coverage import classify_run_status, exit_code_for
+from olympus.core.execution import AuthorizationRequiredError as CoreAuthorizationRequiredError
+from olympus.core.execution import ExecutionPolicyError, safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import atomic_write_text, read_regular_text
 from olympus.core.http import UrllibHttpClient
@@ -1341,3 +1351,83 @@ def correlate(
             "ids": sorted(neighbors(graph, seed, hops=hops)),
         }
     typer.echo(json.dumps(report, indent=2, sort_keys=True))
+
+
+@app.command()
+def devices(
+    scope: Path = typer.Option(..., "--scope", help="Authorized device-scope JSON file."),
+    authorized: bool = typer.Option(
+        False,
+        "--i-am-authorized",
+        help="Confirm documented authorization to enumerate this organization's exposure.",
+    ),
+    api_key: str = typer.Option(
+        "",
+        "--api-key",
+        envvar="OLYMPUS_SHODAN_API_KEY",
+        help="API key for the host-search provider (never hard-code it).",
+    ),
+    provider_url: str = typer.Option(
+        "https://api.shodan.io/shodan/host/search",
+        "--provider-url",
+        help="Host-search endpoint (Shodan-compatible).",
+    ),
+) -> None:
+    """Enumerate an authorized organization's exposed devices (Shodan/Censys-style).
+
+    Passive and scope-gated: only hosts inside the scope's networks/domains are
+    reported, and no device content is accessed. Results print as a JSON
+    manifest; exposed devices exit with the findings code.
+    """
+    try:
+        document = read_regular_text(scope, max_bytes=1_000_000, label="scope")
+        parsed_scope = load_device_scope(document)
+    except (OSError, DeviceScopeError) as exc:
+        typer.echo(
+            safe_terminal_text(say("argus: device scope error: %(exc)s", exc=str(exc))), err=True
+        )
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+    if not api_key:
+        typer.echo(
+            safe_terminal_text(
+                msg("argus: an API key is required (--api-key / OLYMPUS_SHODAN_API_KEY)")
+            ),
+            err=True,
+        )
+        raise typer.Exit(code=ExitCode.USAGE)
+
+    client = ShodanHostSearchClient(http=UrllibHttpClient(), api_key=api_key, base_url=provider_url)
+    try:
+        run = assess_devices(parsed_scope, client=client, authorized=authorized)
+    except CoreAuthorizationRequiredError as exc:
+        typer.echo(safe_terminal_text(say("argus: devices: %(exc)s", exc=str(exc))), err=True)
+        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+    except (DeviceScopeError, ExecutionPolicyError) as exc:
+        typer.echo(safe_terminal_text(say("argus: devices: %(exc)s", exc=str(exc))), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+    typer.echo(json.dumps(run.manifest(), indent=2, sort_keys=True))
+    for query, message in run.errors:
+        typer.echo(
+            safe_terminal_text(
+                say("argus: devices query %(query)s failed: %(error)s", query=query, error=message)
+            ),
+            err=True,
+        )
+    typer.echo(
+        safe_terminal_text(
+            say(
+                "argus: %(total)s exposed device(s), %(risky)s high-risk",
+                total=run.total,
+                risky=run.risky,
+            )
+        ),
+        err=True,
+    )
+    attempted = len(parsed_scope.networks) + len(parsed_scope.domains)
+    all_failed = attempted > 0 and len(run.errors) >= attempted and run.total == 0
+    status = classify_run_status(
+        run.total, partial=bool(run.errors) and not all_failed, failed=all_failed
+    )
+    raise typer.Exit(code=exit_code_for(status))

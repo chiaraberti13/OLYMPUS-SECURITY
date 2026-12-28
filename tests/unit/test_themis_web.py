@@ -3890,3 +3890,60 @@ def test_hermes_web_exposure_analyzer_rejects_bad_scope_and_forged(tmp_path: Pat
         data={"csrf_token": "forged", "scope": "{}", "kind": "github-code", "payload": "{}"},
     )
     assert forged.status_code == 403
+
+
+def test_argus_web_device_analyzer_scope_gates_and_hides_content(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/argus")
+    assert "Exposed device analysis" in page.text
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    payload = json.dumps(
+        {
+            "matches": [
+                {
+                    "ip_str": "192.0.2.10",
+                    "port": 554,
+                    "product": "Hikvision",
+                    "devicetype": "webcam",
+                    "hostnames": ["cam1.acme.example"],
+                    "data": "RTSP SECRET-BANNER",
+                    "_shodan": {"module": "rtsp"},
+                },
+                {"ip_str": "8.8.8.8", "port": 53, "hostnames": ["dns.google"], "data": "x"},
+            ]
+        }
+    )
+    result = client.post(
+        "/argus/device-exposure",
+        data={
+            "csrf_token": token.group(1),
+            "scope": json.dumps({"networks": ["192.0.2.0/24"]}),
+            "payload": payload,
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "1 in-scope device(s)" in result.text
+    assert "<code>192.0.2.10</code>" in result.text
+    assert "<code>8.8.8.8</code>" not in result.text  # out of scope, dropped from results
+    results_region = result.text.split("</textarea>")[-1]
+    assert "SECRET-BANNER" not in results_region  # device content never rendered
+
+
+def test_argus_web_device_analyzer_rejects_bad_and_forged(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/argus").text)
+    assert token is not None
+    bad = client.post(
+        "/argus/device-exposure",
+        data={"csrf_token": token.group(1), "scope": "{bad", "payload": "{}"},
+    )
+    assert bad.status_code == 422
+    assert "valid JSON" in bad.text
+    forged = client.post(
+        "/argus/device-exposure",
+        data={"csrf_token": "forged", "scope": "{}", "payload": "{}"},
+    )
+    assert forged.status_code == 403

@@ -11,6 +11,37 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Argus scope-gated exposed-device discovery (OSINT-7)
+
+- New `src/olympus/argus/devices.py` and `olympus argus devices` enumerate an
+  **authorized** organization's exposed devices, cameras and IoT from an
+  internet-wide index (Shodan/Censys-style), to shrink attack surface. Every
+  query is constrained to a `DeviceScope` (authorized CIDR networks and
+  domains); a record whose address is not in an authorized network and whose
+  hostname is not under an authorized domain is dropped, so third-party devices
+  are never reported. **No device content is accessed** — only exposure
+  metadata (address, port, transport, service, device type) is kept; banners,
+  response bodies, screenshots and certificates are discarded. High-risk
+  services/ports (telnet, RDP, VNC, SMB, FTP, RTSP, …) are flagged HIGH. The
+  search client is an injected `Protocol` port, so the scope/parse logic is
+  tested offline against recorded responses, with a thin live adapter
+  (`ShodanHostSearchClient`) over the shared `HttpClient`. `assess_devices` is
+  fail-closed (authorization required first), de-dupes by address:port, and
+  records a per-query failure instead of aborting; results correlate with
+  `Finding` (`Source.ARGUS`). The CLI prints a JSON manifest and exits
+  findings/partial/failed/not-authorized/usage. The `/argus` web page gains an
+  **offline** exposed-device analyzer (`POST /argus/device-exposure`) that
+  parses a pasted recorded response against the scope with no network access.
+  Example scope at `examples/input/argus-devices.json`. Italian translations
+  added.
+
+### Fixed
+
+- The EXPO-1 example scope was shipped as `hermes-exposure-scope.json`, which the
+  shipped-example scope validator matched by its `*-scope.json` glob and could
+  not validate (it is a Pydantic exposure scope, not a generic `olympus scope`
+  document). Renamed to `examples/input/hermes-exposure.json`.
+
 ### Added — Hermes authorized public-exposure assessment (EXPO-1)
 
 - New `src/olympus/hermes/exposure.py` and `olympus hermes exposure` discover
@@ -30,7 +61,7 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
   findings/partial/failed/not-authorized/usage accordingly. The `/hermes` web
   page gains an **offline** exposure analyzer (`POST /hermes/exposure`) that
   parses a pasted recorded response against the authorized scope with no network
-  access. Example scope at `examples/input/hermes-exposure-scope.json`. Italian
+  access. Example scope at `examples/input/hermes-exposure.json`. Italian
   translations added.
 
 ### Added — Artemis visual perimeter triage: authorized snapshot capture (ART-1)
