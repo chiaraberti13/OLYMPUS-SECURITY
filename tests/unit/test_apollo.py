@@ -78,7 +78,7 @@ def test_rule_contract_migrates_legacy_but_rejects_partial_or_empty(tmp_path: Pa
     legacy_path.write_text(json.dumps(legacy_payload), encoding="utf-8")
     migrated = load_rule(legacy_path)
     assert migrated.schema_name == "olympus.apollo-rule"
-    assert migrated.schema_version == "1.0.0"
+    assert migrated.schema_version == "1.1.0"
 
     payload = migrated.model_dump(mode="json")
     payload.pop("schema_version")

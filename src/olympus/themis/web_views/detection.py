@@ -218,6 +218,10 @@ def register(router: APIRouter, web: WebContext) -> None:
                     "event_type": rule.event_type,
                     "severity": rule.severity.value,
                     "conditions": dict(rule.conditions),
+                    "matchers": [
+                        {"field": m.field, "op": m.op, "values": list(m.values)}
+                        for m in rule.matchers
+                    ],
                     "mitre_attack": list(rule.mitre_attack),
                 },
             ),

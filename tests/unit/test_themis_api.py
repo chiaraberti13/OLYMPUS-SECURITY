@@ -368,7 +368,7 @@ def test_apollo_rules_and_evaluation_are_versioned_and_deterministic(tmp_path: P
     listed = client.get("/api/v1/apollo/rules", headers=AUTH)
     assert listed.status_code == 200
     assert listed.json()["schema_name"] == "olympus.apollo-rule-list"
-    assert listed.json()["schema_version"] == "1.0.0"
+    assert listed.json()["schema_version"] == "1.1.0"
     assert listed.json()["rules"][0]["rule_id"] == "APL-API-TEST"
 
     evaluated = client.post(

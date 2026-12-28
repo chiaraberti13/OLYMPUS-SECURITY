@@ -59,25 +59,42 @@ def test_parser_rejects_tabs_and_flow_collections() -> None:
     [
         (
             "title: x\nlogsource:\n    product: windows\ndetection:\n"
-            "    selection:\n        CommandLine|contains: whoami\n    condition: selection\n",
-            "field modifier not supported",
-        ),
-        (
-            "title: x\nlogsource:\n    product: windows\ndetection:\n"
-            "    selection:\n        Image:\n            - a.exe\n            - b.exe\n"
-            "    condition: selection\n",
-            "value list",
+            "    selection:\n        Image: a.exe\n    filter:\n        User: s\n"
+            "    condition: selection or filter\n",
+            "unsupported condition",
         ),
         (
             "title: x\nlogsource:\n    product: windows\ndetection:\n"
             "    selection:\n        Image: a.exe\n    filter:\n        User: s\n"
             "    condition: selection and not filter\n",
-            "single named selection",
+            "unsupported condition",
         ),
         (
             "title: x\nlogsource:\n    product: windows\ndetection:\n"
-            "    selection:\n        Image: '*.exe'\n    condition: selection\n",
-            "wildcard",
+            "    selection:\n        CommandLine|contains|all: whoami\n    condition: selection\n",
+            "compound field modifier",
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        CommandLine|re: whoami\n    condition: selection\n",
+            "field modifier not supported",
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        Image:\n            - a.exe\n            - 'b*.exe'\n"
+            "    condition: selection\n",
+            "mixing wildcard and exact",
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        CommandLine|contains: 'who*mi'\n    condition: selection\n",
+            "wildcard inside",
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    sel1:\n        Image: a.exe\n    sel2:\n        Image: b.exe\n"
+            "    condition: sel1 and sel2\n",
+            "more than once across",
         ),
         (
             "title: x\ndetection:\n    selection:\n        Image: a.exe\n"
@@ -95,6 +112,91 @@ def test_parser_rejects_tabs_and_flow_collections() -> None:
 def test_unfaithful_sigma_is_refused_with_a_reason(document: str, expected: str) -> None:
     with pytest.raises(SigmaImportError, match=expected):
         sigma_to_rule(document)
+
+
+@pytest.mark.parametrize(
+    ("document", "field", "op", "values"),
+    [
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        CommandLine|contains: mimikatz\n    condition: selection\n",
+            "CommandLine",
+            "contains",
+            ["mimikatz"],
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        Image|endswith: \\powershell.exe\n    condition: selection\n",
+            "Image",
+            "endswith",
+            ["\\powershell.exe"],
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        Image:\n            - a.exe\n            - b.exe\n"
+            "    condition: selection\n",
+            "Image",
+            "equals",
+            ["a.exe", "b.exe"],
+        ),
+        (
+            "title: x\nlogsource:\n    product: windows\ndetection:\n"
+            "    selection:\n        Image: 'C:\\Users\\*\\evil.exe'\n    condition: selection\n",
+            "Image",
+            "wildcard",
+            ["C:\\Users\\*\\evil.exe"],
+        ),
+    ],
+)
+def test_widened_subset_converts_to_matchers(
+    document: str, field: str, op: str, values: list[str]
+) -> None:
+    rule = sigma_to_rule(document)
+    assert rule.conditions == {}
+    assert len(rule.matchers) == 1
+    matcher = rule.matchers[0]
+    assert matcher.field == field
+    assert matcher.op == op
+    assert matcher.values == values
+
+
+def test_multi_selection_and_merges_disjoint_fields() -> None:
+    document = (
+        "title: x\nlogsource:\n    product: windows\n    service: sysmon\ndetection:\n"
+        "    image:\n        Image: powershell.exe\n"
+        "    cmd:\n        CommandLine|contains: encoded\n"
+        "    condition: image and cmd\n"
+    )
+    rule = sigma_to_rule(document)
+    assert rule.conditions == {"Image": "powershell.exe"}
+    assert [(m.field, m.op, m.values) for m in rule.matchers] == [
+        ("CommandLine", "contains", ["encoded"])
+    ]
+
+
+def test_converted_matcher_rule_evaluates_against_telemetry() -> None:
+    from olympus.apollo.engine import evaluate
+    from olympus.core.enums import Source
+    from olympus.core.models import Event
+
+    document = (
+        "title: Encoded command\nlogsource:\n    product: windows\n    service: sysmon\n"
+        "detection:\n    selection:\n        CommandLine|contains: -enc\n"
+        "    condition: selection\nlevel: high\ntags:\n    - attack.t1059.001\n"
+    )
+    rule = sigma_to_rule(document)
+    hit = Event(
+        event_type="windows.sysmon",
+        source=Source.APOLLO,
+        attributes={"CommandLine": "powershell.exe -EncodedCommand ZQBjAGgA"},
+    )
+    miss = Event(
+        event_type="windows.sysmon",
+        source=Source.APOLLO,
+        attributes={"CommandLine": "powershell.exe -File run.ps1"},
+    )
+    assert len(evaluate([rule], hit)) == 1
+    assert evaluate([rule], miss) == []
 
 
 def test_cli_sigma_import_writes_a_loadable_apollo_rule(tmp_path: Path) -> None:
@@ -120,21 +222,23 @@ def test_cli_sigma_import_reports_an_unsupported_rule(tmp_path: Path) -> None:
     sigma = tmp_path / "rule.yml"
     sigma.write_text(
         "title: x\nlogsource:\n    product: windows\ndetection:\n"
-        "    selection:\n        CommandLine|contains: whoami\n    condition: selection\n",
+        "    selection:\n        Image: a.exe\n    filter:\n        User: s\n"
+        "    condition: selection or filter\n",
         encoding="utf-8",
     )
     result = runner.invoke(
         app, ["apollo", "sigma-import", str(sigma), "--output", str(tmp_path / "out.json")]
     )
     assert result.exit_code == 2
-    assert "field modifier not supported" in result.output
+    assert "unsupported condition operator" in result.output
 
 
 # A realistic SigmaHQ-style corpus: a mix of rules that fall inside Apollo's
-# faithful exact-match subset and rules that use features outside it. The
-# importer must convert the faithful ones (with correct event_type, severity
+# faithful subset (exact match, single modifiers, value lists, wildcards and an
+# ``and`` of disjoint selections) and rules that use features still outside it.
+# The importer must convert the faithful ones (with correct event_type, severity
 # and ATT&CK technique extraction) and refuse the rest with a specific reason,
-# never silently mistranslating a modifier, list, wildcard or compound condition.
+# never silently mistranslating a compound modifier, mixed list or or/not logic.
 _CORPUS_FAITHFUL: list[tuple[str, str, str, list[str]]] = [
     (
         """title: WMI Process Creation
@@ -177,52 +281,52 @@ tags:
 
 _CORPUS_REFUSED: list[tuple[str, str]] = [
     (
-        """title: Contains modifier
+        """title: Or logic
 logsource:
     product: windows
 detection:
     selection:
-        CommandLine|contains: mimikatz
-    condition: selection
+        Image: a.exe
+    filter:
+        User: SYSTEM
+    condition: selection or filter
 """,
-        "modifier not supported",
+        "unsupported condition operator",
     ),
     (
-        """title: Value list OR
+        """title: Compound modifier
+logsource:
+    product: windows
+detection:
+    selection:
+        CommandLine|contains|all: mimikatz
+    condition: selection
+""",
+        "compound field modifier",
+    ),
+    (
+        """title: Unsupported regex modifier
+logsource:
+    product: windows
+detection:
+    selection:
+        CommandLine|re: ^whoami$
+    condition: selection
+""",
+        "field modifier not supported",
+    ),
+    (
+        """title: Mixed wildcard and exact list
 logsource:
     product: windows
 detection:
     selection:
         Image:
             - a.exe
-            - b.exe
+            - 'b*.exe'
     condition: selection
 """,
-        "value list",
-    ),
-    (
-        """title: Wildcard value
-logsource:
-    product: windows
-detection:
-    selection:
-        Image: C:\\\\Users\\\\*\\\\evil.exe
-    condition: selection
-""",
-        "wildcard",
-    ),
-    (
-        """title: Multi selection AND
-logsource:
-    product: windows
-detection:
-    selection1:
-        Image: a.exe
-    selection2:
-        User: SYSTEM
-    condition: selection1 and selection2
-""",
-        "single named selection",
+        "mixing wildcard and exact",
     ),
 ]
 

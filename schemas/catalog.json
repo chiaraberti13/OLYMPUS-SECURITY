@@ -24,16 +24,16 @@
     {
       "direction": "shared",
       "name": "olympus.apollo-rule",
-      "path": "contracts/olympus.apollo-rule/1.0.0.schema.json",
-      "schema_version": "1.0.0",
-      "sha256": "2a86f47635257c791b18ae0674b116508d095c2dd9300580027529bfef2d0051"
+      "path": "contracts/olympus.apollo-rule/1.1.0.schema.json",
+      "schema_version": "1.1.0",
+      "sha256": "e74b93b2400a6ba2ef75376ce119306dde30b113f0ca968435c0b2aaac6870f8"
     },
     {
       "direction": "output",
       "name": "olympus.apollo-rule-list",
-      "path": "contracts/olympus.apollo-rule-list/1.0.0.schema.json",
-      "schema_version": "1.0.0",
-      "sha256": "c930a6f7e150d180946e923c5b202787b053caf3a4d8eef683ee44961ab0cc01"
+      "path": "contracts/olympus.apollo-rule-list/1.1.0.schema.json",
+      "schema_version": "1.1.0",
+      "sha256": "821aacf948ededafbfe4e1134b79c33c3b06b0134d58043f80085445c862d614"
     },
     {
       "direction": "output",

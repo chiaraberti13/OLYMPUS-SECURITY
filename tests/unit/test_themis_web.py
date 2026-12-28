@@ -3456,7 +3456,7 @@ logsource:
 detection:
   selection:
     Image: powershell.exe
-    CommandLine: encoded
+    CommandLine|contains: encoded
   condition: selection
 level: high
 tags:
@@ -3464,13 +3464,15 @@ tags:
 """
 
 _SIGMA_UNSUPPORTED = """\
-title: Contains modifier
+title: Or logic
 logsource:
   product: windows
 detection:
   selection:
-    CommandLine|contains: whoami
-  condition: selection
+    Image: a.exe
+  filter:
+    User: SYSTEM
+  condition: selection or filter
 """
 
 
@@ -3489,6 +3491,8 @@ def test_apollo_web_sigma_import_converts_faithful_subset(tmp_path: Path) -> Non
     assert "Converted Apollo rule" in result.text
     assert "windows.sysmon" in result.text
     assert "T1059.001" in result.text
+    # The |contains modifier is imported as a matcher, not a silent exact match.
+    assert "CommandLine contains encoded" in result.text
 
 
 def test_apollo_web_sigma_import_refuses_unsupported_with_reason(tmp_path: Path) -> None:
@@ -3502,7 +3506,7 @@ def test_apollo_web_sigma_import_refuses_unsupported_with_reason(tmp_path: Path)
         data={"csrf_token": token.group(1), "sigma": _SIGMA_UNSUPPORTED},
     )
     assert result.status_code == 422
-    assert "modifier not supported" in result.text
+    assert "unsupported condition operator" in result.text
 
 
 def test_apollo_web_sigma_import_rejects_forged_csrf(tmp_path: Path) -> None:

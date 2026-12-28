@@ -11,6 +11,28 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Changed — Apollo rule contract evolved to 1.1.0 with faithful Sigma matchers (DET-1 complete)
+
+- The published `olympus.apollo-rule` contract is now **1.1.0**. Alongside the
+  existing exact, case-sensitive `conditions`, a rule may carry `matchers`: a new
+  `FieldMatch` predicate with an operator (`equals`, `contains`, `startswith`,
+  `endswith`, `wildcard`). Evaluation ANDs all matchers (and all conditions) and
+  ORs the values within a matcher; `contains`/`startswith`/`endswith`/`wildcard`
+  are case-insensitive, `equals` stays case-sensitive. A rule still needs at
+  least one predicate. Older `1.0.0` rules (and header-less rules) are migrated
+  deterministically in place on load — only the version field changes, since
+  `matchers` is an omitted optional — so no stored or bundled rule becomes
+  unreadable. `ApolloRuleList` is bumped to `1.1.0` to match; schema goldens and
+  the catalog were regenerated and the superseded `1.0.0` schema files removed.
+- The Sigma importer (`olympus apollo sigma-import` and the `/apollo` web page)
+  now faithfully converts the widened subset: `|contains`/`|startswith`/
+  `|endswith` modifiers, value lists (OR), `*`/`?` wildcards, and an `and` of
+  selections with disjoint fields. It still refuses — with a specific reason —
+  compound modifier chains, unsupported modifiers (`|re`, `|base64`, `|cidr`,
+  ...), lists mixing wildcard and exact values, `or`/`not`/`1 of`/`all of`/
+  aggregation conditions, and a field repeated across and-ed selections, rather
+  than mistranslating them. The web result shows both conditions and matchers.
+
 ### Added — Sigma-import web page and realistic corpus test in Apollo (DET-1, partial)
 
 - The Apollo web surface (`/apollo`) gains a **Sigma-import** paste form at CLI/Web parity

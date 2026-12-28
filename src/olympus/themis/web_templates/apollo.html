@@ -39,7 +39,8 @@
       <tr><th>{{ _("Event type") }}</th><td><code>{{ sigma_rule.event_type }}</code></td></tr>
       <tr><th>{{ _("Severity") }}</th><td>{{ sigma_rule.severity | label }}</td></tr>
       <tr><th>{% trans trimmed %}ATT&amp;CK{% endtrans %}</th><td>{{ sigma_rule.mitre_attack | join(', ') or '—' }}</td></tr>
-      <tr><th>{{ _("Conditions") }}</th><td>{% for k, v in sigma_rule.conditions.items() %}<code>{{ k }} = {{ v }}</code>{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>
+      <tr><th>{{ _("Conditions") }}</th><td>{% for k, v in sigma_rule.conditions.items() %}<code>{{ k }} = {{ v }}</code>{% if not loop.last %}; {% endif %}{% else %}—{% endfor %}</td></tr>
+      <tr><th>{{ _("Matchers") }}</th><td>{% for m in sigma_rule.matchers %}<code>{{ m['field'] }} {{ m['op'] }} {{ m['values'] | join(' | ') }}</code>{% if not loop.last %}; {% endif %}{% else %}—{% endfor %}</td></tr>
     </tbody>
   </table></div>
   {% endif %}

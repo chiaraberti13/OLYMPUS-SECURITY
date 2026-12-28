@@ -426,6 +426,46 @@
   },
   "olympus.apollo-rule": {
     "$defs": {
+      "FieldMatch": {
+        "additionalProperties": false,
+        "description": "One non-exact field predicate: a Sigma modifier, value list or wildcard.\n\n``conditions`` remains the exact, case-sensitive ``field == value`` core.\nA matcher widens that to the faithful Sigma string subset without ever\nguessing: ``equals`` keeps exact, case-sensitive equality (used for value\nlists, which OR their values); ``contains``/``startswith``/``endswith`` are\ncase-insensitive substring tests (Sigma's default for those modifiers);\n``wildcard`` compiles ``*``/``?`` to an anchored, case-insensitive pattern.\nA matcher matches an event when *any* of its values matches under ``op``.",
+        "properties": {
+          "field": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "equals",
+              "contains",
+              "startswith",
+              "endswith",
+              "wildcard"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "values"
+        ],
+        "title": "FieldMatch",
+        "type": "object"
+      },
       "Severity": {
         "description": "Normalized severity scale shared by findings, alerts and reports.",
         "enum": [
@@ -447,7 +487,6 @@
           "type": "string"
         },
         "maxProperties": 64,
-        "minProperties": 1,
         "title": "Conditions",
         "type": "object"
       },
@@ -457,6 +496,14 @@
         "pattern": "^[A-Za-z0-9_.-]+$",
         "title": "Event Type",
         "type": "string"
+      },
+      "matchers": {
+        "items": {
+          "$ref": "#/$defs/FieldMatch"
+        },
+        "maxItems": 64,
+        "title": "Matchers",
+        "type": "array"
       },
       "mitre_attack": {
         "items": {
@@ -479,8 +526,8 @@
         "type": "string"
       },
       "schema_version": {
-        "const": "1.0.0",
-        "default": "1.0.0",
+        "const": "1.1.0",
+        "default": "1.1.0",
         "title": "Schema Version",
         "type": "string"
       },
@@ -498,8 +545,7 @@
     "required": [
       "rule_id",
       "title",
-      "event_type",
-      "conditions"
+      "event_type"
     ],
     "title": "DetectionRule",
     "type": "object"
@@ -515,7 +561,6 @@
               "type": "string"
             },
             "maxProperties": 64,
-            "minProperties": 1,
             "title": "Conditions",
             "type": "object"
           },
@@ -525,6 +570,14 @@
             "pattern": "^[A-Za-z0-9_.-]+$",
             "title": "Event Type",
             "type": "string"
+          },
+          "matchers": {
+            "items": {
+              "$ref": "#/$defs/FieldMatch"
+            },
+            "maxItems": 64,
+            "title": "Matchers",
+            "type": "array"
           },
           "mitre_attack": {
             "items": {
@@ -547,8 +600,8 @@
             "type": "string"
           },
           "schema_version": {
-            "const": "1.0.0",
-            "default": "1.0.0",
+            "const": "1.1.0",
+            "default": "1.1.0",
             "title": "Schema Version",
             "type": "string"
           },
@@ -566,10 +619,49 @@
         "required": [
           "rule_id",
           "title",
-          "event_type",
-          "conditions"
+          "event_type"
         ],
         "title": "DetectionRule",
+        "type": "object"
+      },
+      "FieldMatch": {
+        "additionalProperties": false,
+        "description": "One non-exact field predicate: a Sigma modifier, value list or wildcard.\n\n``conditions`` remains the exact, case-sensitive ``field == value`` core.\nA matcher widens that to the faithful Sigma string subset without ever\nguessing: ``equals`` keeps exact, case-sensitive equality (used for value\nlists, which OR their values); ``contains``/``startswith``/``endswith`` are\ncase-insensitive substring tests (Sigma's default for those modifiers);\n``wildcard`` compiles ``*``/``?`` to an anchored, case-insensitive pattern.\nA matcher matches an event when *any* of its values matches under ``op``.",
+        "properties": {
+          "field": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "equals",
+              "contains",
+              "startswith",
+              "endswith",
+              "wildcard"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "values"
+        ],
+        "title": "FieldMatch",
         "type": "object"
       },
       "Severity": {
@@ -606,8 +698,8 @@
         "type": "string"
       },
       "schema_version": {
-        "const": "1.0.0",
-        "default": "1.0.0",
+        "const": "1.1.0",
+        "default": "1.1.0",
         "title": "Schema Version",
         "type": "string"
       }

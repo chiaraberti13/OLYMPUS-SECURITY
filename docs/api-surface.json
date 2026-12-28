@@ -13,7 +13,7 @@
       "method": "GET",
       "path": "/api/v1/apollo/rules",
       "request": null,
-      "response": "olympus.apollo-rule-list 1.0.0",
+      "response": "olympus.apollo-rule-list 1.1.0",
       "scope": "apollo:read"
     },
     {
@@ -294,9 +294,41 @@
     },
     {
       "api_operation": null,
+      "method": "POST",
+      "path": "/apollo/sigma-import",
+      "request": "Body_apollo_sigma_import_apollo_sigma_import_post",
+      "response": null,
+      "scope": "apollo:read"
+    },
+    {
+      "api_operation": null,
       "method": "GET",
       "path": "/argus",
       "request": null,
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/argus/archive",
+      "request": "Body_argus_archive_argus_archive_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/argus/asn",
+      "request": "Body_argus_asn_argus_asn_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/argus/breach",
+      "request": "Body_argus_breach_argus_breach_post",
       "response": null,
       "scope": "argus:read"
     },
@@ -305,6 +337,22 @@
       "method": "POST",
       "path": "/argus/ct-subdomains",
       "request": "Body_argus_ct_subdomains_argus_ct_subdomains_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/argus/metadata",
+      "request": "Body_argus_metadata_argus_metadata_post",
+      "response": null,
+      "scope": "argus:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/argus/reputation",
+      "request": "Body_argus_reputation_argus_reputation_post",
       "response": null,
       "scope": "argus:read"
     },

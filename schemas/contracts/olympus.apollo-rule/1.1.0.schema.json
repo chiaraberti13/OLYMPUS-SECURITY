@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "FieldMatch": {
+      "additionalProperties": false,
+      "description": "One non-exact field predicate: a Sigma modifier, value list or wildcard.\n\n``conditions`` remains the exact, case-sensitive ``field == value`` core.\nA matcher widens that to the faithful Sigma string subset without ever\nguessing: ``equals`` keeps exact, case-sensitive equality (used for value\nlists, which OR their values); ``contains``/``startswith``/``endswith`` are\ncase-insensitive substring tests (Sigma's default for those modifiers);\n``wildcard`` compiles ``*``/``?`` to an anchored, case-insensitive pattern.\nA matcher matches an event when *any* of its values matches under ``op``.",
+      "properties": {
+        "field": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "title": "Field",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "equals",
+            "contains",
+            "startswith",
+            "endswith",
+            "wildcard"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "field",
+        "op",
+        "values"
+      ],
+      "title": "FieldMatch",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "Normalized severity scale shared by findings, alerts and reports.",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "$id": "urn:olympus:schema:olympus.apollo-rule:1.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A minimal portable detection rule expressed as YAML-compatible JSON.",
+  "properties": {
+    "conditions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 64,
+      "title": "Conditions",
+      "type": "object"
+    },
+    "event_type": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "title": "Event Type",
+      "type": "string"
+    },
+    "matchers": {
+      "items": {
+        "$ref": "#/$defs/FieldMatch"
+      },
+      "maxItems": 64,
+      "title": "Matchers",
+      "type": "array"
+    },
+    "mitre_attack": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Mitre Attack",
+      "type": "array"
+    },
+    "rule_id": {
+      "maxLength": 128,
+      "pattern": "^APL-[A-Z0-9-]+$",
+      "title": "Rule Id",
+      "type": "string"
+    },
+    "schema_name": {
+      "const": "olympus.apollo-rule",
+      "default": "olympus.apollo-rule",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.1.0",
+      "default": "1.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity",
+      "default": "medium"
+    },
+    "title": {
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule_id",
+    "title",
+    "event_type"
+  ],
+  "title": "DetectionRule",
+  "type": "object"
+}

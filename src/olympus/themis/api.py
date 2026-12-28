@@ -469,7 +469,7 @@ class ApolloRuleList(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     schema_name: Literal["olympus.apollo-rule-list"] = "olympus.apollo-rule-list"
-    schema_version: Literal["1.0.0"] = "1.0.0"
+    schema_version: Literal["1.1.0"] = "1.1.0"
     count: int
     rules: list[DetectionRule]
 

@@ -1099,6 +1099,7 @@
   "Mapping evidence": "Base delle associazioni",
   "Markdown/HTML report scope: 'full' (every section) or 'executive' (summary + severity table + compact finding overview).": "Contenuto del report Markdown/HTML: 'full' (tutte le sezioni) o 'executive' (sintesi, tabella delle gravità ed elenco compatto dei finding).",
   "Masked value": "Valore mascherato",
+  "Matchers": "Corrispondenze",
   "Max attempts": "Tentativi massimi",
   "Meaning:   %(explanation)s": "Significa: %(explanation)s",
   "Medium": "Media",

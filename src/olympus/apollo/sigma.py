@@ -15,17 +15,24 @@ maps and block sequences, rejects tabs, tags, anchors and flow collections, and
 is bounded in size and depth. It is a parser for trusted-but-simple rule files,
 not a general YAML engine.
 
-Faithfully imported:
+Faithfully imported (Apollo rule contract ``1.1.0``):
 * ``title`` -> title, ``level`` -> severity, ``logsource`` -> a sanitized
   ``event_type`` (product/service/category joined), ``tags`` of the form
   ``attack.tXXXX`` -> MITRE ATT&CK technique ids.
-* a ``detection`` with exactly one ``selection`` map of ``field: value`` and
-  ``condition: selection`` -> exact-match conditions.
+* a ``detection`` selection of ``field: value`` pairs, mapped to:
+  - an exact single scalar -> an exact ``conditions`` entry (case-sensitive);
+  - a ``|contains``/``|startswith``/``|endswith`` modifier -> a ``matchers``
+    predicate with that operator (case-insensitive substring test);
+  - a value list (an OR) -> a ``matchers`` predicate with multiple values;
+  - a ``*``/``?`` wildcard value -> a ``matchers`` wildcard predicate;
+* a ``condition`` that is one selection name, or an ``and`` of named selections
+  (their fields must be disjoint), mapped to the AND of all their predicates.
 
-Refused (:class:`SigmaImportError`):
-* field modifiers (``field|contains``), value lists (an OR), wildcards
-  (``*``/``?``) in a value, more than one selection, or any ``condition`` other
-  than the single selection's name.
+Refused (:class:`SigmaImportError`), rather than silently mistranslated:
+* ``or``/``not``/``1 of``/``all of``/aggregation in a ``condition``; a compound
+  modifier chain (``field|contains|all``) or an unsupported modifier
+  (``|re``/``|base64``/``|cidr``/...); a list that mixes wildcard and exact
+  values; a field repeated across ``and``-ed selections.
 """
 
 from __future__ import annotations
@@ -194,37 +201,115 @@ def _techniques_from_tags(tags: Any) -> list[str]:
     return techniques
 
 
-def _conditions_from_detection(detection: Any) -> dict[str, str]:
+_SUPPORTED_MODIFIERS = {"contains", "startswith", "endswith"}
+
+
+def _split_field(field: str) -> tuple[str, str | None]:
+    """Split ``Image|contains`` into ``("Image", "contains")``; refuse the rest."""
+    if "|" not in field:
+        return field, None
+    name, _, tail = field.partition("|")
+    modifiers = tail.split("|")
+    if len(modifiers) != 1:
+        raise SigmaImportError(f"compound field modifier not supported: {field!r}")
+    modifier = modifiers[0].lower()
+    if modifier not in _SUPPORTED_MODIFIERS:
+        raise SigmaImportError(
+            f"field modifier not supported: {field!r} "
+            f"(only {'/'.join(sorted(_SUPPORTED_MODIFIERS))})"
+        )
+    return name, modifier
+
+
+def _has_wildcard(value: str) -> bool:
+    return "*" in value or "?" in value
+
+
+def _predicate(field: str, value: Any) -> tuple[str, str | None, list[str]]:
+    """Return ``(name, op, values)``; ``op`` is ``None`` for an exact single scalar."""
+    name, modifier = _split_field(field)
+    if isinstance(value, dict):
+        raise SigmaImportError(f"nested map not supported as a value for {field!r}")
+    if value is None:
+        raise SigmaImportError(f"empty value not supported for {field!r}")
+    raw_values = value if isinstance(value, list) else [value]
+    if not raw_values:
+        raise SigmaImportError(f"empty value list for {field!r}")
+    values = [str(item) for item in raw_values]
+    wildcards = [_has_wildcard(item) for item in values]
+    if modifier is not None:
+        if any(wildcards):
+            raise SigmaImportError(
+                f"a wildcard inside a {modifier!r} value is not supported for {field!r}"
+            )
+        return name, modifier, values
+    if any(wildcards):
+        if not all(wildcards):
+            raise SigmaImportError(
+                f"a list mixing wildcard and exact values is not supported for {field!r}"
+            )
+        return name, "wildcard", values
+    return name, ("equals" if len(values) > 1 else None), values
+
+
+def _condition_selection_names(condition: str, known: set[str]) -> list[str]:
+    """Parse a single name or an ``and`` of named selections; refuse other logic."""
+    terms = condition.split()
+    names: list[str] = []
+    expect_name = True
+    for term in terms:
+        if expect_name:
+            if term not in known:
+                raise SigmaImportError(
+                    f"unsupported condition term {term!r} "
+                    "(only one selection name, or 'and' of named selections)"
+                )
+            if term in names:
+                raise SigmaImportError(f"selection {term!r} is repeated in the condition")
+            names.append(term)
+        elif term != "and":
+            raise SigmaImportError(
+                f"unsupported condition operator {term!r} (no or/not/1 of/all of/aggregation)"
+            )
+        expect_name = not expect_name
+    if expect_name or not names:
+        raise SigmaImportError(f"malformed Sigma condition: {condition!r}")
+    return names
+
+
+def _predicates_from_detection(detection: Any) -> tuple[dict[str, str], list[dict[str, Any]]]:
     if not isinstance(detection, dict):
         raise SigmaImportError("Sigma detection must be a mapping")
     condition = detection.get("condition")
     selections = {key: value for key, value in detection.items() if key != "condition"}
-    if len(selections) != 1:
-        raise SigmaImportError(
-            "only a single named selection is supported (no multi-selection logic)"
-        )
-    name, selection = next(iter(selections.items()))
-    if not isinstance(condition, str) or condition.strip() != name:
-        raise SigmaImportError(f"only 'condition: {name}' is supported (no and/or/not/aggregation)")
-    if not isinstance(selection, dict):
-        raise SigmaImportError("the selection must be a field:value mapping, not a list")
+    if not selections:
+        raise SigmaImportError("Sigma detection has no selection")
+    if not isinstance(condition, str) or not condition.strip():
+        raise SigmaImportError("Sigma detection needs a string condition")
+    names = _condition_selection_names(condition.strip(), set(selections))
     conditions: dict[str, str] = {}
-    for field, value in selection.items():
-        if "|" in field:
-            raise SigmaImportError(f"field modifier not supported: {field!r} (only exact match)")
-        if isinstance(value, list):
-            raise SigmaImportError(f"value list (OR) not supported for {field!r}")
-        if isinstance(value, dict):
-            raise SigmaImportError(f"nested map not supported as a value for {field!r}")
-        if value is None:
-            raise SigmaImportError(f"empty value not supported for {field!r}")
-        text = str(value)
-        if "*" in text or "?" in text:
-            raise SigmaImportError(f"wildcard not supported in value for {field!r}")
-        conditions[field] = text
-    if not conditions:
-        raise SigmaImportError("Sigma selection has no fields")
-    return conditions
+    matchers: list[dict[str, Any]] = []
+    seen_fields: set[str] = set()
+    for name in names:
+        selection = selections[name]
+        if not isinstance(selection, dict):
+            raise SigmaImportError(f"selection {name!r} must be a field:value mapping, not a list")
+        if not selection:
+            raise SigmaImportError(f"selection {name!r} has no fields")
+        for field, value in selection.items():
+            field_name, op, values = _predicate(field, value)
+            if field_name in seen_fields:
+                raise SigmaImportError(
+                    f"field {field_name!r} appears more than once across the and-ed selections"
+                )
+            seen_fields.add(field_name)
+            if op is None:
+                conditions[field_name] = values[0]
+            else:
+                matchers.append({"field": field_name, "op": op, "values": values})
+    if not conditions and not matchers:
+        raise SigmaImportError("Sigma selection has no usable fields")
+    return conditions, matchers
 
 
 def _rule_id_from_sigma(document: dict[str, Any]) -> str:
@@ -245,13 +330,15 @@ def sigma_to_rule(text: str) -> DetectionRule:
         raise SigmaImportError("Sigma rule needs a non-empty title")
     level = str(document.get("level", "medium")).lower()
     severity = _LEVEL_TO_SEVERITY.get(level, "medium")
+    conditions, matchers = _predicates_from_detection(document.get("detection"))
     payload = {
         "schema_name": RULE_SCHEMA_NAME,
         "schema_version": RULE_SCHEMA_VERSION,
         "rule_id": _rule_id_from_sigma(document),
         "title": title.strip(),
         "event_type": _event_type_from_logsource(document.get("logsource")),
-        "conditions": _conditions_from_detection(document.get("detection")),
+        "conditions": conditions,
+        "matchers": matchers,
         "severity": severity,
         "mitre_attack": _techniques_from_tags(document.get("tags")),
     }

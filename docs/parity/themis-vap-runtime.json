@@ -338,30 +338,6 @@
   ],
   "native_routes": [
     {
-      "surface": "web",
-      "method": "GET",
-      "path": "/findings/attack",
-      "handler": "findings_attack"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/",
-      "handler": "dashboard"
-    },
-    {
-      "surface": "api",
-      "method": "GET",
-      "path": "/api/v1/capabilities",
-      "handler": "capabilities"
-    },
-    {
-      "surface": "api",
-      "method": "GET",
-      "path": "/api/v1/engines/preflight",
-      "handler": "engines_preflight"
-    },
-    {
       "surface": "api",
       "method": "POST",
       "path": "/api/v1/apollo/evaluate",
@@ -372,30 +348,6 @@
       "method": "GET",
       "path": "/api/v1/apollo/rules",
       "handler": "apollo_rules"
-    },
-    {
-      "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/minerva/verify-ledger",
-      "handler": "minerva_verify_ledger"
-    },
-    {
-      "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/metis/extract",
-      "handler": "metis_extract"
-    },
-    {
-      "surface": "api",
-      "method": "GET",
-      "path": "/api/v1/athena/profiles",
-      "handler": "athena_profiles"
-    },
-    {
-      "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/athena/plan",
-      "handler": "athena_plan"
     },
     {
       "surface": "api",
@@ -412,32 +364,20 @@
     {
       "surface": "api",
       "method": "POST",
-      "path": "/api/v1/helios/identify-service",
-      "handler": "helios_identify_service"
+      "path": "/api/v1/athena/plan",
+      "handler": "athena_plan"
     },
     {
       "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/hermes/scan-text",
-      "handler": "hermes_scan_text"
+      "method": "GET",
+      "path": "/api/v1/athena/profiles",
+      "handler": "athena_profiles"
     },
     {
       "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/proteus/validate-campaign",
-      "handler": "proteus_validate_campaign"
-    },
-    {
-      "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/vulcan/explain",
-      "handler": "vulcan_explain"
-    },
-    {
-      "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/vulcan/correlate",
-      "handler": "vulcan_correlate"
+      "method": "GET",
+      "path": "/api/v1/capabilities",
+      "handler": "capabilities"
     },
     {
       "surface": "api",
@@ -450,6 +390,24 @@
       "method": "GET",
       "path": "/api/v1/engagements/{engagement_id}",
       "handler": "get_engagement"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/api/v1/engines/preflight",
+      "handler": "engines_preflight"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/helios/identify-service",
+      "handler": "helios_identify_service"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/hermes/scan-text",
+      "handler": "hermes_scan_text"
     },
     {
       "surface": "api",
@@ -471,315 +429,39 @@
     },
     {
       "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/jobs/{job_id}/cancel",
+      "handler": "cancel_job"
+    },
+    {
+      "surface": "api",
       "method": "GET",
       "path": "/api/v1/jobs/{job_id}/evidence",
       "handler": "get_job_evidence"
     },
     {
       "surface": "api",
-      "method": "POST",
-      "path": "/api/v1/jobs/{job_id}/cancel",
-      "handler": "cancel_job"
-    },
-    {
-      "surface": "web",
       "method": "GET",
-      "path": "/apollo",
-      "handler": "apollo_page"
+      "path": "/api/v1/jobs/{job_id}/findings/{finding_id}/explanation",
+      "handler": "explain_job_finding"
     },
     {
-      "surface": "web",
+      "surface": "api",
       "method": "POST",
-      "path": "/apollo/evaluate",
-      "handler": "apollo_evaluate"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/minerva",
-      "handler": "minerva_page"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/metis",
-      "handler": "metis_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/minerva/verify",
-      "handler": "minerva_verify"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/metis/extract",
+      "path": "/api/v1/metis/extract",
       "handler": "metis_extract"
     },
     {
-      "surface": "web",
-      "method": "GET",
-      "path": "/athena",
-      "handler": "athena_page"
-    },
-    {
-      "surface": "web",
+      "surface": "api",
       "method": "POST",
-      "path": "/athena/plan",
-      "handler": "athena_plan"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/argus",
-      "handler": "argus_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/argus/ct-subdomains",
-      "handler": "argus_ct_subdomains"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/artemis",
-      "handler": "artemis_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/artemis/fingerprint",
-      "handler": "artemis_fingerprint"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/helios",
-      "handler": "helios_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/helios/identify",
-      "handler": "helios_identify"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/hermes",
-      "handler": "hermes_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/hermes/scan",
-      "handler": "hermes_scan"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/proteus",
-      "handler": "proteus_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/proteus/validate",
-      "handler": "proteus_validate"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/correlations",
-      "handler": "correlations_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/correlations",
-      "handler": "correlations_run"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/explain",
-      "handler": "explain_page"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/explain",
-      "handler": "explain_run"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/assessments/new",
-      "handler": "new_assessment"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/assessments/preview",
-      "handler": "preview_assessment"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/assessments/smart",
-      "handler": "smart_scan"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/assessments/smart/plan",
-      "handler": "smart_scan_plan"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/engagements",
-      "handler": "engagements_page"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/engagements/{engagement_id}",
-      "handler": "engagement_detail"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/findings",
-      "handler": "findings_page"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/findings/diff",
-      "handler": "findings_diff"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/findings/report",
-      "handler": "findings_report"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/findings/{finding_id}",
-      "handler": "finding_detail"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/findings/{finding_id}/transition",
-      "handler": "transition_finding"
+      "path": "/api/v1/minerva/verify-ledger",
+      "handler": "minerva_verify_ledger"
     },
     {
       "surface": "api",
-      "method": "GET",
-      "path": "/health",
-      "handler": "health"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/health",
-      "handler": "health"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/incidents",
-      "handler": "incidents_page"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/jobs",
-      "handler": "jobs_page"
-    },
-    {
-      "surface": "web",
       "method": "POST",
-      "path": "/jobs",
-      "handler": "submit_job"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/jobs/{job_id}",
-      "handler": "job_detail"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/jobs/{job_id}/cancel",
-      "handler": "cancel_job"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/jobs/{job_id}/report",
-      "handler": "job_report"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/jobs/{job_id}/events",
-      "handler": "job_events"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/login",
-      "handler": "login_form"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/login",
-      "handler": "login"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/language",
-      "handler": "choose_language"
-    },
-    {
-      "surface": "web",
-      "method": "POST",
-      "path": "/logout",
-      "handler": "logout"
-    },
-    {
-      "surface": "api",
-      "method": "GET",
-      "path": "/metrics",
-      "handler": "metrics"
-    },
-    {
-      "surface": "api",
-      "method": "GET",
-      "path": "/ready",
-      "handler": "ready"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/tools",
-      "handler": "tools_page"
-    },
-    {
-      "surface": "web",
-      "method": "GET",
-      "path": "/advanced",
-      "handler": "advanced_page"
+      "path": "/api/v1/proteus/validate-campaign",
+      "handler": "proteus_validate_campaign"
     },
     {
       "surface": "api",
@@ -818,6 +500,366 @@
       "handler": "resume_schedule"
     },
     {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/vulcan/correlate",
+      "handler": "vulcan_correlate"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "path": "/api/v1/vulcan/explain",
+      "handler": "vulcan_explain"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/health",
+      "handler": "health"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/metrics",
+      "handler": "metrics"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "path": "/ready",
+      "handler": "ready"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/",
+      "handler": "dashboard"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/advanced",
+      "handler": "advanced_page"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/apollo",
+      "handler": "apollo_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/apollo/evaluate",
+      "handler": "apollo_evaluate"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/apollo/sigma-import",
+      "handler": "apollo_sigma_import"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/argus",
+      "handler": "argus_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/argus/archive",
+      "handler": "argus_archive"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/argus/asn",
+      "handler": "argus_asn"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/argus/breach",
+      "handler": "argus_breach"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/argus/ct-subdomains",
+      "handler": "argus_ct_subdomains"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/argus/metadata",
+      "handler": "argus_metadata"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/argus/reputation",
+      "handler": "argus_reputation"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/artemis",
+      "handler": "artemis_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/artemis/fingerprint",
+      "handler": "artemis_fingerprint"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/assessments/new",
+      "handler": "new_assessment"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/assessments/preview",
+      "handler": "preview_assessment"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/assessments/smart",
+      "handler": "smart_scan"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/assessments/smart/plan",
+      "handler": "smart_scan_plan"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/athena",
+      "handler": "athena_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/athena/plan",
+      "handler": "athena_plan"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/correlations",
+      "handler": "correlations_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/correlations",
+      "handler": "correlations_run"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/engagements",
+      "handler": "engagements_page"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/engagements/{engagement_id}",
+      "handler": "engagement_detail"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/explain",
+      "handler": "explain_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/explain",
+      "handler": "explain_run"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/findings",
+      "handler": "findings_page"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/findings/attack",
+      "handler": "findings_attack"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/findings/diff",
+      "handler": "findings_diff"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/findings/report",
+      "handler": "findings_report"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/findings/{finding_id}",
+      "handler": "finding_detail"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/findings/{finding_id}/transition",
+      "handler": "transition_finding"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/health",
+      "handler": "health"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/helios",
+      "handler": "helios_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/helios/identify",
+      "handler": "helios_identify"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/hermes",
+      "handler": "hermes_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/hermes/scan",
+      "handler": "hermes_scan"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/incidents",
+      "handler": "incidents_page"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs",
+      "handler": "jobs_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/jobs",
+      "handler": "submit_job"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs/{job_id}",
+      "handler": "job_detail"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/jobs/{job_id}/cancel",
+      "handler": "cancel_job"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs/{job_id}/events",
+      "handler": "job_events"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs/{job_id}/findings/{finding_id}",
+      "handler": "job_finding"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/jobs/{job_id}/report",
+      "handler": "job_report"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/language",
+      "handler": "choose_language"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/login",
+      "handler": "login_form"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/login",
+      "handler": "login"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/logout",
+      "handler": "logout"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/metis",
+      "handler": "metis_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/metis/extract",
+      "handler": "metis_extract"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/minerva",
+      "handler": "minerva_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/minerva/verify",
+      "handler": "minerva_verify"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
+      "path": "/proteus",
+      "handler": "proteus_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/proteus/validate",
+      "handler": "proteus_validate"
+    },
+    {
       "surface": "web",
       "method": "GET",
       "path": "/schedules",
@@ -854,16 +896,10 @@
       "handler": "resume_schedule"
     },
     {
-      "surface": "api",
-      "method": "GET",
-      "path": "/api/v1/jobs/{job_id}/findings/{finding_id}/explanation",
-      "handler": "explain_job_finding"
-    },
-    {
       "surface": "web",
       "method": "GET",
-      "path": "/jobs/{job_id}/findings/{finding_id}",
-      "handler": "job_finding"
+      "path": "/tools",
+      "handler": "tools_page"
     }
   ],
   "data_contracts": {

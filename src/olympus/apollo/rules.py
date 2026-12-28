@@ -6,24 +6,55 @@ import json
 import os
 import re
 from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from olympus.core.contracts import validate_contract_header
 from olympus.core.enums import Severity
 from olympus.core.models import Event
 
 RULE_SCHEMA_NAME = "olympus.apollo-rule"
-RULE_SCHEMA_VERSION = "1.0.0"
+RULE_SCHEMA_VERSION = "1.1.0"
 DEFAULT_MAX_RULE_BYTES = 1_000_000
 DEFAULT_MAX_RULES = 1_000
 _CONDITION_KEY = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+MatchOperator = Literal["equals", "contains", "startswith", "endswith", "wildcard"]
 try:
     _NOFOLLOW = os.O_NOFOLLOW
 except AttributeError:  # pragma: no cover - Windows lacks this flag
     _NOFOLLOW = 0
+
+
+class FieldMatch(BaseModel):
+    """One non-exact field predicate: a Sigma modifier, value list or wildcard.
+
+    ``conditions`` remains the exact, case-sensitive ``field == value`` core.
+    A matcher widens that to the faithful Sigma string subset without ever
+    guessing: ``equals`` keeps exact, case-sensitive equality (used for value
+    lists, which OR their values); ``contains``/``startswith``/``endswith`` are
+    case-insensitive substring tests (Sigma's default for those modifiers);
+    ``wildcard`` compiles ``*``/``?`` to an anchored, case-insensitive pattern.
+    A matcher matches an event when *any* of its values matches under ``op``.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    field: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
+    op: MatchOperator
+    values: list[str] = Field(min_length=1, max_length=64)
+
+    @field_validator("values")
+    @classmethod
+    def validate_values(cls, values: list[str]) -> list[str]:
+        for value in values:
+            if not value or len(value) > 4096 or any(ch in value for ch in "\r\n\x00"):
+                raise ValueError("matcher values must be 1-4096 chars without newlines or NUL")
+        if len(set(values)) != len(values):
+            raise ValueError("matcher values must be unique")
+        return values
 
 
 class DetectionRule(BaseModel):
@@ -32,13 +63,21 @@ class DetectionRule(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     schema_name: Literal["olympus.apollo-rule"] = "olympus.apollo-rule"
-    schema_version: Literal["1.0.0"] = "1.0.0"
+    schema_version: Literal["1.1.0"] = "1.1.0"
     rule_id: str = Field(pattern=r"^APL-[A-Z0-9-]+$", max_length=128)
     title: str = Field(min_length=1, max_length=255)
     event_type: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
-    conditions: dict[str, str] = Field(min_length=1, max_length=64)
+    conditions: dict[str, str] = Field(default_factory=dict, max_length=64)
+    matchers: list[FieldMatch] = Field(default_factory=list, max_length=64)
     severity: Severity = Severity.MEDIUM
     mitre_attack: list[str] = Field(default_factory=list, max_length=64)
+
+    @model_validator(mode="after")
+    def require_a_predicate(self) -> DetectionRule:
+        """A rule that matched on event type alone would fire on everything."""
+        if not self.conditions and not self.matchers:
+            raise ValueError("a rule needs at least one entry in conditions or matchers")
+        return self
 
     @field_validator("title")
     @classmethod
@@ -146,17 +185,27 @@ def _read_rule_text(path: Path, max_rule_bytes: int) -> str:
         raise ValueError(f"rule file must be UTF-8 text: {path}") from exc
 
 
-def _migrate_legacy_rule(payload: object) -> object:
-    if (
-        isinstance(payload, dict)
-        and "schema_name" not in payload
-        and "schema_version" not in payload
-    ):
+def _migrate_rule_document(payload: object) -> object:
+    """Upgrade an older rule document to the current version, deterministically.
+
+    A header-less rule is adopted at the current version (older packs predate
+    the contract header). An explicit ``1.0.0`` rule is upgraded in place to
+    ``1.1.0``: the only change is the version field, since ``matchers`` is a new
+    optional list that an older rule simply omits. A partial or foreign header
+    is left untouched so the strict header/model validation still rejects it.
+    """
+    if not isinstance(payload, dict):
+        return payload
+    if "schema_name" not in payload and "schema_version" not in payload:
         return {
             "schema_name": RULE_SCHEMA_NAME,
             "schema_version": RULE_SCHEMA_VERSION,
             **payload,
         }
+    if payload.get("schema_name") == RULE_SCHEMA_NAME and payload.get("schema_version") == "1.0.0":
+        upgraded = dict(payload)
+        upgraded["schema_version"] = RULE_SCHEMA_VERSION
+        return upgraded
     return payload
 
 
@@ -164,10 +213,12 @@ def load_rule(path: Path, *, max_rule_bytes: int = DEFAULT_MAX_RULE_BYTES) -> De
     """Safely load a strict Apollo YAML rule without constructors, tags or anchors."""
     text = _read_rule_text(path, max_rule_bytes)
     payload: object = json.loads(text) if text.lstrip().startswith("{") else _parse_yaml(text)
-    payload = _migrate_legacy_rule(payload)
+    payload = _migrate_rule_document(payload)
     if not isinstance(payload, dict):
         raise ValueError("rule document must be a mapping")
-    validate_contract_header(payload, schema_name=RULE_SCHEMA_NAME)
+    validate_contract_header(
+        payload, schema_name=RULE_SCHEMA_NAME, supported_version=RULE_SCHEMA_VERSION
+    )
     return DetectionRule.model_validate(payload)
 
 
@@ -201,8 +252,40 @@ def load_rules(
     return rules
 
 
+@lru_cache(maxsize=1024)
+def _wildcard_regex(pattern: str) -> re.Pattern[str]:
+    """Compile a Sigma wildcard value to an anchored, case-insensitive pattern.
+
+    Only ``*`` (any run) and ``?`` (one character) are special; every other
+    character is escaped, so the pattern can never smuggle regex metacharacters.
+    """
+    compiled = "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in pattern)
+    return re.compile(compiled, re.IGNORECASE | re.DOTALL)
+
+
+def _value_matches(op: MatchOperator, actual: str, value: str) -> bool:
+    if op == "equals":
+        return actual == value
+    if op == "wildcard":
+        return _wildcard_regex(value).fullmatch(actual) is not None
+    folded_actual, folded_value = actual.casefold(), value.casefold()
+    if op == "contains":
+        return folded_value in folded_actual
+    if op == "startswith":
+        return folded_actual.startswith(folded_value)
+    return folded_actual.endswith(folded_value)
+
+
 def matches(rule: DetectionRule, event: Event) -> bool:
-    """Evaluate exact, deterministic event attribute conditions."""
-    return event.event_type == rule.event_type and all(
-        event.attributes.get(key) == value for key, value in rule.conditions.items()
-    )
+    """Evaluate exact conditions plus any widened field matchers, deterministically."""
+    if event.event_type != rule.event_type:
+        return False
+    if not all(event.attributes.get(key) == value for key, value in rule.conditions.items()):
+        return False
+    for matcher in rule.matchers:
+        actual = event.attributes.get(matcher.field)
+        if not isinstance(actual, str):
+            return False
+        if not any(_value_matches(matcher.op, actual, value) for value in matcher.values):
+            return False
+    return True

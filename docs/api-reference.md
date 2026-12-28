@@ -20,7 +20,7 @@ the Web pages bound to each operation, is published as data in
 
 | Tags | Scope | Request contract | Response contract |
 | --- | --- | --- | --- |
-| apollo | `apollo:read` | — | `olympus.apollo-rule-list` `1.0.0` |
+| apollo | `apollo:read` | — | `olympus.apollo-rule-list` `1.1.0` |
 
 ### `POST /api/v1/argus/ct-subdomains`
 
