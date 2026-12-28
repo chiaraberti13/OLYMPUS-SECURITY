@@ -11,6 +11,20 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — live MISP validation for the Metis CTI client (BLUE-3)
+
+- New `labs/metis/misp_lab.sh` + `labs/metis/misp/server.py`: drive
+  `olympus metis misp pull` against a real, separate MISP `/events/restSearch` server
+  process over the pinned HTTPS stack, and prove the live pull yields exactly the IOCs
+  an offline `metis case misp-import` of the same event does. Validates real
+  pagination (`limit`/`page`), the `timestamp` incremental cursor, `misp://host`
+  provenance, TLS verification, and **fail-closed auth** (the server returns 401 and
+  the client exits non-zero when the mandatory `Authorization` key is absent). The API
+  key is generated at run time and never committed. Pinned by
+  `tests/unit/test_metis_misp_lab.py`. See `docs/verify/2026-12-28-blue3-misp-live.md`.
+  OpenCTI live validation against a real server remains open (reachable via its native
+  TAXII 2.1 collections, the already-validated path).
+
 ### Added — live TAXII 2.1 validation for the Metis CTI client (BLUE-3)
 
 - New `labs/metis/taxii_lab.sh` + `labs/metis/taxii/server.py`: drive
