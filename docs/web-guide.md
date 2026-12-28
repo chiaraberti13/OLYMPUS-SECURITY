@@ -12,6 +12,9 @@ Open the address of your Olympus server and enter the API key your administrator
 you. The key is exchanged for a session: it is not kept in the browser. After ten wrong
 attempts in a minute from the same address, wait a minute before trying again.
 
+If Safari returns to the sign-in page after a correct key, the address starts with `http://`:
+Safari keeps the session only over `https://`.
+
 The header stays available on every page:
 
 - **IT** or **EN** changes the language. Your choice is remembered in this browser.

@@ -81,7 +81,8 @@ The web plane shares its command surface with `olympus themis api`:
 
 - **Loopback by default.** A non-loopback `--host` requires both `--ssl-certfile`
   and `--ssl-keyfile`; the session cookie is `Secure`, so it is only sent back
-  over HTTPS (browsers treat `http://localhost` as a secure context).
+  over HTTPS. Chromium and Firefox make an exception for `http://localhost`; Safari does
+  not, so signing in with Safari needs a certificate on this computer too.
 - **Credentials never on the command line.** They come from
   `OLYMPUS_THEMIS_API_KEY` or an identity register passed with `--identities`
   (scoped, revocable, expiring credentials — see

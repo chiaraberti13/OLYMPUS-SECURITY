@@ -28,6 +28,8 @@ else:
     sync_api = pytest.importorskip("playwright.sync_api")
     uvicorn = pytest.importorskip("uvicorn")
 
+from scripts.local_env import write_certificate
+
 from olympus.core.i18n import LANGUAGES, tr
 from olympus.core.models import Engagement, EngagementScope
 from olympus.engagements.store import SqliteEngagementStore
@@ -83,13 +85,25 @@ def _settings(tmp_path: Path, **overrides: object) -> ApiSettings:
     return ApiSettings(**base)  # type: ignore[arg-type]
 
 
+#: The browser contexts in use, closed before the server they talk to.
+_CONTEXTS: list[sync_api.BrowserContext] = []
+
+
 class _Server:
     def __init__(self, settings: ApiSettings) -> None:
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             self.port = probe.getsockname()[1]
+        # HTTPS as in production: Safari's engine keeps no Secure cookie without it.
+        certificate, key = settings.database.with_name("tls.pem"), settings.database.with_name("k")
+        write_certificate(certificate, key)
         config = uvicorn.Config(
-            create_web_app(settings), host="127.0.0.1", port=self.port, log_level="error"
+            create_web_app(settings),
+            host="127.0.0.1",
+            port=self.port,
+            log_level="error",
+            ssl_certfile=certificate,
+            ssl_keyfile=key,
         )
         self.server = uvicorn.Server(config)
         self.thread = threading.Thread(target=self.server.run, daemon=True)
@@ -104,12 +118,15 @@ class _Server:
         return self
 
     def __exit__(self, *exc: object) -> None:
+        # WebKit leaves its connections open, and the server would wait for them.
+        while _CONTEXTS:
+            _CONTEXTS.pop().close()
         self.server.should_exit = True
         self.thread.join(timeout=10)
 
     @property
     def url(self) -> str:
-        return f"http://127.0.0.1:{self.port}"
+        return f"https://127.0.0.1:{self.port}"
 
 
 @pytest.fixture
@@ -123,8 +140,10 @@ def browser_page() -> Iterator[object]:
             if os.environ.get("OLYMPUS_REQUIRE_BROWSER") == "1":
                 raise
             pytest.skip(f"{BROWSER} unavailable: {type(exc).__name__}")
-        context = browser.new_context()
+        context = browser.new_context(ignore_https_errors=True)
+        _CONTEXTS.append(context)
         yield context.new_page()
+        _CONTEXTS.clear()
         browser.close()
 
 

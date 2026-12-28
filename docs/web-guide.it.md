@@ -13,6 +13,9 @@ amministra. La chiave viene scambiata con una sessione e non resta nel browser. 
 dieci tentativi errati in un minuto dallo stesso indirizzo, attendi un minuto prima di
 riprovare.
 
+Se Safari torna alla pagina di accesso dopo una chiave corretta, l'indirizzo inizia con
+`http://`: Safari conserva la sessione solo con `https://`.
+
 L'intestazione resta disponibile in ogni pagina:
 
 - **IT** o **EN** cambia la lingua. La scelta viene ricordata in questo browser.

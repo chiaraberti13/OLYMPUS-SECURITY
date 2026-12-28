@@ -19,6 +19,12 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
   subfinder and Dalfox (counted for each engine). The engines keep their versions and now use fixed libraries. One waiver,
   with an expiry date, covers a retired package that has no fixed release.
 
+### Fixed — Tests on Safari's engine (QA-6)
+
+- The browser tests never completed on WebKit: Safari keeps no `Secure` cookie over plain HTTP,
+  not even on this computer. They now use HTTPS and pass on Chromium, Firefox and WebKit. The Web
+  guide explains the symptom.
+
 ### Fixed — The header on the narrowest phones (QA-6)
 
 - At 320 px with a font wider than Inter the header no longer takes two rows.

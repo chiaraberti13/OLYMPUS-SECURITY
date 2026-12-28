@@ -81,7 +81,7 @@ def _private(path: Path, content: bytes) -> None:
         stream.write(content)
 
 
-def _certificate() -> None:
+def write_certificate(certificate_path: Path, key_path: Path) -> None:
     """Self-signed and valid for this computer only: Safari keeps no session without HTTPS."""
     import ipaddress
 
@@ -108,14 +108,14 @@ def _certificate() -> None:
         .sign(key, hashes.SHA256())
     )
     _private(
-        PRIVATE_KEY,
+        key_path,
         key.private_bytes(
             serialization.Encoding.PEM,
             serialization.PrivateFormat.PKCS8,
             serialization.NoEncryption(),
         ),
     )
-    CERTIFICATE.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+    certificate_path.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
 
 
 def _seed() -> None:
@@ -228,7 +228,7 @@ def _seed() -> None:
         starts_at=now + timedelta(days=1),
         ends_at=now + timedelta(days=60),
     )
-    _certificate()
+    write_certificate(CERTIFICATE, PRIVATE_KEY)
     _private(KEY_FILE, secrets.token_urlsafe(32).encode("ascii"))
     READY.touch()
 
