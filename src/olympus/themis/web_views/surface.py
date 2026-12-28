@@ -4,11 +4,18 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from starlette.responses import Response
 
 from olympus.argus.ct import CertificateTransparencyError, parse_crtsh_response
+from olympus.argus.metadata import (
+    MAX_FILE_BYTES,
+    MetadataError,
+    build_metadata_asset,
+    build_metadata_findings,
+    extract_metadata,
+)
 from olympus.artemis.fingerprint import Fingerprint, fingerprint_response
 from olympus.artemis.http import HttpResponse
 from olympus.core.i18n import msg
@@ -47,12 +54,16 @@ def register(router: APIRouter, web: WebContext) -> None:
         payload_text: str = "",
         result: dict[str, object] | None = None,
         error: str | None = None,
+        meta_result: dict[str, object] | None = None,
+        meta_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "domain": domain,
             "payload_text": payload_text,
             "result": result,
             "error": error,
+            "meta_result": meta_result,
+            "meta_error": meta_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -99,6 +110,42 @@ def register(router: APIRouter, web: WebContext) -> None:
             "argus.html",
             _argus_context(session, domain=domain, payload_text=payload, result=result),
         )
+
+    @router.post("/argus/metadata", response_class=HTMLResponse, include_in_schema=False)
+    async def argus_metadata(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        upload: Annotated[UploadFile, File()],
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        # Read at most one byte past the cap so an oversized upload is rejected,
+        # never buffered whole.
+        data = await upload.read(MAX_FILE_BYTES + 1)
+        name = (upload.filename or "upload").rsplit("/", 1)[-1][:255]
+        try:
+            report = extract_metadata(data, source=name)
+        except MetadataError as exc:
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(session, meta_error=str(exc)),
+                code=422,
+            )
+        # The web view shows only redacted tags and finding titles: it never
+        # echoes the sensitive values it measures. The full owner-only bundle is
+        # available through `olympus argus metadata --output`.
+        asset = build_metadata_asset(report)
+        findings = [f.title for f in build_metadata_findings(asset.asset_id, report)]
+        meta_result: dict[str, object] = {
+            "source": report.source,
+            "media_type": report.media_type,
+            "tags": report.redacted_tags(),
+            "sensitive_keys": sorted(report.sensitive),
+            "findings": findings,
+        }
+        return web.page(request, "argus.html", _argus_context(session, meta_result=meta_result))
 
     def _artemis_context(
         session: WebSession,

@@ -11,6 +11,23 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — passive published-file metadata extraction in Argus (OSINT-1)
+
+- New `olympus argus metadata` command and `src/olympus/argus/metadata.py`: a
+  deterministic, stdlib-only, **offline** parser that measures the metadata an
+  organisation leaks through the files it publishes — PNG textual chunks
+  (`tEXt`/`zTXt`/`iTXt`), JPEG Exif (make/model/software/datetime/artist/copyright and
+  GPS coordinates), the PDF `/Info` dictionary, and OOXML `docProps` (creator,
+  last-modified-by, application, company). Every parser is size- and depth-bounded and
+  never touches the network or executes the file. Sensitive values (GPS, author/usernames,
+  e-mails) are **redacted in logs** while the full bundle is written owner-only (`0o600`);
+  results map onto the shared `Asset`/`Finding` contract (GPS → medium, author → low,
+  software → info). The command gates on the `--source-url` host against the Argus domain
+  scope and uses canonical exit codes. A matching upload form on the `/argus` web page
+  shows only redacted tags and finding titles, at CLI/Web parity. Italian translations
+  added for every new string. Tests in `tests/unit/test_argus_metadata.py`
+  (unit + contract + CLI + web; 86% branch on the module).
+
 ### Added — live OpenCTI validation for the Metis CTI client (BLUE-3)
 
 - New `labs/metis/opencti_lab.sh` + `labs/metis/opencti/server.py`: drive

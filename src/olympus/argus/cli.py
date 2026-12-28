@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import typer
 
@@ -92,6 +93,11 @@ from olympus.argus.mac import (
     export_mac_intel,
 )
 from olympus.argus.mac_scope import MacOutOfScopeError, MacScopeError
+from olympus.argus.metadata import (
+    MetadataError,
+    analyze_metadata_file,
+    export_metadata_intel,
+)
 from olympus.argus.myip import MyIpError, export_myip
 from olympus.argus.phone import (
     PhoneParseError,
@@ -103,7 +109,7 @@ from olympus.argus.phone_scope import (
 )
 from olympus.argus.pipeline import BUILTIN_MODULES, EventPipeline, export_pipeline, load_preset
 from olympus.argus.resolver import DnspythonResolver
-from olympus.argus.scope import OutOfScopeError, ScopeError
+from olympus.argus.scope import OutOfScopeError, ScopeError, enforce_scope
 from olympus.argus.web import (
     WebReconError,
     export_web_intel,
@@ -795,6 +801,61 @@ def mac(
     if output is not None:
         export_mac_intel(intel, output)
         typer.echo(say("argus: wrote MAC intel to %(output)s", output=output), err=True)
+
+
+@app.command()
+def metadata(
+    file: Path = typer.Option(..., "--file", help="Local file to inspect (PNG/JPEG/PDF/OOXML)."),
+    source_url: str = typer.Option(
+        "",
+        "--source-url",
+        help="Where the file was published; its host is checked against --scope when given.",
+    ),
+    scope: Path = typer.Option(
+        DEFAULT_SCOPE_PATH,
+        "--scope",
+        help="JSON scope file; enforced on the --source-url host when one is supplied.",
+    ),
+    log: Path = typer.Option(
+        DEFAULT_BLOCK_LOG_PATH, "--log", help="Path to the out-of-scope audit log."
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="If set, export the owner-only metadata bundle as JSON to this path."
+    ),
+) -> None:
+    """Extract published-file metadata (EXIF/PDF/OOXML) passively and entirely offline."""
+    if source_url:
+        host = urlsplit(source_url if "://" in source_url else f"//{source_url}").hostname or ""
+        if not host:
+            typer.echo(say("argus: --source-url has no host"), err=True)
+            raise typer.Exit(code=ExitCode.USAGE)
+        try:
+            enforce_scope(host, scope, log)
+        except ScopeError as exc:
+            typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
+            raise typer.Exit(code=ExitCode.USAGE) from exc
+        except OutOfScopeError as exc:
+            typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
+            raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
+    try:
+        intel = analyze_metadata_file(file)
+    except MetadataError as exc:
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
+    # The stderr line is safe to keep in logs: sensitive values are redacted.
+    typer.echo(
+        say(
+            "argus: metadata from %(source)s: %(tags)s",
+            source=intel.report.source,
+            tags=json.dumps(intel.report.redacted_tags(), sort_keys=True),
+        ),
+        err=True,
+    )
+    if output is not None:
+        export_metadata_intel(intel, output)
+        typer.echo(say("argus: wrote metadata intel to %(output)s", output=output), err=True)
+    raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
 
 
 @app.command()

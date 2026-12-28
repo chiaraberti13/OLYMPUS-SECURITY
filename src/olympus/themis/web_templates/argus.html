@@ -29,6 +29,48 @@
   </form>
 </section>
 
+<section class="card">
+  <h2>{{ _("Published-file metadata") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Upload a file your organisation has published (PNG, JPEG, PDF or an
+    Office <code>.docx</code>/<code>.xlsx</code>/<code>.pptx</code>) to measure the metadata it
+    leaks — author, device, software, GPS — with the same offline core as
+    <code>olympus argus metadata</code>. The file is parsed locally; no network request is made.
+    Sensitive values are shown redacted here; export the full owner-only bundle from the CLI.{% endtrans %}
+  </p>
+  <p class="risk-banner risk-passive">
+    {{ _("Educational, training and research use only, on files you own or are explicitly authorized to assess. Passive offline parsing of data you provide; no network access.") }}
+  </p>
+  {% if meta_error %}<p class="alert" role="alert">{{ meta_error }}</p>{% endif %}
+  <form method="post" action="/argus/metadata" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="upload">{{ _("File") }}</label>
+    <input id="upload" name="upload" type="file" required>
+    <button type="submit">{{ _("Extract metadata") }}</button>
+  </form>
+</section>
+
+{% if meta_result is not none %}
+<section class="card">
+  <h2>{{ _("Metadata result") }}</h2>
+  <p>
+    <code>{{ meta_result.source }}</code> · {{ meta_result.media_type }}
+  </p>
+  {% if meta_result.tags %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Metadata table') }}"><table>
+    <thead><tr><th>{{ _("Field") }}</th><th>{{ _("Value") }}</th></tr></thead>
+    <tbody>{% for key, value in meta_result.tags.items() %}<tr><td><code>{{ key }}</code></td><td>{{ value }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ _("No metadata was found in the uploaded file.") }}</p>
+  {% endif %}
+  {% if meta_result.findings %}
+  <h3>{{ _("Exposure findings") }}</h3>
+  <ul>{% for title in meta_result.findings %}<li>{{ title }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if result is not none %}
 <section class="card">
   <h2>{{ _("Result") }}</h2>
