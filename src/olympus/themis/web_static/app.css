@@ -273,3 +273,19 @@ ol.pipeline li p { margin: .2rem 0; }
   [aria-current] { outline: 2px solid Highlight; outline-offset: 1px; }
   :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
 }
+
+/* Artemis snapshot gallery (ART-1): a responsive grid of screenshot thumbnails. */
+.snapshot-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.snapshot { margin: 0; }
+.snapshot img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+}
+.snapshot figcaption { margin-top: .4rem; font-size: .85em; color: var(--muted); }

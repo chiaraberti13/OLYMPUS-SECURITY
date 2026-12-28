@@ -135,6 +135,13 @@ warn_required_dynamic_aliases = true
 module = ["reportlab.*", "keyring.*"]
 ignore_missing_imports = true
 
+# Playwright (optional 'browser-test' extra) drives the headless Chromium used by
+# Artemis snapshot capture. It is isolated to olympus.artemis.snapshot and is not
+# installed in the strict type-check environment, so treat its imports as untyped.
+[[tool.mypy.overrides]]
+module = ["playwright.*"]
+ignore_missing_imports = true
+
 # Pytest is a blocking CI check; branch coverage is checked separately so the
 # threshold measures executed control-flow edges, not the combined line metric.
 [tool.pytest.ini_options]

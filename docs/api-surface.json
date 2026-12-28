@@ -398,6 +398,14 @@
     },
     {
       "api_operation": null,
+      "method": "POST",
+      "path": "/artemis/snapshot-gallery",
+      "request": "Body_artemis_snapshot_gallery_artemis_snapshot_gallery_post",
+      "response": null,
+      "scope": "artemis:read"
+    },
+    {
+      "api_operation": null,
       "method": "GET",
       "path": "/assessments/new",
       "request": null,

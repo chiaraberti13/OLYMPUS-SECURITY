@@ -490,6 +490,23 @@ Non-exploitatively check a Metabase instance for CVE-2026-72898 exposure.
 | `--i-am-authorized` | option | no | `False` | Confirm you are authorized to test this target. |
 | `--output` | option | no | — | Export findings JSON to this path. |
 
+### `olympus artemis snapshot`
+
+Screenshot in-scope web services for visual perimeter triage (headless Chromium).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--url` | option | no | — | A target URL to screenshot (repeatable). |
+| `--targets` | option | no | — | A file of target URLs, one per line. |
+| `--scope` | option | no | — | — |
+| `--log` | option | no | — | — |
+| `--output-dir` | option | no | — | — |
+| `--timeout` | option | no | `20.0` | — |
+| `--max-targets` | option | no | `50` | — |
+| `--viewport-width` | option | no | `1280` | — |
+| `--viewport-height` | option | no | `800` | — |
+| `--i-am-authorized` | option | no | `False` | Confirm documented authorization for this live capture. |
+
 ### `olympus artemis xss`
 
 Non-destructively test URL parameters for reflected XSS (marker reflection only).

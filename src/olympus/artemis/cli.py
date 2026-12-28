@@ -32,6 +32,15 @@ from olympus.artemis.http import (
 )
 from olympus.artemis.metabase import detect_metabase
 from olympus.artemis.scope import OutOfScopeError, ScopeError, enforce_scope
+from olympus.artemis.snapshot import (
+    DEFAULT_MAX_TARGETS,
+    DEFAULT_TIMEOUT_SECONDS,
+    DEFAULT_VIEWPORT,
+    PlaywrightScreenshotter,
+    SnapshotError,
+    SnapshotRun,
+    capture_snapshots,
+)
 from olympus.artemis.xss import check_reflected_xss
 from olympus.core.coverage import (
     Coverage,
@@ -52,7 +61,7 @@ from olympus.core.exit_codes import ExitCode
 from olympus.core.fileio import read_regular_text
 from olympus.core.i18n import msg, say
 from olympus.core.models import Asset, Finding
-from olympus.core.paths import audit_log_path
+from olympus.core.paths import audit_log_path, output_path
 
 app = typer.Typer(help="Artemis — authorized web reconnaissance.", no_args_is_help=True)
 DEFAULT_SCOPE = Path("examples/input/artemis-scope.json")
@@ -503,3 +512,96 @@ def xss(
         err=True,
     )
     _finish("xss", findings, tracker.build())
+
+
+DEFAULT_SNAPSHOT_DIR = output_path("artemis-snapshots")
+
+
+@app.command()
+def snapshot(
+    url: list[str] = typer.Option([], "--url", help="A target URL to screenshot (repeatable)."),
+    targets: Path | None = typer.Option(
+        None, "--targets", help="A file of target URLs, one per line."
+    ),
+    scope: Path = typer.Option(DEFAULT_SCOPE, "--scope"),
+    log: Path = typer.Option(DEFAULT_LOG, "--log"),
+    output_dir: Path = typer.Option(DEFAULT_SNAPSHOT_DIR, "--output-dir"),
+    timeout: float = typer.Option(DEFAULT_TIMEOUT_SECONDS, "--timeout"),
+    max_targets: int = typer.Option(DEFAULT_MAX_TARGETS, "--max-targets"),
+    viewport_width: int = typer.Option(DEFAULT_VIEWPORT[0], "--viewport-width"),
+    viewport_height: int = typer.Option(DEFAULT_VIEWPORT[1], "--viewport-height"),
+    i_am_authorized: bool = typer.Option(
+        False, "--i-am-authorized", help="Confirm documented authorization for this live capture."
+    ),
+) -> None:
+    """Screenshot in-scope web services for visual perimeter triage (headless Chromium).
+
+    This is a live operation: it loads real pages. It runs only against targets
+    that are both in scope and confirmed authorized. A PNG per page and a
+    gallery.json manifest are written to the output directory.
+    """
+    collected = list(url)
+    if targets is not None:
+        try:
+            collected.extend(
+                line.strip()
+                for line in read_regular_text(
+                    targets, max_bytes=1_000_000, label="targets"
+                ).splitlines()
+                if line.strip()
+            )
+        except OSError as exc:
+            typer.echo(safe_terminal_text(say("artemis: snapshot: %(exc)s", exc=exc)), err=True)
+            raise typer.Exit(code=ExitCode.USAGE) from exc
+    if not collected:
+        typer.echo(say("artemis: snapshot needs at least one --url or --targets file"), err=True)
+        raise typer.Exit(code=ExitCode.USAGE)
+    try:
+        run = capture_snapshots(
+            collected,
+            scope_path=scope,
+            log_path=log,
+            authorized=i_am_authorized,
+            screenshotter=PlaywrightScreenshotter(),
+            output_dir=output_dir,
+            timeout_seconds=timeout,
+            viewport=(viewport_width, viewport_height),
+            max_targets=max_targets,
+        )
+    except AuthorizationRequiredError as exc:
+        typer.echo(
+            say("artemis: %(active_disclaimer)s", active_disclaimer=_ACTIVE_DISCLAIMER), err=True
+        )
+        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+    except (SnapshotError, ExecutionPolicyError, ValueError) as exc:
+        typer.echo(safe_terminal_text(say("artemis: snapshot error: %(exc)s", exc=exc)), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    typer.echo(json.dumps(run.manifest(), indent=2, sort_keys=True))
+    _echo_snapshot_outcome(run, output_dir)
+
+
+def _echo_snapshot_outcome(run: SnapshotRun, output_dir: Path) -> None:
+    for target, reason in run.errors:
+        typer.echo(
+            safe_terminal_text(
+                say(
+                    "artemis: snapshot skipped %(target)s (%(reason)s)",
+                    target=target,
+                    reason=reason,
+                )
+            ),
+            err=True,
+        )
+    typer.echo(
+        say(
+            "artemis: snapshot captured %(captured)s page(s), %(failed)s failed -> %(output_dir)s",
+            captured=len(run.results),
+            failed=len(run.errors),
+            output_dir=output_dir,
+        ),
+        err=True,
+    )
+    if not run.results and run.errors:
+        raise typer.Exit(code=ExitCode.FAILED)
+    if run.errors:
+        raise typer.Exit(code=ExitCode.PARTIAL)

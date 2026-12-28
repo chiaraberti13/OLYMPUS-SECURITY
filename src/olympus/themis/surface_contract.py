@@ -72,6 +72,7 @@ WEB_ONLY: dict[str, str] = {
     "POST /argus/metadata": "offline response-metadata parsing; it stores nothing",
     "POST /argus/reputation": "offline IP-reputation parsing; it stores nothing",
     "GET /artemis": "empty form",
+    "POST /artemis/snapshot-gallery": "offline snapshot-gallery viewer; it stores nothing",
     "GET /assessments/new": "empty form",
     "GET /assessments/smart": "empty form",
     "GET /correlations": "empty form",

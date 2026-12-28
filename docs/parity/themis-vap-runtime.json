@@ -633,6 +633,12 @@
     },
     {
       "surface": "web",
+      "method": "POST",
+      "path": "/artemis/snapshot-gallery",
+      "handler": "artemis_snapshot_gallery"
+    },
+    {
+      "surface": "web",
       "method": "GET",
       "path": "/assessments/new",
       "handler": "new_assessment"

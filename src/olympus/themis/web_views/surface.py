@@ -30,6 +30,7 @@ from olympus.argus.reputation import (
 )
 from olympus.artemis.fingerprint import Fingerprint, fingerprint_response
 from olympus.artemis.http import HttpResponse
+from olympus.artemis.snapshot import SnapshotError, parse_gallery_manifest
 from olympus.core.i18n import msg
 from olympus.helios.scanner import identify_banner, is_risky, sanitize_banner, service_for
 from olympus.hermes.scanner import scan_text
@@ -62,6 +63,9 @@ _GRAPH_EXPORT_FORMATS: tuple[tuple[str, str], ...] = (
 
 #: Cap on a pasted investigation JSON for the Web export form.
 _GRAPH_EXPORT_MAX_BYTES = 2_000_000
+
+#: Cap on a pasted Artemis snapshot gallery manifest (embeds base64 thumbnails).
+_SNAPSHOT_GALLERY_MAX_BYTES = 25_000_000
 
 
 def register(router: APIRouter, web: WebContext) -> None:
@@ -428,6 +432,9 @@ def register(router: APIRouter, web: WebContext) -> None:
         fingerprints: list[Fingerprint] | None = None,
         analyzed: bool = False,
         error: str | None = None,
+        gallery_text: str = "",
+        gallery: dict[str, object] | None = None,
+        gallery_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "url": url,
@@ -437,6 +444,9 @@ def register(router: APIRouter, web: WebContext) -> None:
             "fingerprints": fingerprints,
             "analyzed": analyzed,
             "error": error,
+            "gallery_text": gallery_text,
+            "gallery": gallery,
+            "gallery_error": gallery_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -501,6 +511,41 @@ def register(router: APIRouter, web: WebContext) -> None:
                 fingerprints=fingerprints,
                 analyzed=True,
             ),
+        )
+
+    @router.post("/artemis/snapshot-gallery", response_class=HTMLResponse, include_in_schema=False)
+    def artemis_snapshot_gallery(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        manifest: Annotated[str, Form()],
+        session: WebSession = reads_artemis,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        if len(manifest.encode("utf-8")) > _SNAPSHOT_GALLERY_MAX_BYTES:
+            return web.page(
+                request,
+                "artemis.html",
+                _artemis_context(
+                    session,
+                    gallery_text=manifest,
+                    gallery_error=msg("The gallery manifest exceeds the accepted size."),
+                ),
+                code=422,
+            )
+        try:
+            gallery = parse_gallery_manifest(manifest)
+        except SnapshotError as exc:
+            return web.page(
+                request,
+                "artemis.html",
+                _artemis_context(session, gallery_text=manifest, gallery_error=str(exc)),
+                code=422,
+            )
+        return web.page(
+            request,
+            "artemis.html",
+            _artemis_context(session, gallery_text=manifest, gallery=gallery),
         )
 
     def _helios_context(

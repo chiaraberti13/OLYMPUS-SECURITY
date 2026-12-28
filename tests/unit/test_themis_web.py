@@ -3726,3 +3726,98 @@ def test_apollo_web_honeytoken_scan_rejects_bad_registry(tmp_path: Path) -> None
     )
     assert bad.status_code == 422
     assert "not a valid honeytoken registry" in bad.text
+
+
+def _sample_gallery_manifest() -> str:
+    import base64
+
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    )
+    return json.dumps(
+        {
+            "schema_name": "olympus.artemis-gallery",
+            "captured": 1,
+            "snapshots": [
+                {
+                    "url": "https://portal.example/",
+                    "title": "Portal",
+                    "status": 200,
+                    "width": 1280,
+                    "height": 800,
+                    "thumbnail_data_uri": "data:image/png;base64,"
+                    + base64.b64encode(png).decode("ascii"),
+                }
+            ],
+            "limitations": ["point-in-time render"],
+        }
+    )
+
+
+def test_artemis_web_snapshot_gallery_renders_thumbnails(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/artemis")
+    assert page.status_code == 200
+    assert "Snapshot gallery" in page.text
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert token is not None
+    result = client.post(
+        "/artemis/snapshot-gallery",
+        data={"csrf_token": token.group(1), "manifest": _sample_gallery_manifest()},
+    )
+    assert result.status_code == 200, result.text
+    assert "1 snapshot(s)" in result.text
+    assert "data:image/png;base64," in result.text
+    assert "https://portal.example/" in result.text
+
+
+def test_artemis_web_snapshot_gallery_rejects_bad_and_forged(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/artemis").text)
+    assert token is not None
+    bad = client.post(
+        "/artemis/snapshot-gallery",
+        data={"csrf_token": token.group(1), "manifest": "{not json"},
+    )
+    assert bad.status_code == 422
+    assert "not valid JSON" in bad.text
+    wrong = client.post(
+        "/artemis/snapshot-gallery",
+        data={"csrf_token": token.group(1), "manifest": json.dumps({"schema_name": "x"})},
+    )
+    assert wrong.status_code == 422
+    assert "not an Artemis gallery manifest" in wrong.text
+    forged = client.post(
+        "/artemis/snapshot-gallery",
+        data={"csrf_token": "forged", "manifest": "{}"},
+    )
+    assert forged.status_code == 403
+
+
+def test_artemis_web_snapshot_gallery_drops_hostile_thumbnail(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    token = re.search(r'name="csrf_token" value="([0-9a-f]+)"', client.get("/artemis").text)
+    assert token is not None
+    hostile = json.dumps(
+        {
+            "schema_name": "olympus.artemis-gallery",
+            "snapshots": [
+                {
+                    "url": "https://x.example/",
+                    "thumbnail_data_uri": "data:text/html;base64,PHN2Zz4=",
+                }
+            ],
+        }
+    )
+    result = client.post(
+        "/artemis/snapshot-gallery",
+        data={"csrf_token": token.group(1), "manifest": hostile},
+    )
+    assert result.status_code == 200, result.text
+    # The textarea legitimately echoes the pasted manifest, so the hostile URI
+    # can appear there; what must not happen is it being rendered as an image.
+    assert 'src="data:text/html' not in result.text
+    assert "No inline thumbnail in the manifest." in result.text

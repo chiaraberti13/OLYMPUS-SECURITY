@@ -11,6 +11,26 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Artemis visual perimeter triage: authorized snapshot capture (ART-1)
+
+- New `src/olympus/artemis/snapshot.py` and `olympus artemis snapshot` render
+  in-scope web services with the headless Chromium shipped with the environment
+  (EyeWitness/gowitness territory, kept inside Olympus's rules). Capture is a
+  live operation, so it is gated on documented authorization
+  (`--i-am-authorized`) and every target is checked against the engagement scope
+  before a byte leaves the host; an out-of-scope target is audited and skipped,
+  not fatal. Each page is written as a PNG (0600) with a `gallery.json` manifest
+  (0600) that embeds a validated inline PNG thumbnail. The browser is driven
+  through a `Screenshotter` port, so the capture logic is pure and unit-tested
+  with an in-memory double while the real `PlaywrightScreenshotter` (headless,
+  `--no-sandbox`, navigation timeout, fixed viewport) is covered by an
+  integration test against a loopback server. The `/artemis` web page gains an
+  **offline** gallery viewer (`POST /artemis/snapshot-gallery`) that renders a
+  pasted manifest — it performs no capture and no network access, and only
+  emits inline `data:image/png;base64` thumbnails it has validated, never
+  arbitrary markup. The CLI exits partial when some targets fail and failed when
+  none capture. Italian translations added.
+
 ### Added — Defensive honeytokens / canaries (DEF-1)
 
 - New `src/olympus/apollo/honeytoken.py`, `olympus apollo honeytoken-gen` and

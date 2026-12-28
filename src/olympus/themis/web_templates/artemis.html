@@ -57,4 +57,43 @@
   </p>
 </section>
 {% endif %}
+
+<section class="card">
+  <h2>{{ _("Snapshot gallery") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}View a visual-triage gallery produced by
+    <code>olympus artemis snapshot</code>. Capture itself is a live, authorized, scope-gated
+    operation that runs in the CLI; paste the resulting <code>gallery.json</code> here to review the
+    screenshots. This viewer performs no capture and no network access.{% endtrans %}
+  </p>
+  {% if gallery_error %}<p class="alert" role="alert">{{ gallery_error }}</p>{% endif %}
+  <form method="post" action="/artemis/snapshot-gallery">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="manifest">{{ _("Gallery manifest (gallery.json)") }}</label>
+    <textarea id="manifest" name="manifest" rows="8" required placeholder='{"schema_name": "olympus.artemis-gallery", "snapshots": [...]}'>{{ gallery_text }}</textarea>
+    <button type="submit">{{ _("Show gallery") }}</button>
+  </form>
+  {% if gallery is not none %}
+  <h3>{% trans trimmed captured=gallery.captured %}{{ captured }} snapshot(s){% endtrans %}</h3>
+  <div class="snapshot-gallery">
+    {% for shot in gallery.snapshots %}
+    <figure class="snapshot">
+      {% if shot.thumbnail_data_uri %}
+      <img src="{{ shot.thumbnail_data_uri }}" alt="{{ _('Screenshot of') }} {{ shot.url }}" loading="lazy">
+      {% else %}
+      <div class="muted">{{ _("No inline thumbnail in the manifest.") }}</div>
+      {% endif %}
+      <figcaption>
+        <code>{{ shot.url }}</code>
+        {% if shot.title %}<br>{{ shot.title }}{% endif %}
+        {% if shot.status is not none %}<br>{% trans trimmed status=shot.status %}status {{ status }}{% endtrans %}{% endif %}
+      </figcaption>
+    </figure>
+    {% else %}
+    <p class="muted">{{ _("The manifest contains no snapshots.") }}</p>
+    {% endfor %}
+  </div>
+  <ul class="muted">{% for note in gallery.limitations %}<li>{{ note }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
 {% endblock %}
