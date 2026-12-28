@@ -37,7 +37,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from olympus.themis.jobs import ThemisJobStore
+from olympus.themis.jobs import MAX_QUEUED_JOBS_LIMIT, ThemisJobStore
 
 
 def _request_id(writer: int, index: int) -> str:
@@ -70,7 +70,8 @@ def _failure_detail(request_id: str, writer: int, exc: BaseException) -> dict[st
 
 def _submit_batch(database: str, scope_path: str, writer: int, jobs: int) -> dict[str, Any]:
     """Submit one writer's batch from a separate process and return timings."""
-    store = ThemisJobStore(Path(database))
+    # The load measures contention between writers: the queue limit must not refuse any of it.
+    store = ThemisJobStore(Path(database), max_queued_jobs=MAX_QUEUED_JOBS_LIMIT)
     durations: list[float] = []
     errors: dict[str, int] = {}
     failures: list[dict[str, Any]] = []

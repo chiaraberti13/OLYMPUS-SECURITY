@@ -15,6 +15,7 @@ import sqlite3
 from collections import Counter
 from pathlib import Path
 
+import pytest
 from scripts.benchmark_themis_concurrency import (
     _failure_detail,
     _present_key_counts,
@@ -141,3 +142,10 @@ def test_benign_single_process_run_reports_ok_without_discrepancy() -> None:
     assert report["reconciliation"]["duplicate_count"] == 0
     assert report["reconciliation"]["unexpected_count"] == 0
     assert report["migrated_before_writers"] is True
+
+
+def test_the_default_queue_limit_does_not_refuse_the_load(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("THEMIS_MAX_QUEUED_JOBS", "2")
+    assert run(1, 5, migrate_first=True)["errors"] == {}

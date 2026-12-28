@@ -671,6 +671,7 @@ Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i p
 - **Motori:** `TOOLS-4.2`, `TOOLS-4.6` e `TOOLS-5` avanzate. Ogni pin è stato trovato all'upstream e sei motori sono stati aggiornati. Il primo audit dei lock ha trovato una `cryptography` vulnerabile richiesta da dirsearch, ora corretta.
 - **Vulnerabilità dei motori:** il primo audit dei motori Ruby e Go ne ha trovate 78, contate per motore: 77 erano già corrette a monte. I motori restano alla stessa versione, con le librerie corrette; WhatWeb, WPScan e Nuclei sono stati eseguiti con le nuove librerie, httpx, Katana, subfinder e Dalfox soltanto avviati. Deroga unica, fino al 25 febbraio 2027, per un pacchetto ritirato dentro Nuclei.
 - **CI su `923c857`:** due job rossi per un difetto vero: a 320 px, con un carattere largo, l'intestazione andava su due righe. Corretto, e il test impone ora il carattere largo nelle due lingue.
+- **CI su `c80bc05`:** immagine, audit dei motori e SBOM superati alla prima costruzione reale. Rosso Python 3.11: tutti i test passano, ma la misura di carico invia 2.000 job e la coda ne accetta 1.000 da quando esiste il limite (`API-3`). La misura usa ora un limite adatto al proprio carico; il limite del prodotto non cambia.
 - **Limite:** la base Debian dell'immagine non è scaricabile in questo ambiente. La ricetta è stata provata su Ubuntu 24.04 con lo stesso Python; la prova sulla base reale è il job CI `scanner-image`.
 
 ---
