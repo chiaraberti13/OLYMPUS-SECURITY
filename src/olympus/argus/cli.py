@@ -50,6 +50,13 @@ from olympus.argus.application import (
     authorize_web_url,
     web_address_policy,
 )
+from olympus.argus.archive import (
+    ArchiveError,
+    WaybackCdxClient,
+    build_archive_intel,
+    export_archive_intel,
+    parse_cdx_response,
+)
 from olympus.argus.asn import (
     AsnError,
     AsnParseError,
@@ -931,6 +938,60 @@ def asn(
     if output is not None:
         export_asn_intel(intel, output)
         typer.echo(say("argus: wrote ASN intel to %(output)s", output=output), err=True)
+    raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
+
+
+@app.command()
+def archive(
+    domain: str = typer.Option(..., "--domain", help="In-scope domain to recover archived URLs."),
+    input_file: Path | None = typer.Option(
+        None, "--input", help="Parse a saved Wayback CDX JSON response offline (no network)."
+    ),
+    fetch: bool = typer.Option(
+        False,
+        "--fetch",
+        help="Fetch archived URLs live from the Wayback CDX API (passive, network).",
+    ),
+    scope: Path = typer.Option(
+        DEFAULT_SCOPE_PATH, "--scope", help="JSON scope file listing authorized domains."
+    ),
+    log: Path = typer.Option(
+        DEFAULT_BLOCK_LOG_PATH, "--log", help="Path to the out-of-scope audit log."
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="If set, export the owner-only archive-intel bundle as JSON here."
+    ),
+) -> None:
+    """Recover a domain's historical URLs from the web archive passively (offline/live)."""
+    if fetch == (input_file is not None):
+        typer.echo(
+            say("argus: choose exactly one of --input (offline) or --fetch (live)"), err=True
+        )
+        raise typer.Exit(code=ExitCode.USAGE)
+    try:
+        enforce_scope(domain, scope, log)
+    except ScopeError as exc:
+        typer.echo(say("argus: scope error: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    except OutOfScopeError as exc:
+        typer.echo(say("argus: blocked, out of scope: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.OUT_OF_SCOPE) from exc
+    try:
+        if input_file is not None:
+            report = parse_cdx_response(domain, input_file.read_text(encoding="utf-8"))
+        else:
+            report = WaybackCdxClient(UrllibHttpClient.from_config()).discover(domain)
+    except OSError as exc:
+        typer.echo(say("argus: cannot read input: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+    except ArchiveError as exc:
+        typer.echo(say("argus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.FAILED) from exc
+    intel = build_archive_intel(report)
+    typer.echo(json.dumps(intel.to_dict(), indent=2, sort_keys=True))
+    if output is not None:
+        export_archive_intel(intel, output)
+        typer.echo(say("argus: wrote archive intel to %(output)s", output=output), err=True)
     raise typer.Exit(code=ExitCode.FINDINGS if intel.findings else ExitCode.OK)
 
 

@@ -8,6 +8,7 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from starlette.responses import Response
 
+from olympus.argus.archive import ArchiveError, build_archive_intel, parse_cdx_response
 from olympus.argus.asn import AsnError, AsnParseError, build_asn_intel, parse_announced_prefixes
 from olympus.argus.ct import CertificateTransparencyError, parse_crtsh_response
 from olympus.argus.metadata import (
@@ -61,6 +62,10 @@ def register(router: APIRouter, web: WebContext) -> None:
         asn_payload_text: str = "",
         asn_result: dict[str, object] | None = None,
         asn_error: str | None = None,
+        arc_domain: str = "",
+        arc_payload_text: str = "",
+        arc_result: dict[str, object] | None = None,
+        arc_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "domain": domain,
@@ -73,6 +78,10 @@ def register(router: APIRouter, web: WebContext) -> None:
             "asn_payload_text": asn_payload_text,
             "asn_result": asn_result,
             "asn_error": asn_error,
+            "arc_domain": arc_domain,
+            "arc_payload_text": arc_payload_text,
+            "arc_result": arc_result,
+            "arc_error": arc_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -186,6 +195,40 @@ def register(router: APIRouter, web: WebContext) -> None:
             request,
             "argus.html",
             _argus_context(session, asn_value=asn, asn_payload_text=payload, asn_result=asn_result),
+        )
+
+    @router.post("/argus/archive", response_class=HTMLResponse, include_in_schema=False)
+    def argus_archive(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        domain: Annotated[str, Form()],
+        payload: Annotated[str, Form()],
+        session: WebSession = reads_argus,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+        try:
+            report = parse_cdx_response(domain, payload)
+        except ArchiveError as exc:
+            return web.page(
+                request,
+                "argus.html",
+                _argus_context(
+                    session, arc_domain=domain, arc_payload_text=payload, arc_error=str(exc)
+                ),
+                code=422,
+            )
+        intel = build_archive_intel(report)
+        arc_result: dict[str, object] = {
+            **report.to_dict(),
+            "findings": [f.title for f in intel.findings],
+        }
+        return web.page(
+            request,
+            "argus.html",
+            _argus_context(
+                session, arc_domain=domain, arc_payload_text=payload, arc_result=arc_result
+            ),
         )
 
     def _artemis_context(

@@ -11,6 +11,22 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — passive web-archive URL discovery in Argus (OSINT-2)
+
+- New `olympus argus archive` command and `src/olympus/argus/archive.py`: recover a
+  domain's historical URLs from the Internet Archive's Wayback CDX index, to widen the
+  authorised surface with old endpoints and parameters. The core is a deterministic
+  **offline** parser of a CDX JSON response (detects the column layout — header,
+  full default layout, or `fl=original` — filters to in-domain URLs, normalises
+  scheme/host/port/path/query, deduplicates and sorts); a live fetch is available
+  through the injectable `CdxClient` port (`WaybackCdxClient`, passive archive read,
+  never a crawl), so tests stay offline with recorded responses. The command parses
+  `--input` offline or fetches live with `--fetch` (mutually exclusive), gates on the
+  Argus domain scope and uses canonical exit codes. A matching paste form on the
+  `/argus` web page is at CLI/Web parity. Results map onto the shared `Asset`/`Finding`
+  contract. Italian translations added. Tests in `tests/unit/test_argus_archive.py`
+  (unit + contract + CLI + web; 93% branch).
+
 ### Added — passive ASN → announced-prefix mapping in Argus (OSINT-5)
 
 - New `olympus argus asn` command and `src/olympus/argus/asn.py`: map an autonomous
