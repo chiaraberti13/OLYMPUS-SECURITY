@@ -25,6 +25,7 @@ from olympus.artemis.scope import validate_scope_file as load_artemis_scope
 from olympus.core.fileio import read_regular_text
 from olympus.core.i18n import msg
 from olympus.core.scope_fields import check_scope_fields
+from olympus.helios.attack_path import load_scope as _load_ad_scope_raw
 from olympus.helios.scope import load_scope as load_helios_scope
 from olympus.proteus.scope import load_scope as load_proteus_scope
 from olympus.themis.application import load_scope as load_themis_scope
@@ -124,10 +125,56 @@ class ScopeKind:
     required: tuple[str, ...]
     example: tuple[str, ...]
     note: str = ""
+    #: Kinds whose file is not the engagement-scoped ``allowed_``/``excluded_``
+    #: shape build a document themselves from the authorized values. When set,
+    #: :func:`build` delegates to it and skips the generic allow/exclude loop.
+    build_document: Callable[
+        [tuple[str, ...], tuple[str, ...], tuple[int, ...]], dict[str, Any]
+    ] | (None) = None
 
 
 def _plain(field: str) -> Callable[[str], tuple[str, str]]:
     return lambda value: (field, value.strip())
+
+
+def _load_ad_scope(path: Path) -> object:
+    """Load an AD attack-path scope through its own module reader."""
+    return _load_ad_scope_raw(
+        read_regular_text(path, max_bytes=MAX_SCOPE_BYTES, label="scope file")
+    )
+
+
+def _build_ad_document(
+    allow: tuple[str, ...], exclude: tuple[str, ...], ports: tuple[int, ...]
+) -> dict[str, Any]:
+    """Build an ``olympus.helios-ad-scope`` document from the authorized domains.
+
+    An AD attack-path scope is not engagement-scoped allow/exclude: it authorizes
+    a set of AD domains and nothing else, so exclusions and ports do not apply.
+    """
+    if exclude:
+        raise ScopeDocumentError(
+            msg(
+                "a helios-ad scope has no exclusions: authorize only the AD domains in scope, "
+                "and a principal outside them is already out of scope"
+            )
+        )
+    if ports:
+        raise ScopeDocumentError(msg("--port applies only to a helios scope"))
+    domains: list[str] = []
+    for value in allow:
+        _, hostname = _domains(value)
+        if hostname not in domains:
+            domains.append(hostname)
+    if not domains:
+        raise ScopeDocumentError(
+            msg("nothing is authorized yet: %(needed)s missing", needed="an AD domain")
+        )
+    return {
+        "schema_name": "olympus.helios-ad-scope",
+        "schema_version": "1.0.0",
+        "domains": domains,
+    }
 
 
 KINDS: dict[str, ScopeKind] = {
@@ -185,6 +232,16 @@ KINDS: dict[str, ScopeKind] = {
             msg("Add --port to restrict which ports may be probed."),
         ),
         ScopeKind(
+            "helios-ad",
+            "olympus helios attack-paths",
+            _load_ad_scope,
+            _domains,
+            ("domains",),
+            ("corp.local",),
+            msg("Authorizes the AD domains and their sub-domains; no exclusions."),
+            build_document=_build_ad_document,
+        ),
+        ScopeKind(
             "artemis",
             "olympus artemis",
             load_artemis_scope,
@@ -231,6 +288,10 @@ def build(
     ports: Iterable[int] = (),
 ) -> str:
     """Return a validated scope document as JSON text."""
+    if kind.build_document is not None:
+        return _validated_json(
+            kind.build_document(tuple(allow), tuple(exclude), tuple(ports)), kind
+        )
     fields: dict[str, list[Any]] = {}
     for prefix, option, values in (
         ("allowed_", "--allow", allow),
@@ -269,6 +330,11 @@ def build(
         else {"engagement": engagement}
     )
     document.update(fields)
+    return _validated_json(document, kind)
+
+
+def _validated_json(document: dict[str, Any], kind: ScopeKind) -> str:
+    """Serialize a scope document and confirm its own module reader accepts it."""
     content = json.dumps(document, indent=2) + "\n"
     with tempfile.TemporaryDirectory(prefix="olympus-scope-") as directory:
         candidate = Path(directory) / "scope.json"

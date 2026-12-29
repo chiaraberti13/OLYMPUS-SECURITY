@@ -46,6 +46,7 @@ _READ_ONLY_INPUTS = frozenset(
         ("olympus.argus.cli", "DEFAULT_SITES_PATH"),
         ("olympus.artemis.cli", "DEFAULT_METABASE_SCOPE"),
         ("olympus.artemis.cli", "DEFAULT_SCOPE"),
+        ("olympus.helios.cli", "DEFAULT_AD_SCOPE"),
         ("olympus.helios.cli", "DEFAULT_SCOPE"),
         ("olympus.proteus.cli", "DEFAULT_SCOPE"),
     }

@@ -11,6 +11,20 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Fixed — register the AD attack-path scope kind (`REDK-2.1`)
+
+- `olympus.scopes.documents` now registers the `helios-ad` scope kind, so
+  `olympus scope init/validate helios-ad` covers the Active Directory
+  attack-path scope like every other kind. Because an AD scope authorizes a set
+  of AD domains (its own `extra="forbid"` schema) rather than the
+  engagement-scoped `allowed_`/`excluded_` shape, `ScopeKind` gained an optional
+  `build_document` hook that `build()` delegates to — the published
+  `olympus.helios-ad-scope` schema and its goldens are unchanged. The AD builder
+  rejects exclusions and `--port`, and the CLI `DEFAULT_AD_SCOPE` default is now
+  classified as a read-only input (it reads the shipped example, it never
+  writes), so the "no write default inside the repo" invariant still holds. This
+  turns three previously-red tests green without weakening any invariant.
+
 ### Added — read-only AI workflow console (`AI-6`)
 
 - `olympus.ai.console` is a pure read model (`summarize_pipeline_result` →
