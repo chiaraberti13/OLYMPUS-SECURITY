@@ -914,10 +914,10 @@ priorità al consolidamento P0/P1 e non precede `CORR-*`/`EXPL-*`/`VAL-*`/`API-3
   senza ripetere effetti attivi già compiuti; riesecuzione fuori autorizzazione rifiutata (test).
 <a id="ai-6"></a>
 
-- [ ] **AI-6** — (P3) **Console AI e osservabilità dei workflow** (task graph, stato, evidenze, costi) solo via
+- [x] **AI-6** — (P3) **Console AI e osservabilità dei workflow** (task graph, stato, evidenze, costi) solo via
   `WEB-7/8` e con gli **stessi** controlli delle altre interfacce; nessuna vista presenta un'ipotesi come
   fatto (invariante `WEB-8`). *Dipende da:* `AI-1`, `WEB-7/8`. *Accettazione:* parità di audit/evidenze/stati
-  con CLI/API; revisione UX/accessibilità; classe epistemica sempre visibile.
+  con CLI/API; revisione UX/accessibilità; classe epistemica sempre visibile. **Fatto il 29 dicembre 2026:** read model puro `olympus.ai.console` + pagina read-only `/ai` (`themis.web_views.ai_console`) che legge il contratto `olympus.ai-pipeline-result` e mostra task graph, stato, costi e verdetto del verificatore indipendente; non esegue/recupera/memorizza nulla; scope `athena:read`, CSRF, cap, fail-closed; attendibilità epistemica per passo sempre visibile (`verified`/`recorded-unverified`/stato), gap mai nascosti; i18n IT/EN, surface contract e api-reference rigenerati; test unit (8) + web-parity (6). Revisione WCAG estesa differita alla fase finale.
 <a id="ai-7"></a>
 
 - [ ] **AI-7** — (P1/P2) **Benchmark, regression ed eval riproducibile degli agenti:** harness offline e

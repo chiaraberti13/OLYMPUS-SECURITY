@@ -11,6 +11,27 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — read-only AI workflow console (`AI-6`)
+
+- `olympus.ai.console` is a pure read model (`summarize_pipeline_result` →
+  `ConsoleView`) and `/ai` (`themis.web_views.ai_console`) is a read-only web
+  page that reads back an `olympus.ai-pipeline-result` document — the same
+  contract the pipeline and the API emit — and shows its task graph (action,
+  class, gate, status), checkpoint state, costs (calls/tokens) and the
+  independent verifier's verdict. It plans nothing, runs nothing, fetches
+  nothing and stores nothing, and is gated by the same `athena:read` scope as the
+  other orchestration views, with CSRF, a size cap and static fail-closed error
+  messages.
+- Honours the WEB-8 invariant: every step shows its epistemic standing
+  (`verified` only when the independent verifier raised no violation against it,
+  otherwise `recorded-unverified`; refused/skipped/failed shown as-is), no gap is
+  hidden, and a document claiming `ok` while carrying violations is treated as
+  not clean.
+- Adds the lab-free bilingual strings (IT/EN), the `WEB_ONLY` surface-contract
+  entries and regenerated `api-surface`/`api-reference`. Tested by
+  `tests/unit/test_ai_console.py` (8) and six web-parity tests in
+  `test_themis_web.py`.
+
 ### Added — live purple generation and signed exercise evidence (`PURPLE-1`, `VAL-2`, `VAL-3`)
 
 - `olympus.athena.purple_live` closes the live residue the three items shared.

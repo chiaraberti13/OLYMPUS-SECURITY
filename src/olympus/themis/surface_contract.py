@@ -60,6 +60,8 @@ WEB_TO_API: dict[str, str] = {
 WEB_ONLY: dict[str, str] = {
     "GET /": "dashboard over data that each area also offers on its own",
     "GET /advanced": "directory of pages",
+    "GET /ai": "empty form",
+    "POST /ai": "offline read-back of a recorded AI workflow; it stores nothing",
     "GET /apollo": "empty form",
     "POST /apollo/sigma-import": "offline Sigma-to-Apollo conversion; it stores nothing",
     "POST /apollo/honeytoken-gen": "offline honeytoken generation; it stores nothing",

@@ -60,6 +60,9 @@ NAV_GROUPS: tuple[NavGroup, ...] = (
                 "/engagements", msg("Engagements"), "engagements:read", msg("Authorized work")
             ),
             NavEntry("/athena", msg("Athena"), "athena:read", msg("Plan a multi-step assessment")),
+            NavEntry(
+                "/ai", msg("AI console"), "athena:read", msg("Inspect a recorded AI workflow")
+            ),
         ),
     ),
     NavGroup(

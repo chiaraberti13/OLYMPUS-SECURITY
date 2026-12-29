@@ -279,6 +279,22 @@
     {
       "api_operation": null,
       "method": "GET",
+      "path": "/ai",
+      "request": null,
+      "response": null,
+      "scope": "athena:read"
+    },
+    {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/ai",
+      "request": "Body_ai_console_run_ai_post",
+      "response": null,
+      "scope": "athena:read"
+    },
+    {
+      "api_operation": null,
+      "method": "GET",
       "path": "/apollo",
       "request": null,
       "response": null,

@@ -3997,3 +3997,111 @@ def test_argus_web_device_analyzer_rejects_bad_and_forged(tmp_path: Path) -> Non
         data={"csrf_token": "forged", "scope": "{}", "payload": "{}"},
     )
     assert forged.status_code == 403
+
+
+def _pipeline_result_json(*, with_violation: bool) -> str:
+    """One olympus.ai-pipeline-result document, built from the real serializers."""
+    from olympus.ai.orchestrator import (
+        ActionClass,
+        GateDecision,
+        OrchestratorCheckpoint,
+        StepOutcome,
+    )
+
+    outcome = StepOutcome(
+        action="scan:nmap",
+        action_class=ActionClass.ACTIVE,
+        decision=GateDecision.REQUIRES_AUTHORIZATION,
+        status="ran",
+        detail="live",
+    )
+    checkpoint = OrchestratorCheckpoint(completed=("scan:nmap",), calls_spent=1, trail=(outcome,))
+    violations = (
+        [{"action": "scan:nmap", "code": "ran-without-authorization", "detail": "x"}]
+        if with_violation
+        else []
+    )
+    return json.dumps(
+        {
+            "schema_name": "olympus.ai-pipeline-result",
+            "schema_version": "1.0.0",
+            "target": "127.0.0.1",
+            "plan": ["scan:nmap"],
+            "outcomes": [outcome.to_dict()],
+            "checkpoint": checkpoint.to_dict(),
+            "verification": {"ok": not violations, "violations": violations},
+        }
+    )
+
+
+def test_ai_console_page_offers_an_empty_form(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/ai")
+    assert page.status_code == 200, page.text
+    assert "AI workflow console" in page.text
+
+
+def test_ai_console_renders_a_clean_workflow_as_verified(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/ai")
+    match = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert match is not None
+    result = client.post(
+        "/ai",
+        data={
+            "csrf_token": match.group(1),
+            "workflow": _pipeline_result_json(with_violation=False),
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "scan:nmap" in result.text
+    assert ">verified<" in result.text  # the step's epistemic standing
+    assert "raised no violation" in result.text
+
+
+def test_ai_console_never_hides_a_verifier_violation(tmp_path: Path) -> None:
+    # Honesty (WEB-8): a recorded "ran" step the verifier flagged is shown as
+    # recorded-unverified, and the violation itself is shown.
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/ai")
+    match = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert match is not None
+    result = client.post(
+        "/ai",
+        data={"csrf_token": match.group(1), "workflow": _pipeline_result_json(with_violation=True)},
+    )
+    assert result.status_code == 200, result.text
+    assert "recorded-unverified" in result.text
+    assert "ran-without-authorization" in result.text
+    assert "is not clean" in result.text
+
+
+def test_ai_console_reports_a_malformed_workflow_with_a_static_message(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/ai")
+    match = re.search(r'name="csrf_token" value="([0-9a-f]+)"', page.text)
+    assert match is not None
+    result = client.post(
+        "/ai",
+        data={"csrf_token": match.group(1), "workflow": '{"schema_name":"wrong"}'},
+    )
+    assert result.status_code == 422
+    assert "olympus.ai-pipeline-result" in result.text
+
+
+def test_ai_console_requires_the_athena_read_scope(tmp_path: Path) -> None:
+    client = _client(tmp_path, api_key_scopes=("capabilities:read",))
+    _login(client)
+    assert client.get("/ai").status_code == 403
+    assert client.post("/ai", data={"csrf_token": "x"}).status_code == 403
+
+
+def test_ai_console_rejects_a_forged_csrf_token(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    forged = client.post("/ai", data={"csrf_token": "forged", "workflow": "{}"})
+    assert forged.status_code == 403

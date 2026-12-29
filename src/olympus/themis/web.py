@@ -51,6 +51,7 @@ from olympus.themis.concurrency import RequestConcurrencyGate
 from olympus.themis.web_context import SESSION_COOKIE, TEMPLATES_DIR, Redirect, WebContext, safe
 from olympus.themis.web_language import LanguageMiddleware
 from olympus.themis.web_views import (
+    ai_console,
     assessments,
     detection,
     findings,
@@ -75,6 +76,7 @@ _AREAS = (
     surface,
     planning,
     knowledge,
+    ai_console,
     assessments,
     jobs,
     schedules,
