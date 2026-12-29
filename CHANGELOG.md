@@ -11,6 +11,27 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — deterministic AI task planner (`AI-1`)
+
+- `olympus.ai.planner` compiles a declarative goal (`PlanRequest`: a target and
+  the scanners to run, with optional read-only `ingest-findings` and `correlate`
+  analysis steps) into the `AgentAction` graph the orchestrator already
+  schedules — the upstream half of the coordinator, which previously required a
+  hand-built graph. It is pure, offline and deterministic (no model, same
+  request → same graph) and reuses the single reviewed risk classification in
+  `olympus.integrations.activity` rather than re-deriving risk.
+- Fail-closed by construction: a blank target, an empty or over-long scanner
+  list, or an unknown or duplicated scanner raises `PlanError` before any action
+  is produced (no partial graph). Each scanner step's `ActionClass` is derived
+  from its `RiskClass` so risk is never understated — a passive **or** active
+  scanner becomes an `ACTIVE` step (needs the authority's authorization), an
+  intrusive scanner becomes a `DESTRUCTIVE` step (needs human approval too), and
+  a prohibited class is refused outright. Scans depend on the read-only ingest
+  step; `correlate` depends on every scan. Building a plan executes nothing, so
+  it is not gated by the AI feature flag; the orchestrator that runs it stays
+  gated. Tested offline end to end (Planner → Orchestrator) in
+  `tests/unit/test_ai_planner.py`.
+
 ### Added — native dnsx / naabu / amass recon adapters (`RED-1`)
 
 - Three new native, offline, scope-gated Themis scanner adapters, taking the

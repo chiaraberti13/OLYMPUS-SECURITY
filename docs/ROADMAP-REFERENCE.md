@@ -826,8 +826,22 @@ priorità al consolidamento P0/P1 e non precede `CORR-*`/`EXPL-*`/`VAL-*`/`API-3
     checkpoint)` che **non riesegue** i soli passi `completed` e **ri-gata** tutti gli altri (refused/skipped/
     failed/mai raggiunti) ricontrollando autorizzazione/approvazione — la ripresa non replica mai un'azione già
     autorizzata né salta il controllo, quindi il recovery non è un bypass dell'autorità; un `execute` che solleva
-    è registrato `failed` e ritentato alla ripresa (7 nuove invarianti nel test). **Resta:** i componenti pieni
-    (Planner/Coordinator/Verifier/Memory) e il cablaggio all'autorità Themis viva (`API-3`).
+    è registrato `failed` e ritentato alla ripresa (7 nuove invarianti nel test). **Planner fatto (offline,
+    2026-12-29):** `olympus.ai.planner` compila un obiettivo dichiarativo (`PlanRequest`: target + scanner
+    richiesti, con i passi opzionali *ingest-findings* read-only e *correlate* di analisi) nel grafo
+    `AgentAction` che l'orchestratore già consuma, chiudendo la metà a monte del coordinator (prima il grafo
+    andava costruito a mano). Puro/offline/deterministico (nessun modello, stessa richiesta → stesso grafo),
+    riusa l'unica classificazione di rischio rivista (`integrations.activity`, incluse le voci RED-1) senza
+    riderivarla. **Fail-closed per costruzione:** target vuoto / lista scanner vuota o troppo lunga / scanner
+    sconosciuto o duplicato → `PlanError` prima di produrre qualunque azione (nessun grafo parziale); l'`ActionClass`
+    di ogni scansione deriva dalla `RiskClass` con mappatura che **non sottostima mai** il rischio (passivo **o**
+    attivo → `ACTIVE`, quindi serve l'autorizzazione dell'autorità; intrusivo → `DESTRUCTIVE`, serve anche
+    l'approvazione umana; classe proibita → rifiutata, mai schedulata); le scansioni dipendono dal passo read-only
+    *ingest*, *correlate* dipende da tutte le scansioni. Costruire un piano non esegue nulla, quindi non è gated
+    dal flag (substrato puro come fact-graph/eval-harness); l'orchestratore che lo esegue resta gated. Test
+    offline end-to-end Planner→Orchestrator con gating applicato (`tests/unit/test_ai_planner.py`, 12 invarianti).
+    **Resta:** i componenti pieni Coordinator/Verifier/Memory (Verifier il prossimo passo offline) e il cablaggio
+    all'autorità Themis viva (`API-3`).
 <a id="ai-2"></a>
 
 - [~] **AI-2** — (P1/P2) **Model Router multi-provider** con modelli **locali di default** e provider esterni
