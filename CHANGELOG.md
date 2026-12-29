@@ -11,6 +11,28 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — deterministic AI run verifier (`AI-1`)
+
+- `olympus.ai.verifier` is the independent check that the AI coordinator did what
+  it claims. Given a plan (the `AgentAction` graph) and a run's recorded
+  outcomes, it re-derives from first principles whether the trail is internally
+  sound, so a drifted, truncated, padded or tampered trail is caught instead of
+  trusted. It is pure, offline and deterministic — it re-executes nothing and
+  reaches no authority, reuses the orchestrator's own gating matrix (`gate_for`)
+  rather than re-encoding it, and returns a sorted list of concrete violations,
+  never an opaque score.
+- Fail-closed: anything it cannot reconcile is a violation and a report with any
+  violation is not `ok`. Invariants enforced: coverage (every planned action has
+  exactly one outcome, no outcome for an unplanned action), valid status,
+  DEC-14 gate match, dependency integrity (a `ran` step has every dependency
+  `ran`; a `skipped` step has at least one dependency that did not run), budget
+  (spend within limits when a budget and checkpoint are supplied) and checkpoint
+  consistency (completed/refused/skipped/failed sets match the outcomes).
+  `verify_checkpoint_dict` parses an untrusted checkpoint mapping with the
+  orchestrator's fail-closed `from_dict` before verifying. Verifying executes
+  nothing, so it is not gated by the AI feature flag. Tested offline end to end
+  (Planner → Orchestrator → Verifier) in `tests/unit/test_ai_verifier.py`.
+
 ### Added — deterministic AI task planner (`AI-1`)
 
 - `olympus.ai.planner` compiles a declarative goal (`PlanRequest`: a target and

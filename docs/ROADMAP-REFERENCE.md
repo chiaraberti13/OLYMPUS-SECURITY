@@ -840,8 +840,21 @@ priorità al consolidamento P0/P1 e non precede `CORR-*`/`EXPL-*`/`VAL-*`/`API-3
     *ingest*, *correlate* dipende da tutte le scansioni. Costruire un piano non esegue nulla, quindi non è gated
     dal flag (substrato puro come fact-graph/eval-harness); l'orchestratore che lo esegue resta gated. Test
     offline end-to-end Planner→Orchestrator con gating applicato (`tests/unit/test_ai_planner.py`, 12 invarianti).
-    **Resta:** i componenti pieni Coordinator/Verifier/Memory (Verifier il prossimo passo offline) e il cablaggio
-    all'autorità Themis viva (`API-3`).
+    **Verifier fatto (offline, 2026-12-29):** `olympus.ai.verifier` è il controllo **indipendente** che il
+    coordinator abbia fatto ciò che dichiara — prende il piano (`AgentAction`) e gli esiti registrati e
+    ri-deriva da zero se il trail è coerente, così un trail derivato, troncato, gonfiato o manomesso viene
+    **colto** invece che creduto. Puro/offline/deterministico (nessuna riesecuzione, nessuna autorità contattata,
+    stesso input → stesso report), riusa i contratti e la matrice di gating dell'orchestratore
+    (`gate_for`) invece di ricodificarli. **Fail-closed:** qualunque cosa non riconciliabile è una violazione e
+    un report con violazioni non è `ok`. Invarianti: *coverage* (ogni azione pianificata ha esattamente un esito,
+    nessun esito per azioni non pianificate), *valid-status*, *gate-mismatch* (la decisione registrata combacia
+    con DEC-14), *integrità delle dipendenze* (un passo `ran` ha **tutte** le dipendenze `ran`; uno `skipped` ha
+    almeno una dipendenza non eseguita → niente skip ingiustificati), *budget* (con budget+checkpoint lo spend
+    resta nei limiti) e *coerenza del checkpoint* (gli insiemi completed/refused/skipped/failed combaciano con gli
+    esiti). `verify_checkpoint_dict` fa il parsing di un checkpoint non fidato con la `from_dict` fail-closed
+    dell'orchestratore. Verificare non esegue nulla → substrato puro, non gated dal flag. Test offline end-to-end
+    Planner→Orchestrator→Verifier (`tests/unit/test_ai_verifier.py`, 13 invarianti). **Resta:** i componenti pieni
+    Coordinator (estensioni) e Memory, e il cablaggio all'autorità Themis viva (`API-3`).
 <a id="ai-2"></a>
 
 - [~] **AI-2** — (P1/P2) **Model Router multi-provider** con modelli **locali di default** e provider esterni
