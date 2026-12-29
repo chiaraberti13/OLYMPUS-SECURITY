@@ -11,6 +11,27 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Active Directory attack-path analysis core (`REDK-2`, partial)
+
+- `olympus.helios.attack_path` — the offline analysis core for authorized
+  Active Directory attack-path mapping (BloodHound/SharpHound-style). An
+  `AttackPathScope` (authorized AD domains) gates the analysis: a principal
+  outside scope, and every edge touching it, is dropped, so a third party's
+  directory is never analysed. Collection is an injectable `DirectoryCollector`
+  port (live SharpHound/Impacket/NetExec stays with the operator and feeds the
+  port a snapshot); `parse_directory` is a pure parser tested offline against a
+  synthetic dataset. `find_attack_paths` computes the shortest escalation route
+  (BFS) from each owned foothold to each high-value target, ranked
+  deterministically, with severity by path length and a remediation hint (the
+  first grantable right to cut). No secret material is read — only identities
+  and edge types — and `assess_attack_paths` is fail-closed without explicit
+  authorization. Output maps to the shared `Finding` contract (`Source.HELIOS`,
+  tag `attack-path`), so Vulcan correlation consumes it with no new format.
+  Payloads are bounded in size and JSON depth. Synthetic dataset under
+  `tests/fixtures/helios/ad/`; tested in
+  `tests/unit/test_helios_attack_path.py`. CLI/Web parity and live-lab
+  validation remain tracked residue.
+
 ### Added — reproducible AI evaluation harness (`AI-7`)
 
 - `olympus.ai.eval_harness` — a deterministic, offline quality gate for the AI

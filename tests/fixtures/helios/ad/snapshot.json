@@ -1,0 +1,19 @@
+{
+  "comment": "Synthetic, offline Active Directory snapshot for REDK-2 tests. No real directory, no secrets — only principal identities and control-edge types. Domain CORP.LOCAL is in scope; OTHER.LOCAL is a third party used to prove scope filtering.",
+  "principals": [
+    {"id": "u-alice", "type": "user", "name": "alice@corp.local", "domain": "CORP.LOCAL", "owned": true},
+    {"id": "g-helpdesk", "type": "group", "name": "HELPDESK@CORP.LOCAL", "domain": "CORP.LOCAL"},
+    {"id": "u-bob", "type": "user", "name": "bob@corp.local", "domain": "CORP.LOCAL"},
+    {"id": "g-da", "type": "group", "name": "DOMAIN ADMINS@CORP.LOCAL", "domain": "CORP.LOCAL", "high_value": true},
+    {"id": "c-dc01", "type": "computer", "name": "DC01.CORP.LOCAL", "domain": "CORP.LOCAL", "high_value": true},
+    {"id": "u-ext", "type": "user", "name": "ext@other.local", "domain": "OTHER.LOCAL", "high_value": true}
+  ],
+  "edges": [
+    {"source": "u-alice", "target": "g-helpdesk", "type": "MemberOf"},
+    {"source": "g-helpdesk", "target": "u-bob", "type": "ForceChangePassword"},
+    {"source": "u-bob", "target": "g-da", "type": "GenericAll"},
+    {"source": "u-alice", "target": "c-dc01", "type": "AdminTo"},
+    {"source": "u-alice", "target": "u-ext", "type": "GenericAll"},
+    {"source": "u-bob", "target": "g-da", "type": "NotARealEdge"}
+  ]
+}
