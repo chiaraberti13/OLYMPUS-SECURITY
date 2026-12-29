@@ -11,6 +11,33 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — live Themis execution authority: AI-1 ↔ Themis wiring (`AI-1` / `API-3`)
+
+- `olympus.ai.themis_authority.ThemisExecutionAuthority` is the production
+  implementation of the orchestrator's `ExecutionAuthority` port: it maps an
+  `AgentAction` onto a real `ThemisApplicationService` run. It carries no
+  scanning logic of its own, so Themis stays the single authority for scope,
+  isolation and authorization (ADR-011); the AI layer decides *what* to attempt,
+  never *how* to run it. This is the seam the pipeline (`run_goal`) was built
+  around, so the orchestrator now drives real engines without any change to its
+  gating or verification.
+- Defense in depth: `authorize` loads the real scope file and applies the
+  canonical `ensure_allowed` gate (no network, fail-closed) before anything
+  runs, and `execute` dispatches to the Themis application, which re-checks
+  authorization and scope itself before touching an engine. Read-only
+  coordinator steps (`ingest-findings`, `correlate`) touch no engine.
+- Validated live, end to end, with a real engine: `tests/live_lab/test_ai_themis_live.py`
+  (opt-in, `live_lab`-marked, outside the default gate) runs the whole pipeline —
+  plan → gate → authorize → execute → checkpoint → independent verification — with
+  **real nmap** under the Themis sandbox (dropped to an unprivileged user, with
+  resource caps) against a throw-away HTTP service on `127.0.0.1`; an
+  out-of-scope target and an unauthorized engagement are both refused without
+  starting the engine. With this, `AI-1` is FEATURE_DONE.
+- Known open external impediment (tracked under `AI-2`): a real local-LLM
+  runtime adapter cannot be validated live here because the model-weight hosts
+  (huggingface.co, ollama.com, registry.ollama.ai) are refused by the network
+  allowlist (HTTP 403). Independent work continues.
+
 ### Added — AI orchestration pipeline: plan → coordinate → verify (`AI-1`)
 
 - `olympus.ai.pipeline.run_goal` composes the three deterministic halves of the
