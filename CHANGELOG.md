@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Fixed — `olympus themis maturity` works on a plain installed package
+
+- Default mode rendered the maturity block from the ledger but also read the
+  committed `docs/scanner-maturity.md` unconditionally, so on a clean
+  (non-repository) install it exited with a raw filesystem error. The doc is now
+  read only for `--check` / `--write` (the repository/CI drift paths); default
+  mode renders from the ledger alone. Surfaced by a clean-checkout install
+  verification (REL-1); regression test added.
+
+### Validated — install from a clean checkout (REL-1)
+
+- Exported the published tree with `git archive`, installed it into a fresh
+  virtual environment, and exercised the installed `olympus` CLI from outside
+  the source tree: `pip install` succeeds, `--version` is `0.2.0`, every module
+  is wired, and imports resolve from `site-packages`. See
+  `docs/verify/2026-12-29-clean-checkout-install.md`. Upgrade/rollback and the
+  PyPI release itself remain owner-gated (CICD-3).
+
 ### Fixed — findings from an independent review of the new recon code
 
 - **Security (Argus device discovery):** the Shodan live adapter sent the API

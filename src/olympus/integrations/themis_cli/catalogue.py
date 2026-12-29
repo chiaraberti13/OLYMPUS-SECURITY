@@ -168,36 +168,38 @@ def themis_maturity(
 
     from olympus.integrations.maturity import render_status_section
 
-    doc_path = Path(__file__).resolve().parents[4] / "docs" / "scanner-maturity.md"
     section = render_status_section()
-    try:
-        current = doc_path.read_text(encoding="utf-8")
-    except OSError as exc:
-        typer.echo(
-            say("olympus: cannot read %(doc_path)s: %(exc)s", doc_path=doc_path, exc=exc), err=True
-        )
-        raise typer.Exit(code=int(ExitCode.USAGE)) from exc
+    doc_path = Path(__file__).resolve().parents[4] / "docs" / "scanner-maturity.md"
 
-    try:
-        updated = _replace_generated_section(current, section)
-    except ValueError as exc:
-        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
-        raise typer.Exit(code=int(ExitCode.USAGE)) from exc
-
-    if check:
-        if current != updated:
+    # --check / --write operate on the committed doc, so they only make sense in
+    # a repository checkout. Default mode renders the block from the ledger alone
+    # and never touches the file, so it works on a plain installed package too.
+    if check or write:
+        try:
+            current = doc_path.read_text(encoding="utf-8")
+        except OSError as exc:
             typer.echo(
-                say(
-                    "olympus: docs/scanner-maturity.md status block is stale; run 'olympus "
-                    "themis maturity --write'"
-                ),
+                say("olympus: cannot read %(doc_path)s: %(exc)s", doc_path=doc_path, exc=exc),
                 err=True,
             )
-            raise typer.Exit(code=int(ExitCode.USAGE))
-        typer.echo(say("olympus: scanner maturity status block is up to date"), err=True)
-        return
-
-    if write:
+            raise typer.Exit(code=int(ExitCode.USAGE)) from exc
+        try:
+            updated = _replace_generated_section(current, section)
+        except ValueError as exc:
+            typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
+            raise typer.Exit(code=int(ExitCode.USAGE)) from exc
+        if check:
+            if current != updated:
+                typer.echo(
+                    say(
+                        "olympus: docs/scanner-maturity.md status block is stale; run 'olympus "
+                        "themis maturity --write'"
+                    ),
+                    err=True,
+                )
+                raise typer.Exit(code=int(ExitCode.USAGE))
+            typer.echo(say("olympus: scanner maturity status block is up to date"), err=True)
+            return
         doc_path.write_text(updated, encoding="utf-8")
         typer.echo(say("olympus: wrote %(doc_path)s", doc_path=doc_path), err=True)
         return

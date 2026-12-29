@@ -91,6 +91,32 @@ def test_maturity_command_prints_the_section() -> None:
     assert STATUS_BLOCK_END in result.stdout
 
 
+def test_maturity_default_mode_does_not_need_the_committed_doc(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Default mode renders from the ledger alone, so it works on a plain
+    installed package where ``docs/scanner-maturity.md`` is absent; only
+    ``--check`` / ``--write`` read the repository doc."""
+    from pathlib import Path as _Path
+
+    original = _Path.read_text
+
+    def _missing_doc(self: _Path, *args: object, **kwargs: object) -> str:
+        if self.name == "scanner-maturity.md":
+            raise FileNotFoundError(self)
+        return original(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(_Path, "read_text", _missing_doc)
+
+    rendered = runner.invoke(app, ["themis", "maturity"])
+    assert rendered.exit_code == 0, rendered.output
+    assert STATUS_BLOCK_BEGIN in rendered.stdout
+
+    checked = runner.invoke(app, ["themis", "maturity", "--check"])
+    assert checked.exit_code == int(ExitCode.USAGE)
+    assert "cannot read" in checked.output
+
+
 def test_maturity_check_passes_when_the_doc_is_current() -> None:
     result = runner.invoke(app, ["themis", "maturity", "--check"])
     assert result.exit_code == 0, result.output
