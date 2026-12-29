@@ -24,9 +24,9 @@ contract decided in ADR-012 (`DEC-13`):
 - **No egress without opt-in, redacted when it happens.** An external provider is
   used only when the caller asks for it **and** the router was built with
   `allow_external=True` (the registered per-engagement opt-in). Even then the prompt
-  is redacted first (`redact`: IPv4, emails and the engagement's target terms are
-  masked, per the DATA-3 privacy policy). Without the opt-in the external provider
-  is never called — no data leaves the perimeter.
+  is redacted first (`redact`: IPv4 and IPv6 addresses, emails and the
+  engagement's target terms are masked, per the DATA-3 privacy policy). Without
+  the opt-in the external provider is never called — no data leaves the perimeter.
 - **Bounded.** Every call is counted against a `Budget` (tokens and calls);
   exceeding it fails closed (`BudgetExceededError`).
 - **Deterministic when off/unavailable.** A disabled layer or no usable provider

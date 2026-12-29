@@ -124,6 +124,23 @@ class Budget:
 
 
 _IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+# IPv6 in full and `::`-compressed forms. The lookbehind/lookahead keep the match
+# from firing inside an unrelated token (e.g. a C++ `std::vector` qualifier), and
+# the pattern requires real hex groups around every `::`, so a bare `::` is not
+# masked. Conservative by design: this is the last line before external egress.
+_IPV6 = re.compile(
+    r"(?<![:.\w])(?:"
+    r"(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,7}:"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}"
+    r"|[0-9A-Fa-f]{1,4}:(?::[0-9A-Fa-f]{1,4}){1,6}"
+    r"|:(?::[0-9A-Fa-f]{1,4}){1,7}"
+    r")(?![:.\w])"
+)
 _EMAIL = re.compile(r"\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 _REDACTED = "[REDACTED]"
 
@@ -131,13 +148,15 @@ _REDACTED = "[REDACTED]"
 def redact(text: str, *, extra_terms: Sequence[str] = ()) -> str:
     """Mask sensitive tokens before any external egress (DEC-13 / DATA-3).
 
-    Masks IPv4 addresses, email addresses, and any explicit ``extra_terms`` (for
-    example the engagement's target hostnames). It is intentionally conservative:
-    the external path is opt-in, and this is the last line before data leaves.
+    Masks IPv4 and IPv6 addresses, email addresses, and any explicit
+    ``extra_terms`` (for example the engagement's target hostnames). It is
+    intentionally conservative: the external path is opt-in, and this is the last
+    line before data leaves the perimeter.
     """
     for term in sorted((t for t in extra_terms if t), key=len, reverse=True):
         text = text.replace(term, _REDACTED)
     text = _EMAIL.sub(_REDACTED, text)
+    text = _IPV6.sub(_REDACTED, text)
     text = _IPV4.sub(_REDACTED, text)
     return text
 

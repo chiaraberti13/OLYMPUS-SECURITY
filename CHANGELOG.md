@@ -11,6 +11,16 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Changed — Model Router egress redaction now masks IPv6 (`AI-2`)
+
+- `olympus.ai.router.redact` — the last line before an opt-in external model
+  egress — now masks **IPv6** addresses (full and `::`-compressed forms) in
+  addition to IPv4, emails and the engagement's target terms, so an IPv6 target
+  can no longer leak across the perimeter (DEC-13 / DATA-3). The pattern requires
+  real hex groups around every `::` and uses word-boundary guards, so a bare `::`
+  or a non-address qualifier such as `std::vector` is left intact. Tested in
+  `tests/unit/test_ai_router.py`.
+
 ### Added — orchestrator budget control and checkpoint recovery (`AI-1`)
 
 - `olympus.ai.orchestrator` gains deterministic, offline **budget control** and

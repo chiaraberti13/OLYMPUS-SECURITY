@@ -97,3 +97,23 @@ def test_redact_masks_ip_email_and_terms() -> None:
     out = redact("10.1.2.3 user@x.io target-host", extra_terms=["target-host"])
     assert "10.1.2.3" not in out and "user@x.io" not in out and "target-host" not in out
     assert out.count("[REDACTED]") == 3
+
+
+def test_redact_masks_ipv6_addresses() -> None:
+    addrs = [
+        "2001:0db8:85a3:0000:0000:8a2e:0370:7334",  # full form
+        "2001:db8::1",  # compressed in the middle
+        "fe80::1ff:fe23:4567:890a",  # link-local, compressed
+        "::1",  # loopback (leading ::)
+    ]
+    for addr in addrs:
+        out = redact(f"target at {addr} now")
+        assert addr not in out, addr
+        assert "[REDACTED]" in out
+
+
+def test_redact_does_not_mangle_non_address_double_colons() -> None:
+    # A `::` that is not a real IPv6 address (e.g. a C++ qualifier, or a bare `::`)
+    # must survive: the pattern requires hex groups and non-word boundaries.
+    for benign in ("std::vector<int> v;", "a bare :: alone", "namespace ns::thing"):
+        assert redact(benign) == benign

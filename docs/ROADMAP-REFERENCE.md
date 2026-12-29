@@ -827,9 +827,12 @@ priorità al consolidamento P0/P1 e non precede `CORR-*`/`EXPL-*`/`VAL-*`/`API-3
     Egress esterno **solo** con opt-in `allow_external` **e** `external=True`, altrimenti il provider esterno
     non viene mai toccato (nessun dato esce); quando consentito, il prompt è **redatto** (`redact`: IPv4/email
     + target dell'engagement) prima dell'egress (DEC-13 / policy DATA-3). `Budget` token+chiamate fail-closed.
-    Il router non fa I/O di rete (provider iniettabili) → test interamente offline in `tests/unit/test_ai_router.py`
-    (7 invarianti). Doc [`docs/ai.md`](ai.md). **Resta:** l'adapter di un **runtime LLM locale reale**
-    (llama.cpp/Ollama) dietro la stessa porta e il cablaggio nell'orchestrazione `AI-1`.
+    Il router non fa I/O di rete (provider iniettabili) → test interamente offline in `tests/unit/test_ai_router.py`.
+    **Hardening egress (2026-12-29):** `redact` ora maschera anche gli **IPv6** (forma estesa e compressa `::`),
+    oltre a IPv4/email/termini target, così un target IPv6 non trapela oltre il perimetro; il pattern richiede
+    gruppi esadecimali reali attorno a ogni `::` e guardie di confine, quindi un `::` isolato o un qualificatore
+    non-indirizzo come `std::vector` resta intatto. Doc [`docs/ai.md`](ai.md). **Resta:** l'adapter di un
+    **runtime LLM locale reale** (llama.cpp/Ollama) dietro la stessa porta e il cablaggio nell'orchestrazione `AI-1`.
 <a id="ai-3"></a>
 
 - [ ] **AI-3** — (P2) **Memoria/knowledge condivisa verificabile (Fact Graph):** ogni asserzione con
