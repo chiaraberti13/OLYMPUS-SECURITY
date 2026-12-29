@@ -837,3 +837,97 @@ def test_workbench_submission_results_are_accessible(
             browser_page.get_by_role("heading", name="Result", exact=True)
         ).to_be_visible()
         _assert_result_state_accessible(browser_page, "/hermes/scan", width)
+
+
+# A synthetic, format-faithful GitHub code-search response (no real data): one
+# in-scope repository whose matched fragment carries a synthetic JWT, so the
+# analyzer masks it. The JWT is a detection fixture, never a real credential.
+_CODE_SEARCH = json.dumps(
+    {
+        "items": [
+            {
+                "repository": {"full_name": "acmecorp/app"},
+                "path": "deploy/config.env",
+                "html_url": "https://github.com/acmecorp/app/blob/main/deploy/config.env",
+                "text_matches": [
+                    {
+                        "fragment": (
+                            "TOKEN=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJvbHkifQ.c3ludGhzaWduYXR1cmU"
+                        )
+                    }
+                ],
+            }
+        ]
+    }
+)
+
+# A synthetic, format-faithful Shodan-style host-search response (no real data):
+# one in-scope host exposing telnet (port 23) -> high risk. Only exposure
+# metadata is present; there is deliberately no banner/content field.
+_HOST_SEARCH = json.dumps(
+    {
+        "matches": [
+            {
+                "ip_str": "192.0.2.10",
+                "port": 23,
+                "transport": "tcp",
+                "product": "BusyBox telnetd",
+                "devicetype": "webcam",
+                "hostnames": ["cam.acme.example"],
+                "_shodan": {"module": "telnet"},
+            }
+        ]
+    }
+)
+
+
+@pytest.mark.parametrize("width", [320, 1280], ids=["mobile", "desktop"])
+def test_offline_exposure_analyzers_render_and_are_accessible(
+    tmp_path: Path, browser_page: sync_api.Page, width: int
+) -> None:
+    # The offline, scope-gated exposure analyzers (EXPO-1 on /hermes, OSINT-7 on
+    # /argus) are real operational forms: a real browser submits a recorded
+    # response and must see a rendered, accessible result — no fake button. The
+    # server is loopback only with synthetic data and performs no network I/O.
+    root = Path(__file__).resolve().parents[2]
+    script = root / "tests/browser/node_modules/axe-core/axe.min.js"
+    if not script.is_file() and os.environ.get("OLYMPUS_REQUIRE_BROWSER") != "1":
+        pytest.skip("Install the locked audit engine with npm ci --prefix tests/browser")
+    browser_page.add_init_script(path=script)
+    browser_page.set_viewport_size({"width": width, "height": 800})
+    with _Server(_settings(tmp_path)) as server:
+        _login(browser_page, server.url)
+
+        # Hermes public-exposure analysis: a code-search hit with a masked secret.
+        browser_page.goto(f"{server.url}/hermes")
+        browser_page.get_by_label("Authorized scope (JSON)").fill('{"github_owners": ["acmecorp"]}')
+        browser_page.get_by_label("Source", exact=True).select_option("github-code")
+        browser_page.get_by_label("Recorded response").fill(_CODE_SEARCH)
+        browser_page.get_by_role("button", name="Analyze exposure").click()
+        browser_page.wait_for_url(f"{server.url}/hermes/exposure")
+        # Scope assertions to the result table group: the submitted payload is
+        # echoed back into the form textarea, so only the rendered result proves
+        # the security property.
+        results = browser_page.get_by_role("group", name="Code exposures")
+        sync_api.expect(results.get_by_text("acmecorp/app", exact=True)).to_be_visible()
+        result_text = results.inner_text()
+        assert "…" in result_text, "the result must show the masked secret"
+        assert "c3ludGhzaWduYXR1cmU" not in result_text, (
+            "the raw secret must never reach the rendered result"
+        )
+        _assert_result_state_accessible(browser_page, "/hermes/exposure", width)
+
+        # Argus exposed-device analysis: an in-scope telnet host flagged high-risk.
+        browser_page.goto(f"{server.url}/argus")
+        browser_page.get_by_label("Authorized scope (JSON)").fill(
+            '{"networks": ["192.0.2.0/24"], "domains": ["acme.example"]}'
+        )
+        browser_page.get_by_label("Recorded host-search response").fill(_HOST_SEARCH)
+        browser_page.get_by_role("button", name="Analyze devices").click()
+        browser_page.wait_for_url(f"{server.url}/argus/device-exposure")
+        devices = browser_page.get_by_role("group", name="Exposed devices")
+        sync_api.expect(devices.get_by_text("192.0.2.10", exact=True)).to_be_visible()
+        # The exposed telnet port is surfaced; no device content/banner is shown.
+        device_text = devices.inner_text()
+        assert "23/tcp" in device_text
+        _assert_result_state_accessible(browser_page, "/argus/device-exposure", width)

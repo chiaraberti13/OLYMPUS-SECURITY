@@ -11,6 +11,16 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Validated — real-browser check of the offline exposure analyzers
+
+- Added a real-browser (Playwright/Chromium) integration test and a `verify/`
+  evidence note for the offline, scope-gated exposure analyzers on the Themis
+  control plane (`POST /hermes/exposure`, `POST /argus/device-exposure`). A real
+  browser signs in, submits a synthetic recorded response, and asserts the
+  rendered result — Hermes shows the secret only masked (never the raw value in
+  the result), Argus shows only exposure metadata (no device content) — with an
+  axe-core WCAG 2.2 A/AA audit of the populated result and reflow at 320/1280 px.
+
 ### Added — Themis native theHarvester adapter (RED-1)
 
 - New `olympus.themis.adapters.theharvester` turns the catalogued `theharvester`
