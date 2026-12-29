@@ -35,8 +35,13 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
   directory snapshot (fed through the `DirectoryCollector` port): fail-closed
   `--i-am-authorized`, JSON manifest, `--output` written 0600, canonical exit
   codes (findings / ok / not-authorized / usage). Examples under
-  `examples/input/helios-ad-*.json`. Web parity and live-lab validation remain
-  tracked residue.
+  `examples/input/helios-ad-*.json`.
+- `POST /helios/attack-paths` — offline Web analyzer on the `/helios` page
+  (CSRF-protected, size-capped): a pasted authorized scope plus a recorded
+  snapshot render the ranked attack-path table (target, steps, severity,
+  remediation). No network or collection happens in the Web; it stores nothing.
+  Marks `REDK-2` FEATURE_DONE — only live-lab validation against an authorized
+  AD remains, deferred to the operator (consistent with `OSINT-7`).
 
 ### Added — reproducible AI evaluation harness (`AI-7`)
 

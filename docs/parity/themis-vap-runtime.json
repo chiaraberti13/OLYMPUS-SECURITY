@@ -771,6 +771,12 @@
     },
     {
       "surface": "web",
+      "method": "POST",
+      "path": "/helios/attack-paths",
+      "handler": "helios_attack_paths"
+    },
+    {
+      "surface": "web",
       "method": "GET",
       "path": "/hermes",
       "handler": "hermes_page"

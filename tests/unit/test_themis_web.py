@@ -2722,6 +2722,56 @@ def test_helios_web_rejects_a_forged_csrf_token(tmp_path: Path) -> None:
     assert result.status_code == 403
 
 
+def _ad_snapshot() -> str:
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "helios" / "ad" / "snapshot.json"
+    return path.read_text()
+
+
+def test_helios_web_attack_path_analyzer_scope_gates_and_ranks(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    page = client.get("/helios")
+    assert "Active Directory attack paths" in page.text
+    csrf = _page_csrf(client, "/helios")
+    result = client.post(
+        "/helios/attack-paths",
+        data={
+            "csrf_token": csrf,
+            "scope": json.dumps({"domains": ["corp.local"]}),
+            "payload": _ad_snapshot(),
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert "<code>g-da</code>" in result.text  # high-value target reached
+    assert "<code>c-dc01</code>" in result.text
+    assert "critical" in result.text  # the one-step AdminTo path
+    # OTHER.LOCAL principal is out of scope: it never appears as a path target
+    # (the raw payload is echoed back in the textarea, so check the result cell).
+    assert "<code>u-ext</code>" not in result.text
+
+
+def test_helios_web_attack_path_rejects_bad_and_forged(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _login(client)
+    csrf = _page_csrf(client, "/helios")
+    bad = client.post(
+        "/helios/attack-paths",
+        data={"csrf_token": csrf, "scope": json.dumps({"domains": ["corp.local"]}), "payload": "x"},
+    )
+    assert bad.status_code == 422
+    forged = client.post(
+        "/helios/attack-paths",
+        data={"csrf_token": "forged", "scope": "{}", "payload": "{}"},
+    )
+    assert forged.status_code == 403
+
+
+def test_helios_web_attack_path_requires_the_helios_read_scope(tmp_path: Path) -> None:
+    client = _client(tmp_path, api_key_scopes=("capabilities:read",))
+    _login(client)
+    assert client.post("/helios/attack-paths", data={"csrf_token": "x"}).status_code == 403
+
+
 def test_hermes_web_scan_returns_masked_secrets(tmp_path: Path) -> None:
     client = _client(tmp_path)
     _login(client)

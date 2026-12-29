@@ -48,4 +48,46 @@
   {% endif %}
 </section>
 {% endif %}
+
+<section class="card">
+  <h2>{{ _("Active Directory attack paths") }}</h2>
+  <p class="muted">
+    {% trans trimmed %}Analyse an already-collected directory snapshot (BloodHound/SharpHound-style),
+    offline. Live collection against an authorized lab directory is the operator's step; its JSON
+    export is analysed here, scope-gated to the authorized AD domains. Only principals in scope are
+    read, no secret material is touched, and each path is a lead to review and fix.{% endtrans %}
+  </p>
+  {% if ap_error %}<p class="alert" role="alert">{{ ap_error }}</p>{% endif %}
+  <form method="post" action="/helios/attack-paths">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="ap_scope">{{ _("Authorized AD scope (JSON)") }}</label>
+    <textarea id="ap_scope" name="scope" rows="3" required placeholder='{"domains": ["corp.local"]}'>{{ ap_scope }}</textarea>
+    <label for="ap_payload">{{ _("Collected directory snapshot (JSON)") }}</label>
+    <textarea id="ap_payload" name="payload" rows="8" required placeholder="{{ _('paste the collected directory snapshot JSON') }}">{{ ap_payload }}</textarea>
+    <button type="submit">{{ _("Analyse attack paths") }}</button>
+  </form>
+
+  {% if ap_result is not none %}
+  <h3>{% trans trimmed found=ap_result.paths_found, critical=ap_result.critical_paths %}{{ found }} attack path(s), {{ critical }} critical{% endtrans %}</h3>
+  {% if ap_result.paths %}
+  <div class="table-wrap" tabindex="0" role="group" aria-label="{{ _('Attack paths table') }}"><table>
+    <thead><tr>
+      <th>{{ _("Target") }}</th><th>{{ _("Steps") }}</th><th>{{ _("Severity") }}</th>
+      <th>{{ _("Path") }}</th><th>{{ _("Remediation") }}</th>
+    </tr></thead>
+    <tbody>{% for p in ap_result.paths %}<tr>
+      <td><code>{{ p.target }}</code></td>
+      <td>{{ p.length }}</td>
+      <td>{{ p.severity }}</td>
+      <td>{% for s in p.steps %}<code>{{ s.source }} -[{{ s.edge }}]-&gt; {{ s.target }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</td>
+      <td>{% if p.remediation is not none %}<code>{{ p.remediation.edge }}</code> {{ p.remediation.source }} → {{ p.remediation.target }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">{{ _("No attack path was found from an owned foothold to a high-value target within the authorized scope.") }}</p>
+  {% endif %}
+  <p class="muted">{% trans trimmed principals=ap_result.principals_in_scope %}{{ principals }} principal(s) analysed in scope.{% endtrans %}</p>
+  <ul class="muted">{% for note in ap_result.limitations %}<li>{{ note }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
 {% endblock %}

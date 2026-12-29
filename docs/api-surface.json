@@ -573,6 +573,14 @@
       "scope": "helios:read"
     },
     {
+      "api_operation": null,
+      "method": "POST",
+      "path": "/helios/attack-paths",
+      "request": "Body_helios_attack_paths_helios_attack_paths_post",
+      "response": null,
+      "scope": "helios:read"
+    },
+    {
       "api_operation": "POST /api/v1/helios/identify-service",
       "method": "POST",
       "path": "/helios/identify",

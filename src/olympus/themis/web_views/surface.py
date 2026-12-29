@@ -35,6 +35,9 @@ from olympus.artemis.fingerprint import Fingerprint, fingerprint_response
 from olympus.artemis.http import HttpResponse
 from olympus.artemis.snapshot import SnapshotError, parse_gallery_manifest
 from olympus.core.i18n import msg
+from olympus.helios.attack_path import AttackPathScopeError
+from olympus.helios.attack_path import analyze_recorded as analyze_attack_paths
+from olympus.helios.attack_path import load_scope as load_ad_scope
 from olympus.helios.scanner import identify_banner, is_risky, sanitize_banner, service_for
 from olympus.hermes.exposure import ExposureError, ExposureKind, analyze_recorded, load_scope
 from olympus.hermes.scanner import scan_text
@@ -76,6 +79,7 @@ _EXPOSURE_WEB_MAX_BYTES = 5_000_000
 
 #: Cap on a pasted recorded host-search response for the offline device analyzer.
 _DEVICE_EXPOSURE_MAX_BYTES = 10_000_000
+_ATTACK_PATH_MAX_BYTES = 50_000_000
 
 #: The exposure sources the offline Web analyzer can parse.
 _EXPOSURE_KINDS: tuple[ExposureKind, ...] = ("github-code", "open-bucket")
@@ -610,12 +614,20 @@ def register(router: APIRouter, web: WebContext) -> None:
         port: str = "",
         result: dict[str, object] | None = None,
         error: str | None = None,
+        ap_scope: str = "",
+        ap_payload: str = "",
+        ap_result: dict[str, object] | None = None,
+        ap_error: str | None = None,
     ) -> dict[str, object]:
         return {
             "banner": banner,
             "port": port,
             "result": result,
             "error": error,
+            "ap_scope": ap_scope,
+            "ap_payload": ap_payload,
+            "ap_result": ap_result,
+            "ap_error": ap_error,
             "csrf_token": web.csrf_token(session.nonce),
         }
 
@@ -672,6 +684,38 @@ def register(router: APIRouter, web: WebContext) -> None:
             request,
             "helios.html",
             _helios_context(session, banner=banner, port=port, result=result),
+        )
+
+    @router.post("/helios/attack-paths", response_class=HTMLResponse, include_in_schema=False)
+    def helios_attack_paths(
+        request: Request,
+        csrf_token: Annotated[str, Form()],
+        scope: Annotated[str, Form()],
+        payload: Annotated[str, Form()],
+        session: WebSession = reads_helios,
+    ) -> Response:
+        web.check_csrf(session, csrf_token)
+        web.rate_limit(session)
+
+        def _fail(message: str) -> Response:
+            return web.page(
+                request,
+                "helios.html",
+                _helios_context(session, ap_scope=scope, ap_payload=payload, ap_error=message),
+                code=422,
+            )
+
+        if len(payload.encode("utf-8")) > _ATTACK_PATH_MAX_BYTES:
+            return _fail(msg("The recorded snapshot exceeds the accepted size."))
+        try:
+            parsed_scope = load_ad_scope(scope)
+            run = analyze_attack_paths(parsed_scope, payload)
+        except AttackPathScopeError as exc:
+            return _fail(str(exc))
+        return web.page(
+            request,
+            "helios.html",
+            _helios_context(session, ap_scope=scope, ap_payload=payload, ap_result=run.manifest()),
         )
 
     def _hermes_context(
