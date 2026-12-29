@@ -621,6 +621,8 @@ Aggiornamento 29 dicembre 2026: `RED-1` avanzata con gli adapter nativi offline 
 
 Si esegue nell'ondata 5, sul commit candidato. Il tag stabile richiede tutti i punti superati.
 
+Gli sblocchi di competenza del proprietario, del laboratorio autorizzato e delle persone (riattivazione protezioni `main`, pubblicazione PyPI, parere licenze, host del backend demo, validazioni live in laboratorio, prova con screen-reader, Azure) sono raccolti, in ordine e con le verifiche, in [owner-go-live-runbook.md](owner-go-live-runbook.md).
+
 - [ ] Installazione da copia pulita e percorso del README completato nelle due lingue.
 - [ ] Suite completa, copertura, mutazione, container e test browser verdi sullo stesso commit.
 - [ ] Revisione di sicurezza dell'applicazione e della catena di fornitura, con audit di tutti gli extra.

@@ -11,6 +11,15 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — owner go-live runbook (wave 5)
+
+- `docs/owner-go-live-runbook.md` consolidates, in order and with the
+  verification for each, the Definition-of-Done items that need the owner, an
+  authorized lab or a person: re-activating `main` branch protection, turning on
+  PyPI publishing, the licensing sign-off, the demo backend host, the lab-gated
+  live validations, and the screen-reader / Azure checks. It points to the
+  existing `release.md` and `deploy-split.md` rather than restating them.
+
 ### Security — redact password abbreviations in untrusted output
 
 - `is_sensitive_key` — the single platform-wide predicate used by the
