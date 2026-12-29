@@ -11,6 +11,23 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — per-engagement egress allowlist generator (`SEC-3`)
+
+- `olympus.themis.sandbox.build_egress_allowlist` compiles a validated
+  engagement scope (in-scope IPv4/IPv6 addresses and CIDRs, authorized TCP
+  ports, DNS resolver addresses) into a **fail-closed nftables ruleset**
+  (`EgressAllowlist.to_nftables`): the `output` chain defaults to `drop`, only
+  loopback and return traffic (`ct state established,related`) are allowed, DNS
+  is permitted solely to the authorized resolvers (udp/tcp 53), and in-scope
+  destinations are reachable only on the authorized ports — everything else is
+  denied at the kernel, as defense in depth behind the application-layer scope
+  gate. The builder is pure and deterministic (sorted, de-duplicated, bounded),
+  rejects hostnames (an egress filter matches addresses, not names) and malformed
+  values, and an empty scope yields a ruleset that permits no egress at all
+  (never fail-open). Tested in `tests/unit/test_sandbox_egress.py`. `SEC-3` stays
+  in progress; applying the ruleset to a live external engagement interface with
+  a signed lab proof remains.
+
 ### Changed — Model Router egress redaction now masks IPv6 (`AI-2`)
 
 - `olympus.ai.router.redact` — the last line before an opt-in external model

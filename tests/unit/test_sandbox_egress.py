@@ -17,7 +17,13 @@ import pytest
 
 from olympus.core.signing import verify
 from olympus.integrations.themis_cli.environment import egress_check
-from olympus.themis.sandbox import EgressPosture, _parse_proc_net_route, inspect_egress
+from olympus.themis.sandbox import (
+    EgressAllowlistError,
+    EgressPosture,
+    _parse_proc_net_route,
+    build_egress_allowlist,
+    inspect_egress,
+)
 
 _HEADER = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT"
 _ROOT = Path(__file__).resolve().parents[2]
@@ -95,3 +101,60 @@ def test_committed_lab_proof_is_signed_and_shows_egress_confined_to_scope() -> N
     assert record["in_scope"]["reached"] is True
     assert record["off_scope_public"]["reached"] is False
     assert record["off_scope_private"]["reached"] is False
+
+
+# --- SEC-3 residue: per-engagement egress allowlist generator (nftables) ---
+
+
+def test_egress_allowlist_compiles_scope_to_default_drop_nftables() -> None:
+    allowlist = build_egress_allowlist(
+        destinations=["192.0.2.10", "198.51.100.0/24", "2001:db8::5"],
+        ports=[443, 80],
+        resolvers=["192.0.2.53", "2001:db8::53"],
+    )
+    ruleset = allowlist.to_nftables()
+    assert "type filter hook output priority 0; policy drop;" in ruleset  # fail-closed
+    assert 'oif "lo" accept' in ruleset
+    assert "ct state established,related accept" in ruleset
+    # DNS only to the authorized resolvers, both families, udp and tcp.
+    assert "ip daddr 192.0.2.53 udp dport 53 accept" in ruleset
+    assert "ip daddr 192.0.2.53 tcp dport 53 accept" in ruleset
+    assert "ip6 daddr 2001:db8::53 udp dport 53 accept" in ruleset
+    # In-scope destinations on authorized ports; a single host has no /32 suffix.
+    assert "ip daddr 192.0.2.10 tcp dport { 80, 443 } accept" in ruleset
+    assert "ip daddr 198.51.100.0/24 tcp dport { 80, 443 } accept" in ruleset
+    assert "ip6 daddr 2001:db8::5 tcp dport { 80, 443 } accept" in ruleset
+
+
+def test_egress_allowlist_is_deterministic_and_order_independent() -> None:
+    a = build_egress_allowlist(destinations=["198.51.100.0/24", "192.0.2.10"], ports=[443, 80, 443])
+    b = build_egress_allowlist(destinations=["192.0.2.10", "198.51.100.0/24"], ports=[80, 443])
+    assert a == b
+    assert a.to_nftables() == b.to_nftables()
+    # Ports are sorted and de-duplicated.
+    assert a.ports == (80, 443)
+
+
+def test_empty_scope_yields_a_ruleset_that_permits_no_egress() -> None:
+    allowlist = build_egress_allowlist(destinations=[], ports=[443])
+    assert allowlist.is_empty is True
+    ruleset = allowlist.to_nftables()
+    assert "policy drop;" in ruleset
+    assert "tcp dport" not in ruleset  # no destination accept lines at all
+
+
+def test_egress_allowlist_rejects_hostnames_and_bad_values() -> None:
+    with pytest.raises(EgressAllowlistError):
+        build_egress_allowlist(destinations=["example.com"], ports=[443])
+    with pytest.raises(EgressAllowlistError):
+        build_egress_allowlist(destinations=["192.0.2.10"], ports=[0])
+    with pytest.raises(EgressAllowlistError):
+        build_egress_allowlist(destinations=["192.0.2.10"], ports=[70000])
+    with pytest.raises(EgressAllowlistError):
+        build_egress_allowlist(destinations=["192.0.2.10"], ports=[True])  # bool is not a port
+    # A destination with no authorized port is fail-closed, not a wide-open allow.
+    with pytest.raises(EgressAllowlistError):
+        build_egress_allowlist(destinations=["192.0.2.10"], ports=[])
+    # Resolvers must be single addresses, never CIDRs.
+    with pytest.raises(EgressAllowlistError):
+        build_egress_allowlist(destinations=["192.0.2.10"], ports=[443], resolvers=["192.0.2.0/24"])

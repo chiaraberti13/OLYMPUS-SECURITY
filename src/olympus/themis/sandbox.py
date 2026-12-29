@@ -27,8 +27,10 @@ concern — see ``docs/themis-sandbox.md``.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import stat
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -365,6 +367,168 @@ def inspect_egress(route_path: Path = Path("/proc/net/route")) -> EgressPosture 
     """Report scanner egress posture from kernel routing state (never a probe)."""
     text = _read_bounded_text(route_path, 256 * 1024)
     return _parse_proc_net_route(text)
+
+
+class EgressAllowlistError(ValueError):
+    """Raised when a per-engagement egress allowlist cannot be built from scope."""
+
+
+#: Bounds so a hostile or fat-fingered scope cannot generate an unbounded ruleset.
+MAX_EGRESS_DESTINATIONS = 4096
+MAX_EGRESS_PORTS = 128
+
+_EGRESS_TABLE = "olympus_egress"
+
+
+def _normalise_networks(values: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Validate scope destinations as IP hosts/CIDRs, split into sorted (v4, v6).
+
+    Each value is an IPv4/IPv6 address or CIDR: the scope is already resolved to
+    addresses before an egress rule can reference it. A single host is rendered
+    without a redundant ``/32`` or ``/128`` so the ruleset reads naturally; a real
+    prefix keeps its length. Hostnames are rejected — an egress filter matches
+    addresses, never names, so a name here would be a silent no-op at the kernel.
+    """
+    v4: dict[str, ipaddress.IPv4Network] = {}
+    v6: dict[str, ipaddress.IPv6Network] = {}
+    for value in values:
+        try:
+            network = ipaddress.ip_network(value.strip(), strict=False)
+        except ValueError as exc:
+            raise EgressAllowlistError(f"invalid scope destination {value!r}: {exc}") from exc
+        literal = (
+            str(network.network_address)
+            if network.prefixlen == network.max_prefixlen
+            else str(network)
+        )
+        if isinstance(network, ipaddress.IPv4Network):
+            v4[literal] = network
+        else:
+            v6[literal] = network
+    if len(v4) + len(v6) > MAX_EGRESS_DESTINATIONS:
+        raise EgressAllowlistError(f"too many egress destinations (> {MAX_EGRESS_DESTINATIONS})")
+    return (
+        tuple(sorted(v4, key=lambda literal: v4[literal])),
+        tuple(sorted(v6, key=lambda literal: v6[literal])),
+    )
+
+
+def _normalise_addresses(values: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Validate resolver addresses (single IPs, never CIDRs), split into (v4, v6)."""
+    v4: dict[str, ipaddress.IPv4Address] = {}
+    v6: dict[str, ipaddress.IPv6Address] = {}
+    for value in values:
+        try:
+            address = ipaddress.ip_address(value.strip())
+        except ValueError as exc:
+            raise EgressAllowlistError(f"invalid resolver address {value!r}: {exc}") from exc
+        if isinstance(address, ipaddress.IPv4Address):
+            v4[str(address)] = address
+        else:
+            v6[str(address)] = address
+    return (
+        tuple(sorted(v4, key=lambda literal: v4[literal])),
+        tuple(sorted(v6, key=lambda literal: v6[literal])),
+    )
+
+
+def _normalise_ports(ports: Sequence[int]) -> tuple[int, ...]:
+    cleaned: set[int] = set()
+    for port in ports:
+        if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+            raise EgressAllowlistError(f"invalid egress port {port!r}")
+        cleaned.add(port)
+    if len(cleaned) > MAX_EGRESS_PORTS:
+        raise EgressAllowlistError(f"too many egress ports (> {MAX_EGRESS_PORTS})")
+    return tuple(sorted(cleaned))
+
+
+@dataclass(frozen=True)
+class EgressAllowlist:
+    """A validated, per-engagement egress allowlist compiled to an nftables ruleset.
+
+    The output chain defaults to *drop*: loopback and return traffic are allowed,
+    DNS is permitted only to the authorized resolvers, and the in-scope
+    destinations are reachable only on the authorized TCP ports. Everything else
+    is denied at the kernel, as defense in depth behind the application-layer
+    scope gate (SEC-3). This is a pure, deterministic artifact; applying it to a
+    live engagement interface is a separate, authorized operator step.
+    """
+
+    destinations_v4: tuple[str, ...]
+    destinations_v6: tuple[str, ...]
+    ports: tuple[int, ...]
+    resolvers_v4: tuple[str, ...] = ()
+    resolvers_v6: tuple[str, ...] = ()
+
+    @property
+    def is_empty(self) -> bool:
+        """True when no destination is in scope: the ruleset then permits no egress."""
+        return not (self.destinations_v4 or self.destinations_v6)
+
+    def _ports_expr(self) -> str:
+        return "{ " + ", ".join(str(port) for port in self.ports) + " }"
+
+    def to_nftables(self) -> str:
+        """Render the allowlist as a deterministic ``nft -f`` ruleset."""
+        lines = [
+            "#!/usr/sbin/nft -f",
+            "# Olympus per-engagement egress allowlist (SEC-3). Generated from the",
+            "# validated engagement scope; do not edit by hand. Default policy is drop:",
+            "# only authorized in-scope destinations on authorized ports are reachable.",
+            "flush ruleset",
+            "",
+            f"table inet {_EGRESS_TABLE} {{",
+            "    chain output {",
+            "        type filter hook output priority 0; policy drop;",
+            "",
+            '        oif "lo" accept',
+            "        ct state established,related accept",
+        ]
+        for resolver in self.resolvers_v4:
+            lines.append(f"        ip daddr {resolver} udp dport 53 accept")
+            lines.append(f"        ip daddr {resolver} tcp dport 53 accept")
+        for resolver in self.resolvers_v6:
+            lines.append(f"        ip6 daddr {resolver} udp dport 53 accept")
+            lines.append(f"        ip6 daddr {resolver} tcp dport 53 accept")
+        if not self.is_empty:
+            ports_expr = self._ports_expr()
+            for destination in self.destinations_v4:
+                lines.append(f"        ip daddr {destination} tcp dport {ports_expr} accept")
+            for destination in self.destinations_v6:
+                lines.append(f"        ip6 daddr {destination} tcp dport {ports_expr} accept")
+        lines.extend(["    }", "}", ""])
+        return "\n".join(lines)
+
+
+def build_egress_allowlist(
+    *,
+    destinations: Sequence[str],
+    ports: Sequence[int],
+    resolvers: Sequence[str] = (),
+) -> EgressAllowlist:
+    """Compile a validated engagement scope into a fail-closed egress allowlist.
+
+    ``destinations`` are the in-scope IP addresses / CIDRs the scanner may reach,
+    ``ports`` the authorized TCP destination ports, and ``resolvers`` the DNS
+    resolver addresses egress is permitted to (udp/tcp 53). The result renders to
+    an nftables ruleset whose output chain defaults to *drop*, so anything not
+    explicitly in scope is denied at the kernel (SEC-3, defense in depth behind
+    the application-layer scope gate). An empty ``destinations`` yields a ruleset
+    that permits no egress at all — fail-closed, never fail-open.
+    """
+    destinations_v4, destinations_v6 = _normalise_networks(destinations)
+    resolvers_v4, resolvers_v6 = _normalise_addresses(resolvers)
+    cleaned_ports = _normalise_ports(ports)
+    if (destinations_v4 or destinations_v6) and not cleaned_ports:
+        raise EgressAllowlistError("egress destinations require at least one authorized port")
+    return EgressAllowlist(
+        destinations_v4=destinations_v4,
+        destinations_v6=destinations_v6,
+        ports=cleaned_ports,
+        resolvers_v4=resolvers_v4,
+        resolvers_v6=resolvers_v6,
+    )
 
 
 def _trusted_root_file(path: Path, *, trusted_uid: int = 0) -> bool:
