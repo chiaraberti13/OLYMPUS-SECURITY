@@ -24,9 +24,12 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
   gate. The builder is pure and deterministic (sorted, de-duplicated, bounded),
   rejects hostnames (an egress filter matches addresses, not names) and malformed
   values, and an empty scope yields a ruleset that permits no egress at all
-  (never fail-open). Tested in `tests/unit/test_sandbox_egress.py`. `SEC-3` stays
-  in progress; applying the ruleset to a live external engagement interface with
-  a signed lab proof remains.
+  (never fail-open). Exposed as `olympus themis egress-allowlist --scope … --port …
+  [--resolver …] [--output …]`, which reads a validated engagement scope file,
+  takes its in-scope IP addresses and CIDRs as the egress destinations (names are
+  not emitted), and prints or writes (0600) the ruleset. Tested in
+  `tests/unit/test_sandbox_egress.py`. `SEC-3` stays in progress; applying the
+  ruleset to a live external engagement interface with a signed lab proof remains.
 
 ### Changed — Model Router egress redaction now masks IPv6 (`AI-2`)
 

@@ -158,3 +158,66 @@ def test_egress_allowlist_rejects_hostnames_and_bad_values() -> None:
     # Resolvers must be single addresses, never CIDRs.
     with pytest.raises(EgressAllowlistError):
         build_egress_allowlist(destinations=["192.0.2.10"], ports=[443], resolvers=["192.0.2.0/24"])
+
+
+# --- SEC-3: `olympus themis egress-allowlist` CLI ---
+
+
+def _write_scope(tmp_path: Path, **fields: object) -> Path:
+    document = {"schema_name": "olympus.themis-scope", "schema_version": "1.0.0", **fields}
+    path = tmp_path / "scope.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+def test_cli_egress_allowlist_emits_ruleset_from_scope(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from olympus.integrations.themis_cli.environment import app
+
+    scope = _write_scope(tmp_path, allowed_hosts=["192.0.2.10"], allowed_cidrs=["198.51.100.0/24"])
+    result = CliRunner().invoke(
+        app, ["egress-allowlist", "--scope", str(scope), "--port", "443", "--port", "80"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "policy drop;" in result.output
+    assert "ip daddr 192.0.2.10 tcp dport { 80, 443 } accept" in result.output
+    assert "ip daddr 198.51.100.0/24 tcp dport { 80, 443 } accept" in result.output
+
+
+def test_cli_egress_allowlist_writes_output_file(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from olympus.integrations.themis_cli.environment import app
+
+    scope = _write_scope(tmp_path, allowed_cidrs=["198.51.100.0/24"])
+    out = tmp_path / "egress.nft"
+    result = CliRunner().invoke(
+        app,
+        ["egress-allowlist", "--scope", str(scope), "--port", "443", "--output", str(out)],
+    )
+    assert result.exit_code == 0, result.output
+    assert "policy drop;" in out.read_text(encoding="utf-8")
+
+
+def test_cli_egress_allowlist_rejects_invalid_scope(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from olympus.integrations.themis_cli.environment import app
+
+    result = CliRunner().invoke(
+        app, ["egress-allowlist", "--scope", str(tmp_path / "missing.json"), "--port", "443"]
+    )
+    assert result.exit_code == 2
+
+
+def test_cli_egress_allowlist_domain_only_scope_permits_no_egress(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from olympus.integrations.themis_cli.environment import app
+
+    scope = _write_scope(tmp_path, allowed_domains=["example.com"])
+    result = CliRunner().invoke(app, ["egress-allowlist", "--scope", str(scope), "--port", "443"])
+    assert result.exit_code == 0, result.output
+    assert "policy drop;" in result.output
+    assert "tcp dport {" not in result.output  # no destination accept lines

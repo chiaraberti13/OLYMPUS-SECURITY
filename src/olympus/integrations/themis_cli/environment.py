@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
+from pathlib import Path
 
 import typer
 
@@ -14,6 +16,14 @@ from olympus.integrations import scanners as scanner_registry
 from olympus.integrations.themis_cli.common import emit_report, read_api_key, report_flag
 
 app = typer.Typer(add_completion=False)
+
+
+def _is_ip_literal(value: str) -> bool:
+    try:
+        ipaddress.ip_address(value.strip())
+    except ValueError:
+        return False
+    return True
 
 
 @app.command("deps")
@@ -268,3 +278,70 @@ def egress_check() -> Check:
             "beyond the local network (expected only for an authorized external engagement)"
         )
     return report_flag("sandbox:egress", True, detail)
+
+
+@app.command("egress-allowlist")
+def themis_egress_allowlist(
+    scope_path: str = typer.Option(..., "--scope", help="Valid Themis engagement scope file."),
+    ports: list[int] = typer.Option(
+        ..., "--port", help="Authorized TCP destination port (repeatable)."
+    ),
+    resolvers: list[str] = typer.Option(
+        [], "--resolver", help="DNS resolver IP that egress is allowed to reach (repeatable)."
+    ),
+    output: str | None = typer.Option(
+        None, "--output", help="Write the ruleset to this path (0600) instead of stdout."
+    ),
+) -> None:
+    """Compile an engagement scope into a fail-closed nftables egress ruleset (SEC-3).
+
+    Reads the scope file, takes its in-scope IP addresses and CIDRs as the egress
+    destinations (hostnames and domains need resolution and are not emitted), and
+    renders an ``nft -f`` ruleset whose output chain defaults to drop. The ruleset
+    is a deterministic artifact; applying it to a live engagement interface is a
+    separate, authorized operator step. Exit code ``2`` for an invalid scope,
+    port or resolver.
+    """
+    from olympus.core.fileio import atomic_write_text
+    from olympus.themis.application import ThemisScopeError, load_scope
+    from olympus.themis.sandbox import EgressAllowlistError, build_egress_allowlist
+
+    try:
+        scope = load_scope(Path(scope_path))
+    except (ThemisScopeError, OSError, ValueError) as exc:
+        typer.echo(say("olympus: scope invalid: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=int(ExitCode.USAGE)) from exc
+
+    ip_hosts = [host for host in scope.allowed_hosts if _is_ip_literal(host)]
+    skipped = len(scope.allowed_hosts) - len(ip_hosts) + len(scope.allowed_domains)
+    destinations = [*scope.allowed_cidrs, *ip_hosts]
+
+    try:
+        allowlist = build_egress_allowlist(
+            destinations=destinations, ports=list(ports), resolvers=list(resolvers)
+        )
+    except EgressAllowlistError as exc:
+        typer.echo(say("olympus: egress allowlist refused: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=int(ExitCode.USAGE)) from exc
+
+    if skipped:
+        typer.echo(
+            say(
+                "olympus: %(count)s scope name(s) omitted; an egress filter matches "
+                "addresses, not names.",
+                count=skipped,
+            ),
+            err=True,
+        )
+    if allowlist.is_empty:
+        typer.echo(
+            say("olympus: no in-scope IP destinations; the ruleset permits no egress."),
+            err=True,
+        )
+
+    ruleset = allowlist.to_nftables()
+    if output is not None:
+        atomic_write_text(Path(output), ruleset)
+        typer.echo(say("olympus: egress ruleset written to %(path)s", path=output))
+        return
+    typer.echo(ruleset)

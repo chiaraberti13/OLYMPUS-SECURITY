@@ -1621,6 +1621,17 @@ Diagnose the Themis runtime, or one scanner with ``--scanner``.
 | --- | --- | --- | --- | --- |
 | `--scanner` | option | no | — | Diagnose one scanner (binary/version/deps, adapter, maturity, readiness), or 'all' for every catalogued engine, instead of the runtime. |
 
+### `olympus themis egress-allowlist`
+
+Compile an engagement scope into a fail-closed nftables egress ruleset (SEC-3).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--scope` | option | yes | — | Valid Themis engagement scope file. |
+| `--port` | option | yes | — | Authorized TCP destination port (repeatable). |
+| `--resolver` | option | no | — | DNS resolver IP that egress is allowed to reach (repeatable). |
+| `--output` | option | no | — | Write the ruleset to this path (0600) instead of stdout. |
+
 ### `olympus themis identities add`
 
 Add one scoped identity and print its secret exactly once.
