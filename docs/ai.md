@@ -64,6 +64,21 @@ is recorded with provenance in the trail, and with the flag off it is inert. The
 authority and approvals are injectable ports, so it is unit-tested offline
 (`tests/unit/test_ai_orchestrator.py`).
 
+**Budget control.** A run may carry a `Budget` (`max_calls`, `max_tokens`). The
+budget is consulted *before* a step is delegated to the authority, so an
+over-budget step is refused (never executed) and its dependents are skipped like
+any other refusal — fail-closed, deterministic, no partial side effect.
+
+**Checkpoint recovery.** A run produces an `OrchestratorCheckpoint` (a
+deterministic snapshot: completed / refused / skipped / failed steps, spend and
+the trail; `to_dict`/`from_dict` round-trip). `resume(actions, checkpoint)`
+continues a run: only the steps that previously **completed** are trusted and are
+*not* re-executed; every other step — refused, skipped, failed or never reached —
+is attempted again and **re-gated**. Recovery therefore never replays an already
+authorized action and never skips a fresh authorization check, so a resumed run
+cannot become a way around the authority. A step whose execution raises is
+recorded as `failed` (not `ran`) and retried on resume.
+
 ## Fact Graph (`olympus.ai.fact_graph`, AI-3)
 
 The AI layer's verifiable memory. A `FactGraph` is a graph in which **every node
@@ -113,7 +128,9 @@ implemented and tested, and the verifiable Fact Graph (`AI-3`) is implemented as
 a pure offline substrate with its non-promotion invariant tested, and the
 evaluation harness (`AI-7`) is implemented as a deterministic, offline gate that
 reuses the Purple evaluation path and diffs a committed corpus against a committed
-baseline. Still to come, each behind the flag with its own fail-closed tests: a
-real local-LLM runtime adapter; the full orchestration components
-(Planner/Coordinator/Verifier/Memory, checkpoint recovery, budget control) wired
-to the live Themis authority; and the specialized agents (`AI-4`).
+baseline. The orchestration core now also has deterministic **budget control**
+and **checkpoint recovery** (`resume` re-gates every unfinished step). Still to
+come, each behind the flag with its own fail-closed tests: a real local-LLM
+runtime adapter; the remaining orchestration components
+(Planner/Coordinator/Verifier/Memory) wired to the live Themis authority
+(`API-3`); and the specialized agents (`AI-4`).

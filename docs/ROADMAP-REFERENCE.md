@@ -804,8 +804,15 @@ priorità al consolidamento P0/P1 e non precede `CORR-*`/`EXPL-*`/`VAL-*`/`API-3
     `ExecutionAuthority` iniettabile (Themis in produzione) → nessuna esecuzione fuori da Themis. Fail-closed:
     un'azione negata è **rifiutata** e i suoi dipendenti **skippati**; ogni passo è registrato con provenienza
     nel trail; a flag off l'orchestratore è inerte. Porte iniettabili → test interamente offline
-    (`tests/unit/test_ai_orchestrator.py`, 8 invarianti). **Resta:** i componenti pieni (Planner/Coordinator/
-    Verifier/Memory, recovery a checkpoint, budget control) e il cablaggio all'autorità Themis viva (`API-3`).
+    (`tests/unit/test_ai_orchestrator.py`, 8 invarianti). **Budget e recovery fatti (2026-12-29):** `Budget`
+    (`max_calls`/`max_tokens`) consultato **prima** della delega all'autorità — un passo oltre budget è
+    rifiutato (mai eseguito) e i suoi dipendenti skippati, fail-closed; `OrchestratorCheckpoint` deterministico
+    (`to_dict`/`from_dict` round-trip, insiemi ordinati, fail-closed su input malformato) e `resume(actions,
+    checkpoint)` che **non riesegue** i soli passi `completed` e **ri-gata** tutti gli altri (refused/skipped/
+    failed/mai raggiunti) ricontrollando autorizzazione/approvazione — la ripresa non replica mai un'azione già
+    autorizzata né salta il controllo, quindi il recovery non è un bypass dell'autorità; un `execute` che solleva
+    è registrato `failed` e ritentato alla ripresa (7 nuove invarianti nel test). **Resta:** i componenti pieni
+    (Planner/Coordinator/Verifier/Memory) e il cablaggio all'autorità Themis viva (`API-3`).
 <a id="ai-2"></a>
 
 - [~] **AI-2** — (P1/P2) **Model Router multi-provider** con modelli **locali di default** e provider esterni

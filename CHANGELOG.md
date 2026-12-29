@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — orchestrator budget control and checkpoint recovery (`AI-1`)
+
+- `olympus.ai.orchestrator` gains deterministic, offline **budget control** and
+  **checkpoint recovery**. A run may carry a `Budget` (`max_calls`, `max_tokens`)
+  that is checked *before* a step is delegated to the execution authority, so an
+  over-budget step is refused (never executed) and its dependents skipped —
+  fail-closed. `OrchestratorCheckpoint` is a deterministic snapshot (completed /
+  refused / skipped / failed steps, spend, trail; `to_dict`/`from_dict`
+  round-trip, fail-closed on malformed input) and `resume(actions, checkpoint)`
+  continues a run: only previously **completed** steps are trusted and not
+  re-executed, while every other step is attempted again and **re-gated**, so
+  recovery never replays an authorized action nor skips a fresh authorization
+  check — it cannot become a way around the authority. A step whose execution
+  raises is recorded as `failed` and retried on resume. Tested in
+  `tests/unit/test_ai_orchestrator.py` (15 invariants). `AI-1` stays in progress;
+  the full Planner/Coordinator/Verifier/Memory components and the live Themis
+  wiring (`API-3`) remain.
+
 ### Added — Active Directory attack-path analysis core (`REDK-2`, partial)
 
 - `olympus.helios.attack_path` — the offline analysis core for authorized

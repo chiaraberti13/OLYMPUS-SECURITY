@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from olympus.ai import ai_enabled
 
@@ -77,6 +77,26 @@ class AgentAction:
     action_class: ActionClass
     #: Names of actions that must complete successfully before this one.
     depends_on: tuple[str, ...] = ()
+    #: Estimated token cost of this step, charged against the run budget when it runs.
+    cost_tokens: int = 0
+
+
+@dataclass(frozen=True)
+class Budget:
+    """A fail-closed cap on a run: once a limit would be crossed, the step is refused.
+
+    A ``None`` limit is unbounded. The budget is consulted *before* a step is
+    delegated to the authority, so an over-budget step never executes; its
+    dependents are then skipped like any other refusal.
+    """
+
+    max_calls: int | None = None
+    max_tokens: int | None = None
+
+    def permits(self, calls_after: int, tokens_after: int) -> bool:
+        within_calls = self.max_calls is None or calls_after <= self.max_calls
+        within_tokens = self.max_tokens is None or tokens_after <= self.max_tokens
+        return within_calls and within_tokens
 
 
 @dataclass(frozen=True)
@@ -84,8 +104,92 @@ class StepOutcome:
     action: str
     action_class: ActionClass
     decision: GateDecision
-    status: str  # "ran" | "refused" | "skipped"
+    status: str  # "ran" | "refused" | "skipped" | "failed"
     detail: str = ""
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "action": self.action,
+            "action_class": self.action_class.value,
+            "decision": self.decision.value,
+            "status": self.status,
+            "detail": self.detail,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> StepOutcome:
+        try:
+            return cls(
+                action=str(data["action"]),
+                action_class=ActionClass(str(data["action_class"])),
+                decision=GateDecision(str(data["decision"])),
+                status=str(data["status"]),
+                detail=str(data.get("detail", "")),
+            )
+        except (KeyError, ValueError) as exc:
+            raise OrchestratorError(f"invalid checkpoint step: {exc}") from exc
+
+
+@dataclass(frozen=True)
+class OrchestratorCheckpoint:
+    """A deterministic snapshot of a run, so an interrupted run resumes without
+    re-executing completed steps and without ever bypassing re-authorization.
+
+    ``completed`` are steps that ran successfully; only these are trusted on
+    resume. Refused, skipped and failed steps are re-attempted (re-gated) when
+    the run is resumed, which is what makes recovery self-healing rather than a
+    replay of a denied action.
+    """
+
+    completed: tuple[str, ...] = ()
+    refused: tuple[str, ...] = ()
+    skipped: tuple[str, ...] = ()
+    failed: tuple[str, ...] = ()
+    calls_spent: int = 0
+    tokens_spent: int = 0
+    trail: tuple[StepOutcome, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_name": "olympus.ai-orchestrator-checkpoint",
+            "schema_version": "1.0.0",
+            "completed": list(self.completed),
+            "refused": list(self.refused),
+            "skipped": list(self.skipped),
+            "failed": list(self.failed),
+            "calls_spent": self.calls_spent,
+            "tokens_spent": self.tokens_spent,
+            "trail": [step.to_dict() for step in self.trail],
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> OrchestratorCheckpoint:
+        def _names(key: str) -> tuple[str, ...]:
+            raw = data.get(key, [])
+            if not isinstance(raw, list) or not all(isinstance(name, str) for name in raw):
+                raise OrchestratorError(f"checkpoint {key!r} must be a list of names")
+            return tuple(raw)
+
+        def _count(key: str) -> int:
+            raw = data.get(key, 0)
+            if isinstance(raw, bool) or not isinstance(raw, int):
+                raise OrchestratorError(f"checkpoint {key!r} must be a non-negative integer")
+            if raw < 0:
+                raise OrchestratorError(f"checkpoint {key!r} must not be negative")
+            return raw
+
+        raw_trail = data.get("trail", [])
+        if not isinstance(raw_trail, list):
+            raise OrchestratorError("checkpoint 'trail' must be a list")
+        return cls(
+            completed=_names("completed"),
+            refused=_names("refused"),
+            skipped=_names("skipped"),
+            failed=_names("failed"),
+            calls_spent=_count("calls_spent"),
+            tokens_spent=_count("tokens_spent"),
+            trail=tuple(StepOutcome.from_dict(step) for step in raw_trail),
+        )
 
 
 @runtime_checkable
@@ -141,32 +245,107 @@ class Orchestrator:
     authority: ExecutionAuthority
     approvals: ApprovalGate
     env: Mapping[str, str] | None = None
+    budget: Budget | None = None
     trail: list[StepOutcome] = field(default_factory=list)
+    #: Spend of the most recent run/resume, exposed for the checkpoint.
+    calls_spent: int = field(default=0, init=False)
+    tokens_spent: int = field(default=0, init=False)
+    _completed: set[str] = field(default_factory=set, init=False)
+    _refused: set[str] = field(default_factory=set, init=False)
+    _skipped: set[str] = field(default_factory=set, init=False)
+    _failed: set[str] = field(default_factory=set, init=False)
+    #: Outcomes of the most recent run/resume only (the trail is cumulative).
+    _last_outcomes: list[StepOutcome] = field(default_factory=list, init=False)
 
     def run(self, actions: Sequence[AgentAction]) -> list[StepOutcome]:
         """Run the graph in dependency order. Fail-closed and fully recorded.
 
-        A step whose gate is not satisfied is **refused** and every step that
-        (transitively) depends on it is **skipped** — an agent can never run work
-        that hangs off a denied action.
+        A step whose gate is not satisfied — or whose budget is exhausted — is
+        **refused**, a step whose execution raises is **failed**, and every step
+        that (transitively) depends on a refused or failed step is **skipped**.
         """
+        return self._execute(actions, restored=set(), calls=0, tokens=0)
+
+    def resume(
+        self, actions: Sequence[AgentAction], checkpoint: OrchestratorCheckpoint
+    ) -> list[StepOutcome]:
+        """Continue a run from a checkpoint.
+
+        Only the steps that previously **completed** are trusted and not re-run;
+        every other step (refused, skipped, failed or never reached) is attempted
+        again and **re-gated** — resuming never replays a completed action and
+        never skips the fresh authorization check, so a recovered run cannot
+        become a way around the authority.
+        """
+        return self._execute(
+            actions,
+            restored=set(checkpoint.completed),
+            calls=checkpoint.calls_spent,
+            tokens=checkpoint.tokens_spent,
+        )
+
+    def checkpoint(self) -> OrchestratorCheckpoint:
+        """A snapshot of the most recent run/resume, for durable recovery.
+
+        The checkpoint's ``trail`` holds only the most recent run's outcomes, so
+        it stays consistent with the step sets even when the same orchestrator
+        instance is reused; the instance's ``trail`` attribute remains the
+        cumulative provenance log across runs.
+        """
+        return OrchestratorCheckpoint(
+            completed=tuple(sorted(self._completed)),
+            refused=tuple(sorted(self._refused)),
+            skipped=tuple(sorted(self._skipped)),
+            failed=tuple(sorted(self._failed)),
+            calls_spent=self.calls_spent,
+            tokens_spent=self.tokens_spent,
+            trail=tuple(self._last_outcomes),
+        )
+
+    def _execute(
+        self, actions: Sequence[AgentAction], *, restored: set[str], calls: int, tokens: int
+    ) -> list[StepOutcome]:
         if not ai_enabled(self.env):
             raise OrchestratorDisabledError("the AI layer is disabled (set OLYMPUS_AI_ENABLED)")
 
         outcomes: list[StepOutcome] = []
+        completed: set[str] = set()
         blocked: set[str] = set()
+        self.calls_spent, self.tokens_spent = calls, tokens
+
         for action in _order(actions):
             decision = gate_for(action.action_class)
-            if any(dep in blocked for dep in action.depends_on):
-                outcome = StepOutcome(
-                    action.name,
-                    action.action_class,
-                    decision,
-                    "skipped",
-                    "depends on a refused step",
-                )
+
+            # Dependencies are checked first, for restored steps too: a step is
+            # never trusted (nor run) on a dependency that did not complete in
+            # this execution, so a tampered checkpoint cannot vouch for a step
+            # whose prerequisites are refused on resume.
+            if not all(dep in completed for dep in action.depends_on):
                 blocked.add(action.name)
-                outcomes.append(outcome)
+                outcomes.append(
+                    StepOutcome(
+                        action.name,
+                        action.action_class,
+                        decision,
+                        "skipped",
+                        "depends on a step that did not complete",
+                    )
+                )
+                continue
+
+            if action.name in restored:
+                # A step that already completed in an earlier run is trusted and
+                # never re-executed; it satisfies its dependents directly.
+                completed.add(action.name)
+                outcomes.append(
+                    StepOutcome(
+                        action.name,
+                        action.action_class,
+                        decision,
+                        "ran",
+                        "restored from checkpoint",
+                    )
+                )
                 continue
 
             refusal = self._refusal(action, decision)
@@ -177,11 +356,50 @@ class Orchestrator:
                 )
                 continue
 
-            detail = self.authority.execute(action)
+            calls_after = self.calls_spent + 1
+            tokens_after = self.tokens_spent + action.cost_tokens
+            if self.budget is not None and not self.budget.permits(calls_after, tokens_after):
+                blocked.add(action.name)
+                outcomes.append(
+                    StepOutcome(
+                        action.name,
+                        action.action_class,
+                        decision,
+                        "refused",
+                        "budget exhausted",
+                    )
+                )
+                continue
+
+            try:
+                detail = self.authority.execute(action)
+            except Exception as exc:
+                blocked.add(action.name)
+                outcomes.append(
+                    StepOutcome(
+                        action.name,
+                        action.action_class,
+                        decision,
+                        "failed",
+                        f"execution error: {type(exc).__name__}",
+                    )
+                )
+                continue
+
+            self.calls_spent, self.tokens_spent = calls_after, tokens_after
+            completed.add(action.name)
             outcomes.append(StepOutcome(action.name, action.action_class, decision, "ran", detail))
 
+        self._record(outcomes)
         self.trail.extend(outcomes)
         return outcomes
+
+    def _record(self, outcomes: Sequence[StepOutcome]) -> None:
+        self._last_outcomes = list(outcomes)
+        self._completed = {o.action for o in outcomes if o.status == "ran"}
+        self._refused = {o.action for o in outcomes if o.status == "refused"}
+        self._skipped = {o.action for o in outcomes if o.status == "skipped"}
+        self._failed = {o.action for o in outcomes if o.status == "failed"}
 
     def _refusal(self, action: AgentAction, decision: GateDecision) -> str | None:
         """Return a refusal reason if the gate is not satisfied, else None."""
