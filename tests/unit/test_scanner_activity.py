@@ -30,8 +30,9 @@ def test_every_registered_scanner_is_classified() -> None:
 
 def test_passive_class_is_only_assigned_deliberately() -> None:
     passive = {item.name for item in profiles() if item.risk is RiskClass.PASSIVE}
-    # Only genuine public-record / OSINT collectors are passive.
-    assert passive == {"subfinder", "theharvester"}
+    # Only genuine public-record / OSINT collectors are passive (amass runs in
+    # passive-enumeration mode only).
+    assert passive == {"subfinder", "theharvester", "amass"}
 
 
 def test_injection_tools_are_intrusive() -> None:

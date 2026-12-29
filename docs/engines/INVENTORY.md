@@ -40,12 +40,15 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 
 | Engine | Categoria | Stato | Adapter | Mandatory | Upstream | Upstream verificato | Licenza | Linguaggio | Distribuzione | Pin | Evidenza (esito pin) | In immagine | Livelli |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `amass` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/owasp-amass/amass | sì | Apache-2.0 | Go | go | `v4.2.0` | - (-) | no | - |
 | `arjun` | web | live-tested | sì | - | https://github.com/s0md3v/Arjun | sì | AGPL-3.0 | Python | pip | `2.2.7` | 2.x (compatible) | sì | L1 L2 |
 | `commix` | web | live-tested | sì | - | https://github.com/commixproject/commix | sì | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì | L1 L2 |
 | `dalfox` | web | live-tested | sì | - | https://github.com/hahwul/dalfox | sì | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì | L1 L2 |
 | `dirsearch` | web | live-tested | sì | - | https://github.com/maurosoria/dirsearch | sì | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì | L1 L2 |
+| `dnsx` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/dnsx | sì | MIT | Go | go | `v1.3.1` | - (-) | no | - |
 | `httpx` | web | live-tested | sì | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
 | `katana` | web | live-tested | sì | - | https://github.com/projectdiscovery/katana | sì | MIT | Go | go | `v1.9.0` | 1.x (compatible) | sì | L1 L2 |
+| `naabu` | network | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/naabu | sì | MIT | Go | go | `v2.8.0` | - (-) | no | - |
 | `nikto` | web | live-tested | sì | - | https://github.com/sullo/nikto | sì | GPL-3.0 (databases not GPL) | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | sì | L1 L2 |
 | `nmap` | network | live-tested | sì | sì | https://github.com/nmap/nmap | sì | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì | L1 L2 [L3](../verify/2026-11-22-nmap-l3-engagement.md) |
 | `nosqlmap` | web | catalog-only | no | - | https://github.com/codingo/NoSQLMap | sì | GPL-3.0 | Python | git | `0.5` @ `898a60b` | - (-) | no | - |

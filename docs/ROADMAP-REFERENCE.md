@@ -433,10 +433,25 @@ di sicurezza nel frontend.
   (look-alike ed esiti fuori scope scartati). Dominio come token argv atomico, sorgenti
   passive pinnate (`-b`), de-dup, token di lunghezza limitata. Promosso a **adapter-ready**,
   provato offline (`tests/unit/test_theharvester_adapter.py`) e tenuto onesto dal contratto
-  adapter condiviso. Istogramma maturity: *adapter-ready* 3, *catalog-only* 6; nativi 18/24.
-  **Resta:** `dnsx`/`naabu`/`amass` (richiedono nuove voci di catalogo/manifest) e la
-  promozione di `subfinder`/`theHarvester` a *live-tested* in dominio autorizzato con egress
-  verso le sorgenti passive (output reale registrato).
+  adapter condiviso. **`dnsx`/`naabu`/`amass` fatti (offline, 29 dicembre 2026):** aggiunti
+  come nuove voci di catalogo (`SCANNER_COUNT` 24→27), manifest `engine.toml` pinnati e
+  verificati upstream (`dnsx` v1.3.1, `naabu` v2.8.0, `amass` v4.2.0 — `check-updates` ha
+  risolto i tre upstream e confermato i pin) e adapter nativi scope-gated:
+  `olympus.themis.adapters.dnsx` (risoluzione DNS A/AAAA/CNAME del target → finding INFO con
+  gli indirizzi come evidenza), `olympus.themis.adapters.naabu` (porte TCP aperte → finding
+  INFO `host:porta`, porte fuori range 1..65535 scartate) e `olympus.themis.adapters.amass`
+  (enumerazione **passiva** di sottodomini, come subfinder). Tutti e tre con doppio parser
+  (JSON `-json` **e** testo semplice), scope-gating difensivo (solo host sotto il dominio
+  autorizzato), token argv atomici, de-dup, guardia di profondità JSON condivisa e output
+  vuoto trattato come risultato zero onesto, mai fallimento. `amass` classificato PASSIVE
+  (solo modalità passiva), `dnsx`/`naabu` ACTIVE. `in_scanner_image=false` con riga
+  `TODO(TOOLS-4)` nel Dockerfile (fuori immagine fino a revisione pilota del profilo
+  risorse). Provati offline su output fedele al formato (`tests/unit/test_dnsx_adapter.py`,
+  `tests/unit/test_naabu_adapter.py`, `tests/unit/test_amass_adapter.py`) e tenuti onesti dal
+  contratto adapter condiviso. Istogramma maturity dopo i tre: *adapter-ready* 6,
+  *catalog-only* 6; nativi 21/27. **Resta (unico residuo, non chiudibile offline):** la
+  promozione dei cinque adapter a *live-tested* in dominio/host autorizzato in laboratorio
+  isolato, con egress controllato (output reale registrato come evidenza).
 <a id="red-2"></a>
 
 - [~] **RED-2** — Adapter web residui. **`wpscan` fatto** (adapter nativo + parser

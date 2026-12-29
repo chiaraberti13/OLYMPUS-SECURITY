@@ -87,7 +87,10 @@ _RISK_CLASS: dict[str, RiskClass] = {
     # Passive OSINT / public-record collection.
     "subfinder": RiskClass.PASSIVE,
     "theharvester": RiskClass.PASSIVE,
+    "amass": RiskClass.PASSIVE,  # run in passive-enumeration mode only
     # Active, non-destructive enumeration and probing.
+    "dnsx": RiskClass.ACTIVE,  # sends DNS queries to resolve the target
+    "naabu": RiskClass.ACTIVE,  # connects to the target's TCP ports
     "nmap": RiskClass.ACTIVE,
     "testssl": RiskClass.ACTIVE,
     "whatweb": RiskClass.ACTIVE,
@@ -122,6 +125,9 @@ _PLAIN_SUMMARY: dict[str, str] = {
     "testssl": msg("Checks how a server's TLS/SSL encryption is configured."),
     "subfinder": msg("Discovers subdomains of a domain from public sources."),
     "theharvester": msg("Collects public emails and subdomains for a domain (OSINT)."),
+    "amass": msg("Maps a domain's subdomains from public sources (passive mode)."),
+    "dnsx": msg("Resolves a host's DNS records to confirm what is live."),
+    "naabu": msg("Finds which TCP ports are open on a host."),
     "httpx": msg("Probes web servers to see which respond and how."),
     "whatweb": msg("Identifies the technologies a website is built with."),
     "wafw00f": msg("Detects whether a web application firewall is in front of a site."),
@@ -220,8 +226,17 @@ _ACTIVITY_INFO: dict[ActivityType, ActivityInfo] = {
 #: preference. The first one that is ``ready`` on the host is chosen; if none is
 #: ready, the guided flow says so honestly rather than queueing nothing.
 _RECOMMENDED: dict[ActivityType, tuple[str, ...]] = {
-    ActivityType.RECON: ("subfinder", "httpx", "whatweb", "theharvester", "katana", "wafw00f"),
-    ActivityType.NETWORK: ("nmap", "testssl"),
+    ActivityType.RECON: (
+        "subfinder",
+        "amass",
+        "httpx",
+        "whatweb",
+        "theharvester",
+        "dnsx",
+        "katana",
+        "wafw00f",
+    ),
+    ActivityType.NETWORK: ("nmap", "naabu", "testssl"),
     ActivityType.WEB: ("nuclei", "nikto", "dirsearch", "wpscan", "zap"),
     ActivityType.VULNERABILITY: ("openvas", "nessus", "nuclei"),
 }

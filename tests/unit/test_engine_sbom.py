@@ -37,7 +37,7 @@ def test_every_engine_and_data_dependency_is_a_component() -> None:
     components, _ = engine_components()
     refs = {c["bom-ref"] for c in components}
     assert refs == {f"engine:{n}" for n in load_all()} | {f"data:{n}" for n in load_all_data()}
-    assert len(refs) == len(components) == 25
+    assert len(refs) == len(components) == 28
 
 
 def test_pins_come_from_the_manifests_not_from_a_second_list() -> None:

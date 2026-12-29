@@ -1,0 +1,22 @@
+[engine]
+name = "naabu"
+category = "network"
+upstream = "https://github.com/projectdiscovery/naabu"
+upstream_verified = true
+language = "Go"
+license = "MIT"
+distribution = "go"
+pinned_version = "v2.8.0"
+update_policy = "minor"
+mandatory = false
+presence_probe = ["naabu", "-version"]
+capability = "network.ports"
+
+[engine.source]
+module = "github.com/projectdiscovery/naabu/v2/cmd/naabu"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.naabu:NaabuAdapter"
+timeout_seconds = 600
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in a pilot; timeout/profile are estimates

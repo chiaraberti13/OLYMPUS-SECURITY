@@ -15,13 +15,16 @@ LEGACY_SOURCE = ROOT / "vendor" / "vulnerability-assessment-platform"
 
 EXPECTED_VAP_SCANNERS = {
     "acunetix",
+    "amass",
     "arjun",
     "burp",
     "commix",
     "dalfox",
     "dirsearch",
+    "dnsx",
     "httpx",
     "katana",
+    "naabu",
     "nessus",
     "nikto",
     "nmap",
@@ -46,11 +49,11 @@ def test_legacy_vap_source_is_physically_removed() -> None:
     assert not (ROOT / "vendor").exists()
 
 
-def test_themis_scanners_command_lists_all_24() -> None:
+def test_themis_scanners_command_lists_all_27() -> None:
     result = runner.invoke(app, ["themis", "scanners"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
-    assert payload["count"] == 24
+    assert payload["count"] == 27
     assert set(payload["scanners"]) == EXPECTED_VAP_SCANNERS
 
 
@@ -58,7 +61,7 @@ def test_themis_scanners_check_reports_binaries() -> None:
     result = runner.invoke(app, ["themis", "scanners", "--check"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
-    assert payload["count"] == 24
+    assert payload["count"] == 27
     assert "available_binaries" in payload
     assert all("binary" in row and "licence" in row for row in payload["scanners"])
     # SEC-G: every scanner row carries its reviewed risk class (passive/active/
@@ -73,7 +76,7 @@ def test_themis_info_command() -> None:
     result = runner.invoke(app, ["themis", "info"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
-    assert payload["scanners"] == 24
+    assert payload["scanners"] == 27
     assert payload["vendor_required"] is False
     assert "install_hint" in payload
 
@@ -103,7 +106,7 @@ def test_vap_alias_is_deprecated_and_forwards() -> None:
     result = runner.invoke(app, ["vap", "scanners"])
     assert result.exit_code == 0, result.output
     assert "deprecated" in result.output.lower()
-    assert '"count": 24' in result.output
+    assert '"count": 27' in result.output
 
 
 def test_doctor_commands_run_without_vendor_source() -> None:

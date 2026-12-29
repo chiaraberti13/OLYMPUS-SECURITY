@@ -15,12 +15,15 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | openvas | vuln | containerised-oss-service | active | `API/daemon` | GPL-2.0 | yes | no | — pending | n/a |
 | zap | web | containerised-oss-service | active | `API/daemon` | Apache-2.0 | yes | no | — pending | n/a |
+| amass | dns | local-oss-binary | passive | `amass` | Apache-2.0 | yes | no | ✅ implemented | n/a |
 | arjun | web | local-oss-binary | active | `arjun` | AGPL-3.0 | yes | yes | ✅ implemented | ✅ yes |
 | commix | web | local-oss-binary | intrusive | `commix` | GPL-3.0 | yes | yes | ✅ implemented | ✅ yes |
 | dalfox | web | local-oss-binary | intrusive | `dalfox` | MIT | yes | yes | ✅ implemented | ✅ yes |
 | dirsearch | web | local-oss-binary | active | `dirsearch` | GPL-2.0 | yes | yes | ✅ implemented | ✅ yes |
+| dnsx | dns | local-oss-binary | active | `dnsx` | MIT | yes | no | ✅ implemented | n/a |
 | httpx | web | local-oss-binary | active | `httpx` | MIT | yes | yes | ✅ implemented | ✅ yes |
 | katana | web | local-oss-binary | active | `katana` | MIT | yes | yes | ✅ implemented | ✅ yes |
+| naabu | network | local-oss-binary | active | `naabu` | MIT | yes | no | ✅ implemented | n/a |
 | nikto | web | local-oss-binary | active | `nikto` | GPL-3.0 (databases not GPL) | conditional | yes | ✅ implemented | ✅ yes |
 | nmap | network | local-oss-binary | active | `nmap` | Nmap Public Source License 0.95 (non-OSI) | conditional | yes | ✅ implemented | ✅ yes |
 | nosqlmap | web | local-oss-binary | intrusive | `nosqlmap` | GPL-3.0 | yes | no | — pending | n/a |
@@ -40,17 +43,17 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 
 ## Recalculated totals
 
-- **Open source** (local-oss-binary + containerised-oss-service): **21/24**
+- **Open source** (local-oss-binary + containerised-oss-service): **24/27**
   - `containerised-oss-service`: 2
-  - `local-oss-binary`: 19
+  - `local-oss-binary`: 22
   - `proprietary-local`: 1
   - `proprietary-remote-api`: 2
-- **Auto-installable / redistributable**: 20/24 (2 only under extra licence terms)
-- **Bundled in `docker/Dockerfile.scanners`**: 17/24
-- **Proprietary (commercial licence)**: 3/24 (acunetix, burp, nessus)
-- **Native Themis execution adapters implemented**: 18/24 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, subfinder, testssl, theharvester, wafw00f, wapiti, whatweb, wpscan, xsstrike)
-- **Live end-to-end verified in this environment**: 15/24 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike) — see evidence doc
-- **Production-ready**: **0/24** — no adapter meets the full Definition of Done
+- **Auto-installable / redistributable**: 23/27 (2 only under extra licence terms)
+- **Bundled in `docker/Dockerfile.scanners`**: 17/27
+- **Proprietary (commercial licence)**: 3/27 (acunetix, burp, nessus)
+- **Native Themis execution adapters implemented**: 21/27 (amass, arjun, commix, dalfox, dirsearch, dnsx, httpx, katana, naabu, nikto, nmap, nuclei, sqlmap, subfinder, testssl, theharvester, wafw00f, wapiti, whatweb, wpscan, xsstrike)
+- **Live end-to-end verified in this environment**: 15/27 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike) — see evidence doc
+- **Production-ready**: **0/27** — no adapter meets the full Definition of Done
   (per-adapter evidence manifest with digests, SBOM, vulnerability scan,
   documented version compatibility)
 

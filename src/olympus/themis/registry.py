@@ -9,12 +9,15 @@ returns a clear error, never a fabricated result.
 
 from __future__ import annotations
 
+from olympus.themis.adapters.amass import AmassAdapter
 from olympus.themis.adapters.arjun import ArjunAdapter
 from olympus.themis.adapters.commix import CommixAdapter
 from olympus.themis.adapters.dalfox import DalfoxAdapter
 from olympus.themis.adapters.dirsearch import DirsearchAdapter
+from olympus.themis.adapters.dnsx import DnsxAdapter
 from olympus.themis.adapters.httpx import HttpxAdapter
 from olympus.themis.adapters.katana import KatanaAdapter
+from olympus.themis.adapters.naabu import NaabuAdapter
 from olympus.themis.adapters.nikto import NiktoAdapter
 from olympus.themis.adapters.nmap import NmapAdapter
 from olympus.themis.adapters.nuclei import NucleiAdapter
@@ -48,6 +51,9 @@ _ADAPTERS: dict[str, type[ScannerAdapter]] = {
     "wpscan": WpscanAdapter,
     "subfinder": SubfinderAdapter,
     "theharvester": TheharvesterAdapter,
+    "dnsx": DnsxAdapter,
+    "naabu": NaabuAdapter,
+    "amass": AmassAdapter,
 }
 
 

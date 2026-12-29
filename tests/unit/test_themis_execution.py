@@ -751,6 +751,9 @@ def test_registry() -> None:
         "wpscan",
         "subfinder",
         "theharvester",
+        "dnsx",
+        "naabu",
+        "amass",
     }
     assert get_adapter("nmap").name == "nmap"
     with pytest.raises(UnknownScannerError):

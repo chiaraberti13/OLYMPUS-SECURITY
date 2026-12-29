@@ -24,6 +24,12 @@
 #       compile on Python 3), and Python 2 has had no security fixes since 2020.
 #   TODO(TOOLS-4): theharvester 4.x - it has no Olympus adapter, so nothing could run it,
 #       and it would add a browser driver and a web server to the image.
+#   TODO(TOOLS-4): dnsx 1.x - new adapter (RED-1), not yet pilot-reviewed; kept out of the
+#       image until its timeout/resource profile is measured, so it stays adapter-ready.
+#   TODO(TOOLS-4): naabu 2.x - new adapter (RED-1), not yet pilot-reviewed; a SYN scan also
+#       needs libpcap and CAP_NET_RAW, so it is kept out of the image pending that review.
+#   TODO(TOOLS-4): amass 4.x - new adapter (RED-1), not yet pilot-reviewed; kept out of the
+#       image until its passive-mode resource profile is measured, so it stays adapter-ready.
 #   API/daemon or commercial engines zap, openvas, nessus, burp, acunetix cannot
 #   be installed here (see docs/scanner-matrix.md and `olympus themis deps`).
 #

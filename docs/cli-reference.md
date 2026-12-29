@@ -2011,7 +2011,7 @@ Submit authorized work to the native Themis API.
 
 ### `olympus themis scanners`
 
-List the complete Themis scanner catalogue (all 24 integrations).
+List the complete Themis scanner catalogue (all 27 integrations).
 
 | Name | Kind | Required | Default | Description |
 | --- | --- | --- | --- | --- |

@@ -11,6 +11,35 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — native dnsx / naabu / amass recon adapters (`RED-1`)
+
+- Three new native, offline, scope-gated Themis scanner adapters, taking the
+  vendored catalogue from 24 to 27 integrations (`SCANNER_COUNT`, native
+  adapters 21/27): `olympus.themis.adapters.dnsx` resolves a host's DNS records
+  (A/AAAA/CNAME) into INFO disclosure findings carrying the resolved addresses
+  as evidence; `olympus.themis.adapters.naabu` reports open TCP ports as INFO
+  findings (`host:port`, out-of-range ports rejected); and
+  `olympus.themis.adapters.amass` enumerates subdomains in **passive mode only**
+  (like subfinder). Each adapter parses **both** the tool's JSON output and its
+  plain-text output, so a version or flag difference never reads as a silently
+  clean result, and each applies **defensive scope-gating** (a result is kept
+  only when genuinely under the authorized host/domain), atomic argv tokens
+  (no shell strings), de-duplication, the shared JSON-depth guard, and treats
+  empty output as an honest zero result rather than a failure.
+- New pinned `engine.toml` manifests for the three engines, upstream-verified
+  via `olympus engines check-updates` (`dnsx` v1.3.1, `naabu` v2.8.0, `amass`
+  v4.2.0). All three are kept out of the scanner image
+  (`in_scanner_image = false`, documented with `TODO(TOOLS-4)`) until a pilot
+  review measures their timeout/resource profile, so they stay honestly
+  `adapter-ready`. Risk classification: `amass` PASSIVE (passive enumeration
+  only), `dnsx` and `naabu` ACTIVE. Maturity histogram: `adapter-ready` 6,
+  `catalog-only` 6.
+- Per-adapter offline tests (`tests/unit/test_{dnsx,naabu,amass}_adapter.py`)
+  plus the shared adapter contract, Italian i18n parity for the new strings, and
+  regenerated generated docs (scanner matrix, maturity status, engine inventory,
+  CLI reference). Residue, not closable offline: promotion to `live-tested`
+  against an authorized host/domain in an isolated lab.
+
 ### Added — per-engagement egress allowlist generator (`SEC-3`)
 
 - `olympus.themis.sandbox.build_egress_allowlist` compiles a validated

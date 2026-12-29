@@ -23,7 +23,7 @@ def themis_scanners(
         False, "--check", help="Also report whether each scanner's binary is available."
     ),
 ) -> None:
-    """List the complete Themis scanner catalogue (all 24 integrations)."""
+    """List the complete Themis scanner catalogue (all 27 integrations)."""
     from olympus.integrations.activity import classify
 
     specs = scanner_registry.REGISTRY

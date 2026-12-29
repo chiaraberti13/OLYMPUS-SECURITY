@@ -1,4 +1,4 @@
-"""Registry of the 24 Themis (vendored VAP) scanner integrations.
+"""Registry of the 27 Themis (vendored VAP) scanner integrations.
 
 This is the Olympus-native source of truth for *what each scanner needs to run
 for real*: its external executable (or API), licence, whether it is
@@ -91,6 +91,9 @@ KIND: dict[str, str] = {
     "httpx": "local-oss-binary",
     "katana": "local-oss-binary",
     "subfinder": "local-oss-binary",
+    "dnsx": "local-oss-binary",
+    "naabu": "local-oss-binary",
+    "amass": "local-oss-binary",
     "dalfox": "local-oss-binary",
     "testssl": "local-oss-binary",
     "theharvester": "local-oss-binary",
@@ -106,7 +109,7 @@ KIND: dict[str, str] = {
 }
 
 
-# The complete catalogue — all 24 integrations. Binary names match the vendored
+# The complete catalogue — all 27 integrations. Binary names match the vendored
 # scanners' shutil.which(...) / settings.*_path defaults.
 _CATALOGUE: tuple[ScannerSpec, ...] = (
     ScannerSpec(
@@ -290,6 +293,36 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
         False,
     ),
     ScannerSpec(
+        "dnsx",
+        msg("DNS resolution & record probing"),
+        "dns",
+        "dnsx",
+        "MIT",
+        True,
+        "go install github.com/projectdiscovery/dnsx",
+        False,
+    ),
+    ScannerSpec(
+        "naabu",
+        msg("Fast TCP port discovery"),
+        "network",
+        "naabu",
+        "MIT",
+        True,
+        "go install github.com/projectdiscovery/naabu",
+        False,
+    ),
+    ScannerSpec(
+        "amass",
+        msg("Passive subdomain enumeration (OWASP Amass)"),
+        "dns",
+        "amass",
+        "Apache-2.0",
+        True,
+        "go install github.com/owasp-amass/amass",
+        False,
+    ),
+    ScannerSpec(
         "wpscan",
         msg("WordPress vulnerability scan"),
         "web",
@@ -373,7 +406,7 @@ def _with_pinned_install(spec: ScannerSpec) -> ScannerSpec:
 REGISTRY: tuple[ScannerSpec, ...] = tuple(_with_pinned_install(spec) for spec in _CATALOGUE)
 
 #: The number of scanner integrations Themis ships (all present in REGISTRY).
-SCANNER_COUNT = 24
+SCANNER_COUNT = 27
 
 
 def by_name(name: str) -> ScannerSpec | None:

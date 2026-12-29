@@ -237,6 +237,36 @@ DECLARED: dict[str, MaturityRecord] = {
             "and live-tested needs an authorized domain and passive-source egress."
         ),
     ),
+    "dnsx": MaturityRecord(
+        "dnsx",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_dnsx_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful dnsx JSON-line and plain "
+            "output; promotion to offline-tested needs recorded real dnsx output, and "
+            "live-tested needs an authorized host and resolver egress in a lab."
+        ),
+    ),
+    "naabu": MaturityRecord(
+        "naabu",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_naabu_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful naabu JSON-line and "
+            "host:port output; promotion to offline-tested needs recorded real naabu "
+            "output, and live-tested needs an authorized host in an isolated lab."
+        ),
+    ),
+    "amass": MaturityRecord(
+        "amass",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_amass_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful amass JSON-line and "
+            "bare-host output; promotion to offline-tested needs recorded real amass "
+            "output, and live-tested needs an authorized domain and passive-source egress."
+        ),
+    ),
 }
 
 

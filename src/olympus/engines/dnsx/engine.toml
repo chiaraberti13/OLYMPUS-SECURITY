@@ -1,0 +1,22 @@
+[engine]
+name = "dnsx"
+category = "dns"
+upstream = "https://github.com/projectdiscovery/dnsx"
+upstream_verified = true
+language = "Go"
+license = "MIT"
+distribution = "go"
+pinned_version = "v1.3.1"
+update_policy = "minor"
+mandatory = false
+presence_probe = ["dnsx", "-version"]
+capability = "dns.resolve"
+
+[engine.source]
+module = "github.com/projectdiscovery/dnsx/cmd/dnsx"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.dnsx:DnsxAdapter"
+timeout_seconds = 300
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in a pilot; timeout/profile are estimates

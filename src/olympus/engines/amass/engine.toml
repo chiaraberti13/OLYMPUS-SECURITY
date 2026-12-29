@@ -1,0 +1,22 @@
+[engine]
+name = "amass"
+category = "dns"
+upstream = "https://github.com/owasp-amass/amass"
+upstream_verified = true
+language = "Go"
+license = "Apache-2.0"
+distribution = "go"
+pinned_version = "v4.2.0"
+update_policy = "minor"
+mandatory = false
+presence_probe = ["amass", "-version"]
+capability = "dns.subdomains"
+
+[engine.source]
+module = "github.com/owasp-amass/amass/v4/..."
+
+[adapter]
+entrypoint = "olympus.themis.adapters.amass:AmassAdapter"
+timeout_seconds = 600
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in a pilot; timeout/profile are estimates

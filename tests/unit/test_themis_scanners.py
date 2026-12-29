@@ -17,11 +17,11 @@ from olympus.engines.loader import load_all
 from olympus.integrations import scanners
 
 
-def test_registry_has_all_24_scanners() -> None:
-    assert len(scanners.REGISTRY) == 24
-    assert len(scanners.names()) == 24
+def test_registry_has_all_27_scanners() -> None:
+    assert len(scanners.REGISTRY) == 27
+    assert len(scanners.names()) == 27
     # No duplicate names.
-    assert len(set(scanners.names())) == 24
+    assert len(set(scanners.names())) == 27
 
 
 def test_readme_native_engine_count_matches_reality() -> None:

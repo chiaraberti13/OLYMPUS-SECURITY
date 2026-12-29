@@ -199,7 +199,7 @@ def test_summary_reflects_the_repository_today() -> None:
     """The honest numbers, restated so a change to them is a deliberate act."""
     assert summary() == {
         "catalog-only": 6,
-        "adapter-ready": 3,
+        "adapter-ready": 6,
         "offline-tested": 0,
         "live-tested": 15,
         "production-ready": 0,
