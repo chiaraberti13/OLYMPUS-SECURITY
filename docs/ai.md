@@ -64,14 +64,37 @@ is recorded with provenance in the trail, and with the flag off it is inert. The
 authority and approvals are injectable ports, so it is unit-tested offline
 (`tests/unit/test_ai_orchestrator.py`).
 
+## Fact Graph (`olympus.ai.fact_graph`, AI-3)
+
+The AI layer's verifiable memory. A `FactGraph` is a graph in which **every node
+and edge is an assertion** carrying its own `Provenance`: who asserted it, a
+`Confidence`, an `EpistemicClass` (the shared `EXPL-1`/`CORR-1` taxonomy) and any
+backing custody evidence (an `EVD-YYYY-NNNNN` id or a SHA-256 digest; free-text
+scanner diagnostics are dropped, never shown as evidence). It is a pure, offline
+substrate that **reuses** the existing graphs rather than reimplementing them —
+`from_investigation` maps an Argus `Investigation`, `from_correlations` maps
+Vulcan `Correlation`s, carrying each correlation's own grade through unchanged.
+
+Its load-bearing invariant is **non-promotion: a hypothesis is never presented as
+a fact**, and it is structural, not a convention. The only way to combine two
+assertions about the same node or edge (`add_node`, `add_edge`, `merge`) keeps the
+**weaker** epistemic class and the **lower** confidence of the two; there is no API
+that raises an assertion's standing, so a `suggested_correlation` lead or an
+`unverified_hypothesis` can never be upgraded to `observed_evidence` by a later,
+stronger-looking claim. `facts()` returns only the observed/deterministic tier so
+a caller can show facts without ever leaking a lead into them. The graph is
+inspectable and reproducible at parity of input (deterministic `to_dict` with a
+round-tripping `from_dict`) and makes no network call. Tested offline in
+`tests/unit/test_ai_fact_graph.py`.
+
 ## Status
 
 `AI-0` (audit + license matrix) and the foundational decisions `DEC-13`/`DEC-14`/
 `DEC-16` are recorded (ADR-011, ADR-012). The Model Router (`AI-2`) and the
 orchestration core with its gating/authority-delegation invariants (`AI-1`) are
-implemented and tested. Still to come, each behind the flag with its own
-fail-closed tests: a real local-LLM runtime adapter; the full orchestration
-components (Planner/Coordinator/Verifier/Memory, checkpoint recovery, budget
-control) wired to the live Themis authority; the verifiable Fact Graph (`AI-3`,
-gated on `CORR-1`/`DEC-15`); the specialized agents (`AI-4`); and the evaluation
-harness (`AI-7`).
+implemented and tested, and the verifiable Fact Graph (`AI-3`) is implemented as
+a pure offline substrate with its non-promotion invariant tested. Still to come,
+each behind the flag with its own fail-closed tests: a real local-LLM runtime
+adapter; the full orchestration components (Planner/Coordinator/Verifier/Memory,
+checkpoint recovery, budget control) wired to the live Themis authority; the
+specialized agents (`AI-4`); and the evaluation harness (`AI-7`).

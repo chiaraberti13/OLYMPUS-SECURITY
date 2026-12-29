@@ -11,6 +11,20 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — verifiable Fact Graph for the optional AI layer (`AI-3`)
+
+- `olympus.ai.fact_graph` — a pure, offline knowledge substrate where every node
+  and edge is an assertion carrying its own provenance: source, `Confidence`,
+  `EpistemicClass` (the shared `EXPL-1`/`CORR-1` taxonomy) and backing custody
+  evidence (custody id or SHA-256 digest; free-text diagnostics are dropped). Its
+  invariant is **non-promotion**: combining two assertions about the same node or
+  edge keeps the weaker epistemic class and the lower confidence, and no API
+  raises an assertion's standing, so a lead or hypothesis is never upgraded to a
+  fact. `facts()` exposes only the demonstrable tier. Builds by reusing the Argus
+  investigation graph and Vulcan correlations; deterministic `to_dict` with a
+  round-tripping `from_dict`; no network in the core. Off by default with the AI
+  layer (ADR-011). Tested in `tests/unit/test_ai_fact_graph.py`.
+
 ### Added — owner go-live runbook (wave 5)
 
 - `docs/owner-go-live-runbook.md` consolidates, in order and with the
