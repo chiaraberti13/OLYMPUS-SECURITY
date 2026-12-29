@@ -11,6 +11,17 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Security — redact password abbreviations in untrusted output
+
+- `is_sensitive_key` — the single platform-wide predicate used by the
+  structured-audit, argv and Themis evidence redactors — now treats `passwd`,
+  `pwd` and `passphrase` as secret-bearing, so untrusted scanner output such as
+  `db_passwd: …` or `pwd=…` is redacted rather than surfaced. Bare `pass` was
+  deliberately excluded to avoid over-redacting benign names (`bypass`,
+  `compass`, `passive`). From an independent review of the security-critical
+  core, which otherwise found no high-impact defects. See
+  `docs/verify/2026-12-29-consolidation-gate.md`.
+
 ### Fixed — `olympus themis maturity` works on a plain installed package
 
 - Default mode rendered the maturity block from the ledger but also read the

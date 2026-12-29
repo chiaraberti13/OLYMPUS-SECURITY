@@ -164,6 +164,18 @@ def _is_unexpected_safe_key(value: str) -> bool:
     return not is_sensitive_key("x-custom-" + value)
 
 
+def test_password_abbreviations_are_sensitive_without_over_redacting_lookalikes() -> None:
+    # Hardening from the core security review: common password abbreviations must
+    # be treated as secret-bearing names...
+    for key in ("passwd", "db_passwd", "pwd", "user_pwd", "passphrase", "ssh-passphrase"):
+        assert is_sensitive_key(key), key
+        assert redact_mapping({key: "SEKRETvalue123"})[key] == "[REDACTED]"
+    # ...while benign names that merely contain those letters are NOT redacted
+    # (guards against over-redaction: no bare "pass" part).
+    for safe in ("bypass", "compass", "passive", "passer_count", "compass_bearing"):
+        assert not is_sensitive_key(safe), safe
+
+
 @given(key=st.sampled_from(_SENSITIVE_KEYS), secret=_secrets)
 @settings(max_examples=300)
 def test_a_secret_key_value_never_survives_redaction(key: str, secret: str) -> None:
