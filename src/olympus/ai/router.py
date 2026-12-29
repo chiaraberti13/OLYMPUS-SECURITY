@@ -222,8 +222,13 @@ def default_router(
     allow_external: bool = False,
     redact_terms: Sequence[str] = (),
 ) -> ModelRouter:
-    """A router with the deterministic local provider plus any injected providers."""
-    providers: list[ModelProvider] = [DeterministicLocalProvider(), *extra_providers]
+    """A router with any injected providers, then the deterministic fallback.
+
+    Injected providers come first so a real local runtime (when installed and
+    available) is preferred; the always-available deterministic provider is last,
+    so it serves only when no real provider can — never masking one.
+    """
+    providers: list[ModelProvider] = [*extra_providers, DeterministicLocalProvider()]
     return ModelRouter(
         providers=providers,
         env=env,

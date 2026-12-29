@@ -11,6 +11,30 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — real local-LLM runtime provider (`AI-2`)
+
+- `olympus.ai.local_runtime.LocalSubprocessProvider` is the real local runtime
+  the router's `ModelProvider` port was designed for: it executes a local
+  llama.cpp/Ollama-class inference binary against local weights and returns its
+  completion — no data leaves the machine. It carries the project's subprocess
+  invariants: a fixed argument vector (the prompt is one argv element, never a
+  shell string), resource limits and a timeout applied in the child before exec,
+  a bounded amount of captured output, and a minimal environment.
+- It is fail-closed: `available()` is false unless both the binary and the
+  weights are present and executable/readable, so `default_router` — now
+  ordering injected providers ahead of the always-available deterministic
+  provider — transparently falls back to the deterministic provider when no real
+  runtime is installed, and a non-zero exit, timeout or empty output raises
+  `LocalRuntimeError` rather than fabricating a completion.
+- Exercised against a real OS process (an executable stand-in honouring the same
+  `-m/-n/-p` CLI contract, not a mock) in `tests/unit/test_ai_local_runtime.py`:
+  exec path, argv vector, output capture, fail-closed behaviour, router
+  preference, and that shell metacharacters in a prompt are inert.
+- Known open external impediment: live validation against **production weights**
+  is not possible in this cloud session because the model-weight hosts
+  (huggingface.co, ollama.com, registry.ollama.ai) are refused by the network
+  allowlist (HTTP 403). The adapter is ready for an operator-installed runtime.
+
 ### Added — live Themis execution authority: AI-1 ↔ Themis wiring (`AI-1` / `API-3`)
 
 - `olympus.ai.themis_authority.ThemisExecutionAuthority` is the production
