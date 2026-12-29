@@ -1,0 +1,5 @@
+{
+  "schema_name": "olympus.helios-ad-scope",
+  "schema_version": "1.0.0",
+  "domains": ["corp.local"]
+}

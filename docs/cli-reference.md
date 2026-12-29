@@ -896,6 +896,17 @@ Verify signed run evidence with the single pinned-key verifier.
 | `--public-key` | option | yes | — | Pinned Ed25519 public key used to verify the signature. |
 | `--format` | option | no | `table` | table or json. |
 
+### `olympus helios attack-path`
+
+Analyse an authorized Active Directory snapshot for attack paths (BloodHound-style).
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--input` | option | yes | — | Collected directory snapshot JSON (SharpHound-style). |
+| `--scope` | option | no | — | Authorized AD attack-path scope JSON file. |
+| `--i-am-authorized` | option | no | `False` | Confirm documented authorization to analyse this directory. |
+| `--output` | option | no | — | Write the path manifest to this file (0600). |
+
 ### `olympus helios scan`
 
 Perform bounded TCP discovery only after scope authorization.

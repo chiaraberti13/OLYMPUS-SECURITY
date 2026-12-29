@@ -27,10 +27,16 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
   and edge types — and `assess_attack_paths` is fail-closed without explicit
   authorization. Output maps to the shared `Finding` contract (`Source.HELIOS`,
   tag `attack-path`), so Vulcan correlation consumes it with no new format.
-  Payloads are bounded in size and JSON depth. Synthetic dataset under
-  `tests/fixtures/helios/ad/`; tested in
-  `tests/unit/test_helios_attack_path.py`. CLI/Web parity and live-lab
-  validation remain tracked residue.
+  Payloads are bounded in size and JSON depth. The remediation hint
+  distinguishes a grantable ACL to cut from a lateral edge to review/limit.
+  Synthetic dataset under `tests/fixtures/helios/ad/`; tested in
+  `tests/unit/test_helios_attack_path.py`.
+- `olympus helios attack-path` — offline CLI analyzer of an already-collected
+  directory snapshot (fed through the `DirectoryCollector` port): fail-closed
+  `--i-am-authorized`, JSON manifest, `--output` written 0600, canonical exit
+  codes (findings / ok / not-authorized / usage). Examples under
+  `examples/input/helios-ad-*.json`. Web parity and live-lab validation remain
+  tracked residue.
 
 ### Added — reproducible AI evaluation harness (`AI-7`)
 

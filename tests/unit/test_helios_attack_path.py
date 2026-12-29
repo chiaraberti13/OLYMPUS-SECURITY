@@ -11,7 +11,9 @@ import json
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
+from olympus.cli import app
 from olympus.core.enums import Severity, Source
 from olympus.core.execution import AuthorizationRequiredError, ExecutionPolicy
 from olympus.helios.attack_path import (
@@ -104,6 +106,12 @@ def test_findings_map_to_the_shared_contract() -> None:
     assert all("attack-path" in f.tags for f in findings)
     da = next(f for f in findings if f.asset_id == "g-da")
     assert any("remediation: remove ForceChangePassword" in line for line in da.evidence)
+    # A path whose only step is a lateral edge (AdminTo) has no grantable ACL to
+    # cut, so the remediation is phrased honestly as access to review/limit.
+    dc = next(f for f in findings if f.asset_id == "c-dc01")
+    assert any(
+        "no grantable ACL on this path; review/limit AdminTo" in line for line in dc.evidence
+    )
 
 
 def test_assess_is_fail_closed_without_authorization() -> None:
@@ -199,3 +207,95 @@ def test_build_makes_no_network_call(forbid_preflight_network) -> None:  # type:
     assert run.total == 2
     # Confirm the injected-port design: a Protocol collector is all the live path needs.
     assert hasattr(DirectoryCollector, "collect")
+
+
+# --- CLI (olympus helios attack-path), offline analyzer of a collected snapshot ---
+
+_RUNNER = CliRunner()
+
+
+def _write_scope(tmp_path: Path) -> Path:
+    path = tmp_path / "scope.json"
+    path.write_text(json.dumps({"domains": ["corp.local"]}))
+    return path
+
+
+def _write_snapshot(tmp_path: Path) -> Path:
+    path = tmp_path / "snapshot.json"
+    path.write_text(_snapshot())
+    return path
+
+
+def test_cli_reports_paths_with_findings_exit(tmp_path: Path) -> None:
+    result = _RUNNER.invoke(
+        app,
+        [
+            "helios",
+            "attack-path",
+            "--input",
+            str(_write_snapshot(tmp_path)),
+            "--scope",
+            str(_write_scope(tmp_path)),
+            "--i-am-authorized",
+        ],
+    )
+    assert result.exit_code == 1  # findings
+    manifest = json.loads(result.stdout)
+    assert manifest["paths_found"] == 2
+    assert manifest["schema_name"] == "olympus.helios-attack-paths"
+
+
+def test_cli_is_fail_closed_without_authorization(tmp_path: Path) -> None:
+    result = _RUNNER.invoke(
+        app,
+        [
+            "helios",
+            "attack-path",
+            "--input",
+            str(_write_snapshot(tmp_path)),
+            "--scope",
+            str(_write_scope(tmp_path)),
+        ],
+    )
+    assert result.exit_code == 4  # not authorized
+
+
+def test_cli_rejects_a_malformed_snapshot(tmp_path: Path) -> None:
+    snapshot = tmp_path / "bad.json"
+    snapshot.write_text("not json")
+    result = _RUNNER.invoke(
+        app,
+        [
+            "helios",
+            "attack-path",
+            "--input",
+            str(snapshot),
+            "--scope",
+            str(_write_scope(tmp_path)),
+            "--i-am-authorized",
+        ],
+    )
+    assert result.exit_code == 2  # usage
+
+
+def test_cli_writes_manifest_to_output_file_0600(tmp_path: Path) -> None:
+    out = tmp_path / "paths.json"
+    result = _RUNNER.invoke(
+        app,
+        [
+            "helios",
+            "attack-path",
+            "--input",
+            str(_write_snapshot(tmp_path)),
+            "--scope",
+            str(_write_scope(tmp_path)),
+            "--i-am-authorized",
+            "--output",
+            str(out),
+        ],
+    )
+    assert result.exit_code == 1
+    assert out.exists()
+    assert (out.stat().st_mode & 0o777) == 0o600
+    manifest = json.loads(out.read_text())
+    assert manifest["paths_found"] == 2

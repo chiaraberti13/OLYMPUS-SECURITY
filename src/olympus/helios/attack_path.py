@@ -309,10 +309,20 @@ class AttackPathRun:
                 f"{step.source_id} -[{step.edge_type}]-> {step.target_id}" for step in path.steps
             ]
             if remediation is not None:
-                evidence.append(
-                    f"remediation: remove {remediation.edge_type} "
-                    f"{remediation.source_id} -> {remediation.target_id}"
-                )
+                # A grantable/removable right (dangerous ACL) is cut; a structural
+                # or lateral edge is not a misconfiguration to "remove", so it is
+                # phrased as the access to review/limit on this specific path.
+                if remediation.dangerous_acl:
+                    evidence.append(
+                        f"remediation: remove {remediation.edge_type} "
+                        f"{remediation.source_id} -> {remediation.target_id}"
+                    )
+                else:
+                    evidence.append(
+                        f"remediation: no grantable ACL on this path; review/limit "
+                        f"{remediation.edge_type} {remediation.source_id} -> "
+                        f"{remediation.target_id}"
+                    )
             findings.append(
                 Finding(
                     asset_id=path.target_id,
@@ -467,6 +477,10 @@ def assess_attack_paths(
     except Exception as exc:
         return AttackPathRun(errors=(("collector", f"collection failed: {exc}"),))
 
+    # A collector *runtime* failure above is fail-soft (captured in errors). A
+    # malformed/oversize/too-deep snapshot is an input-validation error, not a
+    # transient fault, so parse_directory is allowed to raise AttackPathScopeError
+    # to the caller (the CLI maps it to a usage exit, the Web analyzer catches it).
     graph = parse_directory(scope, payload)
     return AttackPathRun(
         paths=find_attack_paths(graph),

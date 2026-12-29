@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import typer
 
-from olympus.core.coverage import exit_code_for, summarize
+from olympus.core.coverage import classify_run_status, exit_code_for, summarize
 from olympus.core.execution import (
     AuthorizationRequiredError,
     CancellationRequested,
     ExecutionPolicyError,
+    safe_terminal_text,
 )
 from olympus.core.exit_codes import ExitCode
+from olympus.core.fileio import atomic_write_text, read_regular_text
 from olympus.core.i18n import say
 from olympus.core.paths import audit_log_path, output_path
 from olympus.helios.application import SurfaceScanRequest, SurfaceScanService
+from olympus.helios.attack_path import (
+    AttackPathScopeError,
+    DirectoryCollector,
+    assess_attack_paths,
+    load_scope,
+)
 from olympus.helios.export import export_scan_result
 from olympus.helios.scanner import SocketConnector
 from olympus.helios.scope import OutOfScopeError, ScopeError
@@ -113,3 +122,107 @@ def scan(
         err=True,
     )
     raise typer.Exit(code=exit_code_for(outcome.status))
+
+
+DEFAULT_AD_SCOPE = Path("examples/input/helios-ad-scope.json")
+
+
+class _SnapshotCollector:
+    """A collector that replays one already-collected directory snapshot.
+
+    Live collection against a lab directory (SharpHound / Impacket / NetExec)
+    is the operator's step; its JSON export is fed here through the same
+    :class:`~olympus.helios.attack_path.DirectoryCollector` port the live
+    adapter implements, so the analysis path is identical.
+    """
+
+    def __init__(self, payload: str) -> None:
+        self._payload = payload
+
+    def collect(self) -> str:
+        return self._payload
+
+
+@app.command(name="attack-path")
+def attack_path(
+    snapshot: Path = typer.Option(
+        ..., "--input", help="Collected directory snapshot JSON (SharpHound-style)."
+    ),
+    scope: Path = typer.Option(
+        DEFAULT_AD_SCOPE, "--scope", help="Authorized AD attack-path scope JSON file."
+    ),
+    authorized: bool = typer.Option(
+        False,
+        "--i-am-authorized",
+        help="Confirm documented authorization to analyse this directory.",
+    ),
+    output: Path | None = typer.Option(
+        None, "--output", help="Write the path manifest to this file (0600)."
+    ),
+) -> None:
+    """Analyse an authorized Active Directory snapshot for attack paths (BloodHound-style).
+
+    Scope-gated and offline: only principals inside the scope's AD domains are
+    analysed, no secret material is read, and the shortest escalation route from
+    each owned foothold to each high-value target is reported with a remediation
+    hint. A found path exits with the findings code.
+    """
+    try:
+        scope_text = read_regular_text(scope, max_bytes=1_000_000, label="scope")
+        parsed_scope = load_scope(scope_text)
+        snapshot_text = read_regular_text(snapshot, max_bytes=50_000_000, label="snapshot")
+    except (OSError, AttackPathScopeError) as exc:
+        typer.echo(
+            safe_terminal_text(say("helios: attack-path scope error: %(exc)s", exc=str(exc))),
+            err=True,
+        )
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+    collector: DirectoryCollector = _SnapshotCollector(snapshot_text)
+    try:
+        run = assess_attack_paths(parsed_scope, collector=collector, authorized=authorized)
+    except AuthorizationRequiredError as exc:
+        typer.echo(safe_terminal_text(say("helios: attack-path: %(exc)s", exc=str(exc))), err=True)
+        raise typer.Exit(code=ExitCode.NOT_AUTHORIZED) from exc
+    except AttackPathScopeError as exc:
+        typer.echo(safe_terminal_text(say("helios: attack-path: %(exc)s", exc=str(exc))), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+    manifest = run.manifest()
+    rendered = json.dumps(manifest, indent=2, sort_keys=True)
+    if output is not None:
+        atomic_write_text(output, rendered, mode=0o600)
+        typer.echo(
+            say("helios: wrote attack-path manifest to %(output)s", output=str(output)), err=True
+        )
+    else:
+        typer.echo(rendered)
+
+    for source, message in run.errors:
+        typer.echo(
+            safe_terminal_text(
+                say(
+                    "helios: attack-path %(source)s failed: %(error)s",
+                    source=source,
+                    error=message,
+                )
+            ),
+            err=True,
+        )
+    typer.echo(
+        safe_terminal_text(
+            say(
+                "helios: %(total)s attack path(s), %(critical)s critical, "
+                "%(principals)s principal(s) in scope",
+                total=run.total,
+                critical=run.critical,
+                principals=run.principals_in_scope,
+            )
+        ),
+        err=True,
+    )
+    all_failed = bool(run.errors) and run.total == 0
+    status = classify_run_status(
+        run.total, partial=bool(run.errors) and not all_failed, failed=all_failed
+    )
+    raise typer.Exit(code=exit_code_for(status))
