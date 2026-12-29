@@ -29,6 +29,8 @@ from olympus.ai.orchestrator import ActionClass, AgentAction, GateDecision, gate
 from olympus.ai.pipeline import run_goal
 from olympus.ai.planner import PlanRequest
 from olympus.ai.themis_authority import ThemisExecutionAuthority
+from olympus.core.signing import generate_keypair, sign
+from olympus.engines.evidence import verify_signed
 from olympus.themis.application import ThemisApplicationService
 
 pytestmark = pytest.mark.live_lab
@@ -170,3 +172,30 @@ def test_unauthorized_engagement_is_refused_without_running_nmap(
     assert authority.executed == []
     scan = next(o for o in result.outcomes if o.action == "scan:nmap")
     assert scan.status == "refused"
+
+
+def test_real_run_leaves_signed_verifiable_evidence(tmp_path: Path, lab_port: int) -> None:
+    private_pem, public_pem = generate_keypair()
+    scope = _scope(tmp_path)
+    evidence_dir = tmp_path / "evidence"
+    evidence_dir.mkdir()
+    authority = _authority(
+        scope,
+        evidence_dir=evidence_dir,
+        evidence_signer=lambda data: sign(data, private_pem),
+    )
+    result = run_goal(
+        PlanRequest(target="127.0.0.1", scanners=("nmap",)),
+        authority,
+        _ApproveAll(),
+        env=_AI_ENV,
+    )
+    assert result.ok
+    # A signed evidence manifest was written for the real run and verifies.
+    assert len(authority.evidence_written) == 1
+    manifest = authority.evidence_written[0]
+    assert manifest.exists() and manifest.with_suffix(".json.sig").exists()
+    evidence = verify_signed(manifest, public_pem=public_pem)
+    assert evidence.scope.allowed_hosts == ["127.0.0.1"]
+    scan = next(o for o in result.outcomes if o.action == "scan:nmap")
+    assert "signed evidence" in scan.detail

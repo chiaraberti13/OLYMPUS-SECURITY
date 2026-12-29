@@ -37,6 +37,7 @@ from pathlib import Path
 
 from olympus.ai.orchestrator import AgentAction
 from olympus.ai.planner import SCAN_PREFIX
+from olympus.engines.evidence import Signer
 from olympus.themis.application import (
     ThemisApplicationService,
     ThemisRunRequest,
@@ -69,9 +70,15 @@ class ThemisExecutionAuthority:
     live_enabled: bool = False
     timeout_seconds: float | None = None
     audit_path: Path | None = None
+    #: When both are set, each scan writes a signed evidence manifest under
+    #: ``evidence_dir`` (``<scanner>-<n>.evidence.json`` and its ``.sig``).
+    evidence_dir: Path | None = None
+    evidence_signer: Signer | None = None
     service: ThemisApplicationService = field(default_factory=ThemisApplicationService)
     #: Names of the scan actions this authority actually ran, for inspection.
     executed: list[str] = field(default_factory=list, init=False)
+    #: Paths of the signed evidence manifests written, in execution order.
+    evidence_written: list[Path] = field(default_factory=list, init=False)
 
     def authorize(self, action: AgentAction) -> bool:
         """Whether this action may run: in scope and the engagement authorized.
@@ -111,6 +118,9 @@ class ThemisExecutionAuthority:
         scanner = scanner_of(action.name)
         if scanner is None:
             return f"coordinator step: {action.name}"
+        evidence_path: Path | None = None
+        if self.evidence_dir is not None and self.evidence_signer is not None:
+            evidence_path = self.evidence_dir / f"{scanner}-{len(self.executed)}.evidence.json"
         request = ThemisRunRequest(
             scanner=scanner,
             target=self.target,
@@ -120,7 +130,13 @@ class ThemisExecutionAuthority:
             live_enabled=self.live_enabled,
             audit_path=self.audit_path,
             timeout_seconds=self.timeout_seconds,
+            evidence_path=evidence_path,
+            evidence_signer=self.evidence_signer if evidence_path is not None else None,
         )
         result = self.service.run(request)
         self.executed.append(action.name)
-        return f"{scanner}: {result.state.value}, {len(result.findings)} finding(s)"
+        detail = f"{scanner}: {result.state.value}, {len(result.findings)} finding(s)"
+        if evidence_path is not None:
+            self.evidence_written.append(evidence_path)
+            detail += f", signed evidence {evidence_path.name}"
+        return detail

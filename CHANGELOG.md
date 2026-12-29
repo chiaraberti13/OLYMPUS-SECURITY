@@ -56,7 +56,9 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
   **real nmap** under the Themis sandbox (dropped to an unprivileged user, with
   resource caps) against a throw-away HTTP service on `127.0.0.1`; an
   out-of-scope target and an unauthorized engagement are both refused without
-  starting the engine. With this, `AI-1` is FEATURE_DONE.
+  starting the engine. The authority can also produce a **signed evidence
+  manifest** per scan (injected signer, never a private key in the request),
+  verified live from a real run. With this, `AI-1` is FEATURE_DONE.
 - Known open external impediment (tracked under `AI-2`): a real local-LLM
   runtime adapter cannot be validated live here because the model-weight hosts
   (huggingface.co, ollama.com, registry.ollama.ai) are refused by the network
