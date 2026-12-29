@@ -59,8 +59,8 @@ _Il blocco seguente è generato da `olympus.integrations.maturity` tramite
 
 <!-- GENERATED:maturity-status START -->
 ```text
-catalog-only      8   acunetix, burp, nessus, nosqlmap, openvas, subfinder, theharvester, zap
-adapter-ready     1   wpscan
+catalog-only      7   acunetix, burp, nessus, nosqlmap, openvas, theharvester, zap
+adapter-ready     2   subfinder, wpscan
 offline-tested    0
 live-tested      15   arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike
 production-ready  0

@@ -102,12 +102,12 @@ A real scan also needs a signed authorization: see [engagements](docs/engagement
 ### External scanners
 
 Themis integrates specialist scanners without copying them: they keep their own licences and
-installation channels. Native for 16 of 24 catalogued engines. Today:
+installation channels. Native for 17 of 24 catalogued engines. Today:
 
 | Maturity | Count | Meaning |
 | --- | --- | --- |
-| `catalog-only` | 8 | Registry entry only; nothing executes. |
-| `adapter-ready` | 1 | Adapter registered, parser unproven. |
+| `catalog-only` | 7 | Registry entry only; nothing executes. |
+| `adapter-ready` | 2 | Adapter registered, parser unproven. |
 | `offline-tested` | 0 | Parser proven against recorded output. |
 | `live-tested` | 15 | Run end to end against a real engine. |
 | **`production-ready`** | **0** | Live-tested **and** the full Definition of Done met. |

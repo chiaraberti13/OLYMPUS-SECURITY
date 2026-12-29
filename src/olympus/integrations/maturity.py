@@ -217,6 +217,16 @@ DECLARED: dict[str, MaturityRecord] = {
             "the environment secret)."
         ),
     ),
+    "subfinder": MaturityRecord(
+        "subfinder",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_subfinder_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful subfinder JSON-line and "
+            "bare-host output; promotion to offline-tested needs recorded real subfinder "
+            "output, and live-tested needs an authorized domain and passive-source egress."
+        ),
+    ),
 }
 
 

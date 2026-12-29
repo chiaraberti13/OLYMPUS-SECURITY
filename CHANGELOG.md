@@ -11,6 +11,23 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Themis native subfinder adapter (RED-1)
+
+- New `olympus.themis.adapters.subfinder` turns the catalogued `subfinder`
+  engine into a real native adapter for passive subdomain enumeration. It parses
+  both subfinder output shapes — the `-oJ` JSON-lines form and the legacy
+  bare-hostname form — so a version/flag difference never reads as "no
+  subdomains". Each discovered host becomes an INFO disclosure finding (passive
+  recon surfaces attack surface, it does not assert a vulnerability) and is
+  **scope-gated defensively**: a result is kept only when it is the scoped domain
+  itself or a genuine subdomain of it, so a look-alike host returned by a public
+  source is dropped. The domain travels as a single atomic argv token (never a
+  shell string), results are de-duplicated and length-bounded, and the shared
+  JSON-depth guard rejects hostile output. The engine is promoted from
+  catalog-only to **adapter-ready** in `olympus catalog`, proven offline on
+  format-faithful output and held to the shared adapter contract. Italian
+  translations added.
+
 ### Added — Argus scope-gated exposed-device discovery (OSINT-7)
 
 - New `src/olympus/argus/devices.py` and `olympus argus devices` enumerate an

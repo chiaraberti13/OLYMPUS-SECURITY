@@ -411,7 +411,22 @@ di sicurezza nel frontend.
 
 <a id="red-1"></a>
 
-- [~] **RED-1** — Recon attiva ProjectDiscovery/OSINT: adapter `subfinder`, `dnsx`, `naabu`, `amass`, `theHarvester`.
+- [~] **RED-1** — Recon attiva ProjectDiscovery/OSINT: adapter `subfinder`, `dnsx`,
+  `naabu`, `amass`, `theHarvester`. **`subfinder` fatto (offline, 28 dicembre 2026):**
+  adapter nativo `olympus.themis.adapters.subfinder` che effettua il parsing dell'output
+  passivo di subfinder (righe JSON `-oJ` **e** host semplici del vecchio `-silent`, così
+  una differenza di versione/flag non legge mai «nessun sottodominio»). Ogni sottodominio
+  scoperto diventa un finding INFO di disclosure (la recon passiva espone superficie, non
+  asserisce vulnerabilità), con **scope-gating difensivo**: un host viene tenuto solo se è
+  il dominio in scope o un suo vero sottodominio (una sorgente pubblica può restituire un
+  look-alike, scartato). Dominio come token argv atomico (mai stringa di shell), de-dup,
+  host di lunghezza limitata, guardia di profondità JSON condivisa. Promosso da *catalog-only*
+  a **adapter-ready** (`olympus catalog`), provato offline su output fedele al formato
+  (`tests/unit/test_subfinder_adapter.py`) e tenuto onesto dal contratto adapter condiviso
+  (`tests/contract/test_adapter_contract.py`). Istogramma maturity: *adapter-ready* 2,
+  *catalog-only* 7. **Resta:** `dnsx`/`naabu`/`amass`/`theHarvester`; promozione di
+  `subfinder` a *live-tested* in dominio autorizzato con egress verso le sorgenti passive
+  (output reale registrato).
 <a id="red-2"></a>
 
 - [~] **RED-2** — Adapter web residui. **`wpscan` fatto** (adapter nativo + parser

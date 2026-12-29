@@ -76,8 +76,8 @@ def test_known_coverage_states_are_honest() -> None:
 def test_simulated_state_requires_a_bare_registered_adapter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # No engine currently sits at adapter-ready, so drive the SIMULATED branch with
-    # a synthetic engine maturity and a capability that has no native backing.
+    # Drive the SIMULATED branch deterministically with a synthetic engine maturity
+    # and a capability that has no native backing, independent of the live ledger.
     capability = SuiteCapability(
         capability_id="synthetic",
         title="Synthetic",

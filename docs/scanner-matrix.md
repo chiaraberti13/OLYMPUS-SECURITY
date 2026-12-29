@@ -26,7 +26,7 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 | nosqlmap | web | local-oss-binary | intrusive | `nosqlmap` | GPL-3.0 | yes | no | — pending | n/a |
 | nuclei | web | local-oss-binary | active | `nuclei` | MIT | yes | yes | ✅ implemented | ✅ yes |
 | sqlmap | web | local-oss-binary | intrusive | `sqlmap` | GPL-2.0 | yes | yes | ✅ implemented | ✅ yes |
-| subfinder | dns | local-oss-binary | passive | `subfinder` | MIT | yes | yes | — pending | n/a |
+| subfinder | dns | local-oss-binary | passive | `subfinder` | MIT | yes | yes | ✅ implemented | n/a |
 | testssl | tls | local-oss-binary | active | `testssl.sh` | GPL-2.0 | yes | yes | ✅ implemented | ✅ yes |
 | theharvester | dns | local-oss-binary | passive | `theHarvester` | GPL-2.0 | yes | no | — pending | n/a |
 | wafw00f | web | local-oss-binary | active | `wafw00f` | BSD-3-Clause | yes | yes | ✅ implemented | ✅ yes |
@@ -48,7 +48,7 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 - **Auto-installable / redistributable**: 20/24 (2 only under extra licence terms)
 - **Bundled in `docker/Dockerfile.scanners`**: 17/24
 - **Proprietary (commercial licence)**: 3/24 (acunetix, burp, nessus)
-- **Native Themis execution adapters implemented**: 16/24 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, wpscan, xsstrike)
+- **Native Themis execution adapters implemented**: 17/24 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, subfinder, testssl, wafw00f, wapiti, whatweb, wpscan, xsstrike)
 - **Live end-to-end verified in this environment**: 15/24 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike) — see evidence doc
 - **Production-ready**: **0/24** — no adapter meets the full Definition of Done
   (per-adapter evidence manifest with digests, SBOM, vulnerability scan,

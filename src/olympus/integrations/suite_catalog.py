@@ -152,7 +152,8 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
             ),
         ),
         note=msg(
-            "Passive CT discovery is native and tested; subfinder is catalogued but not adapted."
+            "Passive CT discovery is native and tested; subfinder now has a registered "
+            "adapter (adapter-ready), proven offline on format-faithful output."
         ),
     ),
     SuiteCapability(
