@@ -370,6 +370,7 @@ AUDITED_VIEWS = [
     ("/tools", "Tools"),
     ("/advanced", "Advanced mode"),
     ("/athena", "Athena assessment planner"),
+    ("/ai", "AI workflow console"),
     ("/argus", "Argus Certificate Transparency workbench"),
     ("/artemis", "Artemis response fingerprint workbench"),
     ("/helios", "Helios passive service identification"),

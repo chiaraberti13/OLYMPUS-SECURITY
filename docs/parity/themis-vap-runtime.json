@@ -670,6 +670,18 @@
     {
       "surface": "web",
       "method": "GET",
+      "path": "/ai",
+      "handler": "ai_console_page"
+    },
+    {
+      "surface": "web",
+      "method": "POST",
+      "path": "/ai",
+      "handler": "ai_console_run"
+    },
+    {
+      "surface": "web",
+      "method": "GET",
       "path": "/athena",
       "handler": "athena_page"
     },
