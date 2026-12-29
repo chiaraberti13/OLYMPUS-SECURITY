@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 
+from olympus.ai.agents import run_purple_cycle
 from olympus.ai.orchestrator import ActionClass, AgentAction, GateDecision, gate_for
 from olympus.ai.pipeline import run_goal
 from olympus.ai.planner import PlanRequest
@@ -199,3 +200,23 @@ def test_real_run_leaves_signed_verifiable_evidence(tmp_path: Path, lab_port: in
     assert evidence.scope.allowed_hosts == ["127.0.0.1"]
     scan = next(o for o in result.outcomes if o.action == "scan:nmap")
     assert "signed evidence" in scan.detail
+
+
+def test_purple_cycle_over_a_real_scan(tmp_path: Path, lab_port: int) -> None:
+    scope = _scope(tmp_path)
+    authority = _authority(scope)
+    report = run_purple_cycle(
+        PlanRequest(target="127.0.0.1", scanners=("nmap",)),
+        authority,
+        _ApproveAll(),
+        env=_AI_ENV,
+    )
+    # The cycle ran over a real nmap scan and is sound.
+    assert report.ok
+    assert "scan:nmap" in report.red.executed
+    # The open lab port is a real observed finding that flows into remediation,
+    # and every remediation proposal requires a retest before it can close.
+    assert report.red.observed_findings
+    assert report.remediation
+    assert all(not proposal.resolved for proposal in report.remediation)
+    assert all(proposal.retest_action for proposal in report.remediation)

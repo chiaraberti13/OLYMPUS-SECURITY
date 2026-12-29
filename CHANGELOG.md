@@ -11,6 +11,34 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — specialized Purple-cycle agents (`AI-4`)
+
+- `olympus.ai.agents` is the AI-4 agent layer: not a parallel engine, but a
+  deterministic composition of the already-verified pieces into the end-to-end
+  Purple cycle. **Red** proposes a controlled verification (`planner.build_plan`)
+  and runs it through the gated pipeline (`pipeline.run_goal`, the live Themis
+  authority, signed evidence) — it never executes directly. **Blue** assesses the
+  observed findings against the loaded detection rules (ATT&CK coverage via
+  `apollo.attack`; findings with no correlation support are flagged as *candidate*
+  gaps, never asserted). **Purple** correlates the findings (`vulcan.correlate`,
+  each correlation keeping its epistemic class) and emits an ATT&CK Navigator
+  layer. **Verifier** is the pipeline's own independent trail audit, surfaced.
+  **Remediation** proposes a fix per finding and requires a retest: a proposal is
+  never `resolved` until `record_retest(passed=True)` is recorded — the VAL-2
+  rule made structural (no constructor or mutator closes a finding without a
+  retest).
+- `ThemisExecutionAuthority` now retains the real `ScanResult` of each executed
+  scan, so the agents read the observed findings a real run produced.
+- Epistemic honesty is structural: observed findings are facts, correlations
+  keep their class, gaps and remediation are proposals, and nothing promotes one
+  to another; the layer stays off by default (the pipeline refuses when the flag
+  is off). Tested offline with an injected authority
+  (`tests/unit/test_ai_agents.py`) and validated live over a real nmap scan
+  (`tests/live_lab/test_ai_themis_live.py::test_purple_cycle_over_a_real_scan`).
+- `AI-4` lands as PARTIAL: its full acceptance (an authorized reproducible Purple
+  lab with an expected outcome per agent, and retest-validated closure) also
+  depends on `PURPLE-1`, `VAL-2` and `VAL-3`, which are still in progress.
+
 ### Added — real local-LLM runtime provider (`AI-2`)
 
 - `olympus.ai.local_runtime.LocalSubprocessProvider` is the real local runtime

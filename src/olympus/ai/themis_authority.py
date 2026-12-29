@@ -43,6 +43,7 @@ from olympus.themis.application import (
     ThemisRunRequest,
     load_scope,
 )
+from olympus.themis.model import ScanResult
 from olympus.themis.scope import OutOfScopeError, SsrfBlockedError, ensure_allowed
 
 
@@ -79,6 +80,9 @@ class ThemisExecutionAuthority:
     executed: list[str] = field(default_factory=list, init=False)
     #: Paths of the signed evidence manifests written, in execution order.
     evidence_written: list[Path] = field(default_factory=list, init=False)
+    #: The real :class:`ScanResult` of each executed scan action, so a downstream
+    #: consumer (e.g. the AI-4 agents) can read the observed findings it produced.
+    results: dict[str, ScanResult] = field(default_factory=dict, init=False)
 
     def authorize(self, action: AgentAction) -> bool:
         """Whether this action may run: in scope and the engagement authorized.
@@ -135,6 +139,7 @@ class ThemisExecutionAuthority:
         )
         result = self.service.run(request)
         self.executed.append(action.name)
+        self.results[action.name] = result
         detail = f"{scanner}: {result.state.value}, {len(result.findings)} finding(s)"
         if evidence_path is not None:
             self.evidence_written.append(evidence_path)
