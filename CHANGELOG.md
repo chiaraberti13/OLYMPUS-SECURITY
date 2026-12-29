@@ -11,6 +11,28 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — self-healing resume of interrupted runs (`AI-5`)
+
+- `olympus.ai.recovery` is the self-healing wrapper around the orchestrator's
+  `resume`: it accepts a checkpoint that may have come from untrusted durable
+  storage, parses it fail-closed (`OrchestratorCheckpoint.from_dict`; a malformed
+  or hostile document raises `RecoveryError`), resumes under the current
+  authority and approvals, and returns a `SelfHealingReport` that states what was
+  *trusted* (a completed step, not re-run), *re-authorized* (attempted again and
+  re-gated), and *refused on resume*.
+- It makes the two AI-5 invariants observable: an interrupted task resumes
+  without repeating an active effect already performed (a completed active step
+  is trusted, never re-executed), and re-running outside authorization is refused
+  (a step whose authorization was withdrawn is re-gated and refused, never run).
+  A tampered checkpoint cannot vouch for a step whose dependencies did not
+  complete in the current execution. Off by default (resume raises
+  `OrchestratorDisabledError` when the flag is unset).
+- Tested offline with an authority that counts executions
+  (`tests/unit/test_ai_recovery.py`) and validated live
+  (`tests/live_lab/test_ai_themis_live.py::test_resume_does_not_rerun_a_completed_real_scan`):
+  after a completed real nmap scan, the resume trusts it and nmap does not run a
+  second time.
+
 ### Added — specialized Purple-cycle agents (`AI-4`)
 
 - `olympus.ai.agents` is the AI-4 agent layer: not a parallel engine, but a

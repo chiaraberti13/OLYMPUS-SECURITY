@@ -29,6 +29,7 @@ from olympus.ai.agents import run_purple_cycle
 from olympus.ai.orchestrator import ActionClass, AgentAction, GateDecision, gate_for
 from olympus.ai.pipeline import run_goal
 from olympus.ai.planner import PlanRequest
+from olympus.ai.recovery import resume_run
 from olympus.ai.themis_authority import ThemisExecutionAuthority
 from olympus.core.signing import generate_keypair, sign
 from olympus.engines.evidence import verify_signed
@@ -220,3 +221,28 @@ def test_purple_cycle_over_a_real_scan(tmp_path: Path, lab_port: int) -> None:
     assert report.remediation
     assert all(not proposal.resolved for proposal in report.remediation)
     assert all(proposal.retest_action for proposal in report.remediation)
+
+
+def test_resume_does_not_rerun_a_completed_real_scan(tmp_path: Path, lab_port: int) -> None:
+    scope = _scope(tmp_path)
+    first = _authority(scope)
+    result = run_goal(
+        PlanRequest(target="127.0.0.1", scanners=("nmap",)),
+        first,
+        _ApproveAll(),
+        env=_AI_ENV,
+    )
+    assert first.executed == ["scan:nmap"]  # the real scan ran once
+    # Resume from the checkpoint with a fresh authority: the completed scan is
+    # trusted and nmap is NOT executed a second time (no repeated active effect).
+    resumed = _authority(scope)
+    report = resume_run(
+        result.plan.actions,
+        result.checkpoint,
+        resumed,
+        _ApproveAll(),
+        env=_AI_ENV,
+    )
+    assert "scan:nmap" in report.trusted
+    assert resumed.executed == []  # nmap never ran again on resume
+    assert report.ok
