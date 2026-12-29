@@ -151,6 +151,35 @@ def test_manifest_is_serializable_and_stable() -> None:
     assert json.loads(json.dumps(manifest))
 
 
+def test_deeply_nested_host_search_is_rejected_before_decoding() -> None:
+    # A depth-bomb must be rejected by the shared guard, never handed to the
+    # recursive JSON decoder (RecursionError / stack abuse).
+    scope = load_scope(_SCOPE_JSON)
+    bomb = '{"matches":' + "[" * 400 + "]" * 400 + "}"
+    with pytest.raises(DeviceScopeError, match="depth limit"):
+        parse_host_search(scope, bomb)
+
+
+def test_shodan_client_error_never_leaks_the_api_key() -> None:
+    # A transport error whose message echoes the request URL would expose the
+    # key (it travels in the query string); the adapter must sanitize it.
+    from olympus.argus.devices import ShodanHostSearchClient
+
+    fake_key = "aaaa-shodan-value-bbbb"
+
+    class _LeakyHttp:
+        def get(self, url: str, *, headers: dict[str, str] | None = None) -> object:
+            raise RuntimeError(f"HTTP GET failed for {url}")  # url carries ?key=<secret>
+
+    client = ShodanHostSearchClient(http=_LeakyHttp(), api_key=fake_key)
+    with pytest.raises(DeviceScopeError) as caught:
+        client.search("net:192.0.2.0/24")
+    assert fake_key not in str(caught.value)
+    # And the same holds once recorded by assess_devices into the run manifest.
+    run = assess_devices(load_scope(_SCOPE_JSON), client=client, authorized=True)
+    assert fake_key not in json.dumps(run.manifest())
+
+
 # -- CLI --------------------------------------------------------------------- #
 
 from pathlib import Path  # noqa: E402

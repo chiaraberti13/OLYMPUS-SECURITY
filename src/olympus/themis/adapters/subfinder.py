@@ -24,7 +24,7 @@ import json
 
 from olympus.core.enums import AssetType, Severity, Source
 from olympus.core.models import Asset, Finding
-from olympus.themis.base import ParseError, ScannerAdapter, check_json_depth
+from olympus.themis.base import ScannerAdapter, check_json_depth
 from olympus.themis.model import ScanRequest
 from olympus.themis.runner import CommandOutput
 
@@ -86,7 +86,10 @@ class SubfinderAdapter(ScannerAdapter):
     def parse(self, output: CommandOutput, host: str, request: ScanRequest) -> list[Finding]:
         text = output.stdout
         if not text.strip():
-            raise ParseError("subfinder produced no output")
+            # subfinder legitimately prints nothing for a domain with no passively
+            # discoverable subdomains (it does not emit the apex). On a successful
+            # run that is a genuine zero-finding result, not a parse failure.
+            return []
         asset_id = self.asset_id(host)
         findings: list[Finding] = []
         seen: set[str] = set()

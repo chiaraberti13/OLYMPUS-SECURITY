@@ -11,6 +11,29 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Fixed — findings from an independent review of the new recon code
+
+- **Security (Argus device discovery):** the Shodan live adapter sent the API
+  key in the request query string, so a transport error whose message echoed the
+  URL would carry the key into `DeviceRun.errors` and the saved manifest (the
+  platform redactor does not treat a bare `key` param as sensitive). The adapter
+  now sanitizes any transport error to the exception type alone and drops the
+  chained cause, so the key can never reach a surfaced string. Regression test
+  added.
+- **Robustness (untrusted JSON):** `parse_host_search` (Argus) and
+  `parse_github_code_search` / `analyze_recorded` (Hermes) decoded third-party
+  index responses without the shared JSON-depth guard every Themis adapter uses,
+  so a deeply nested response could exhaust the interpreter stack
+  (`RecursionError`) — uncaught on the offline web-viewer path. Both now bound
+  nesting before decoding. Regression tests added.
+- **Correctness (subfinder adapter):** an empty `subfinder` stdout on a
+  successful run is a genuine zero-subdomain result, not a parse failure; the
+  adapter now returns no findings instead of reporting the scan FAILED.
+- **Cleanup:** removed the unused `ExposureScope.authorizes_domain` and corrected
+  the scope docstring (declared domains are validated and recorded but do not
+  currently filter results); the Argus scope now parses its CIDR networks once
+  (cached by content) instead of per matched record.
+
 ### Validated — real-browser check of the offline exposure analyzers
 
 - Added a real-browser (Playwright/Chromium) integration test and a `verify/`

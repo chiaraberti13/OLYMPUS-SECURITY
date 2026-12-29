@@ -102,6 +102,16 @@ def test_code_search_is_scope_gated_and_masked() -> None:
     assert _JWT not in hits[0].secrets[0].masked
 
 
+def test_deeply_nested_code_search_is_rejected_before_decoding() -> None:
+    # A depth-bomb must be rejected by the shared guard, never handed to the
+    # recursive JSON decoder (RecursionError / stack abuse). Covers the offline
+    # web-viewer path too, which has no surrounding try/except of its own.
+    scope = load_scope(_SCOPE_JSON)
+    bomb = '{"items":' + "[" * 400 + "]" * 400 + "}"
+    with pytest.raises(ExposureError, match="depth limit"):
+        parse_github_code_search(scope, bomb)
+
+
 def test_bucket_listing_parsed_and_scope_enforced() -> None:
     scope = load_scope(_SCOPE_JSON)
     objects = parse_s3_bucket_listing(scope, "acme-backups", _BUCKET_XML)

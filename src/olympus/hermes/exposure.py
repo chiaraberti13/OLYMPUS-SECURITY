@@ -59,6 +59,10 @@ _DOMAIN_RE = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]
 #: Bounds so a hostile or careless recorded response cannot exhaust memory.
 _MAX_ITEMS = 10_000
 _MAX_PAYLOAD_BYTES = 20_000_000
+#: Maximum JSON nesting accepted from a third-party response. Mirrors
+#: ``olympus.themis.base.check_json_depth``: the recursive ``json`` decoder must
+#: not meet unbounded nesting, or it can exhaust the interpreter stack.
+_MAX_JSON_DEPTH = 64
 
 
 class ExposureError(ValueError):
@@ -72,8 +76,9 @@ class ExposureScope(EngagementScopedModel):
     """The authorized boundary of a public-exposure assessment.
 
     At least one GitHub owner or one bucket must be declared — an assessment
-    with nothing in scope would query nothing. Domains are optional and used to
-    corroborate that an exposure belongs to the organization.
+    with nothing in scope would query nothing. Domains are optional and recorded
+    for cross-referencing an exposure with the organization; they are validated
+    but not currently used to filter code or bucket results.
     """
 
     schema_name: Literal["olympus.hermes-exposure-scope"] = "olympus.hermes-exposure-scope"
@@ -109,10 +114,6 @@ class ExposureScope(EngagementScopedModel):
 
     def authorizes_bucket(self, name: str) -> bool:
         return name.strip().lower() in set(self.buckets)
-
-    def authorizes_domain(self, host: str) -> bool:
-        host = host.strip().lower().rstrip(".")
-        return any(host == domain or host.endswith(f".{domain}") for domain in self.domains)
 
 
 def _normalized(
@@ -270,6 +271,37 @@ def build_code_queries(scope: ExposureScope) -> list[str]:
 def _guard_payload(payload: str) -> None:
     if len(payload.encode("utf-8")) > _MAX_PAYLOAD_BYTES:
         raise ExposureError("recorded response exceeds the accepted size")
+    _reject_deep_json(payload)
+
+
+def _reject_deep_json(text: str) -> None:
+    """Bound JSON nesting before the recursive decoder sees hostile input.
+
+    Only brackets outside string literals are counted, so a value that merely
+    contains ``[`` or ``{`` is never mistaken for nesting.
+    """
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > _MAX_JSON_DEPTH:
+                raise ExposureError(
+                    f"recorded response exceeds the {_MAX_JSON_DEPTH}-level depth limit"
+                )
+        elif char in "]}":
+            depth -= 1
 
 
 def parse_github_code_search(scope: ExposureScope, payload: str) -> list[CodeExposure]:

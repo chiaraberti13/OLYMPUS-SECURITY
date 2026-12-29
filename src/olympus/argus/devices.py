@@ -24,6 +24,7 @@ before a client is ever called.
 
 from __future__ import annotations
 
+import functools
 import ipaddress
 import re
 from dataclasses import dataclass
@@ -54,8 +55,19 @@ _RISKY_SERVICES = frozenset(
 _RISKY_PORTS = frozenset({23, 3389, 5900, 445, 21, 27017, 9200, 6379, 554})
 _MAX_ITEMS = 50_000
 _MAX_PAYLOAD_BYTES = 50_000_000
+#: Maximum JSON nesting accepted from a third-party index response. Mirrors
+#: ``olympus.themis.base.check_json_depth``: CPython's ``json`` decoder recurses
+#: on nested containers, so adversarial input must be bounded before it is
+#: decoded, or it can exhaust the interpreter stack (``RecursionError``).
+_MAX_JSON_DEPTH = 64
 
 _IpNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+@functools.lru_cache(maxsize=256)
+def _parse_networks(cidrs: tuple[str, ...]) -> tuple[_IpNetwork, ...]:
+    """Parse CIDR strings into networks once, cached by content (validated input)."""
+    return tuple(ipaddress.ip_network(cidr, strict=False) for cidr in cidrs)
 
 
 class DeviceScopeError(ValueError):
@@ -107,8 +119,10 @@ class DeviceScope(EngagementScopedModel):
         if not self.networks and not self.domains:
             raise DeviceScopeError("scope must declare at least one network or domain")
 
-    def _parsed_networks(self) -> list[_IpNetwork]:
-        return [ipaddress.ip_network(cidr, strict=False) for cidr in self.networks]
+    def _parsed_networks(self) -> tuple[_IpNetwork, ...]:
+        # Cached by CIDR content so a large host-search response does not re-parse
+        # every network for each of up to ``_MAX_ITEMS`` records.
+        return _parse_networks(tuple(self.networks))
 
     def covers_ip(self, ip: str) -> bool:
         try:
@@ -228,6 +242,37 @@ def build_queries(scope: DeviceScope) -> list[str]:
 def _guard_payload(payload: str) -> None:
     if len(payload.encode("utf-8")) > _MAX_PAYLOAD_BYTES:
         raise DeviceScopeError("recorded response exceeds the accepted size")
+    _reject_deep_json(payload)
+
+
+def _reject_deep_json(text: str) -> None:
+    """Bound JSON nesting before the recursive decoder sees hostile input.
+
+    Only brackets outside string literals are counted, so a value that merely
+    contains ``[`` or ``{`` is never mistaken for nesting.
+    """
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > _MAX_JSON_DEPTH:
+                raise DeviceScopeError(
+                    f"host-search response exceeds the {_MAX_JSON_DEPTH}-level depth limit"
+                )
+        elif char in "]}":
+            depth -= 1
 
 
 def _hostnames(record: dict[str, object]) -> list[str]:
@@ -337,8 +382,14 @@ class ShodanHostSearchClient:
     def search(self, query: str) -> str:
         from urllib.parse import urlencode
 
+        # The API key travels in the query string, so a transport error whose
+        # message echoes the request URL would leak it. Never surface the URL:
+        # re-raise with only the exception type, dropping the chained cause.
         params = urlencode({"key": self.api_key, "query": query})
-        response = self.http.get(f"{self.base_url}?{params}")
+        try:
+            response = self.http.get(f"{self.base_url}?{params}")
+        except Exception as exc:  # sanitize any URL-bearing transport error
+            raise DeviceScopeError(f"host search request failed ({type(exc).__name__})") from None
         if response.status_code != 200:
             raise DeviceScopeError(f"host search returned HTTP {response.status_code}")
         return response.body

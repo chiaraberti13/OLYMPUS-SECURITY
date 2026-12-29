@@ -70,12 +70,10 @@ def test_bare_host_mode_is_parsed_and_scope_gated() -> None:
     assert "not-mine.other.org" not in hosts
 
 
-def test_empty_output_is_an_error_not_a_clean_read() -> None:
-    try:
-        _parse("   \n")
-    except ParseError:
-        return
-    raise AssertionError("empty subfinder output must raise ParseError")
+def test_empty_output_is_a_clean_zero_result_not_a_failure() -> None:
+    # subfinder prints nothing for a domain with no passive footprint; on a
+    # successful run that is zero findings, never a parse failure.
+    assert _parse("   \n") == []
 
 
 def test_malformed_lines_are_skipped_without_crashing() -> None:
