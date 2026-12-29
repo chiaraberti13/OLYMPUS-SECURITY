@@ -455,7 +455,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 - [ ] **AI-4** — (P2) Agenti specializzati Red/Blue/Purple/CTI/QA + Verifier + Remediation · [Dettagli](ROADMAP-REFERENCE.md#219-orchestrazione-ai-native-multi-agente-ai)
 - [ ] **AI-5** — (P2/P3) Self-healing / recovery: · [Dettagli](ROADMAP-REFERENCE.md#219-orchestrazione-ai-native-multi-agente-ai)
 - [ ] **AI-6** — (P3) Console AI e osservabilità dei workflow · [Dettagli](ROADMAP-REFERENCE.md#219-orchestrazione-ai-native-multi-agente-ai)
-- [ ] **AI-7** — (P1/P2) Benchmark, regression ed eval riproducibile degli agenti: · [Dettagli](ROADMAP-REFERENCE.md#219-orchestrazione-ai-native-multi-agente-ai)
+- [x] **AI-7** — FEATURE_DONE · (P1/P2) Benchmark, regression ed eval riproducibile degli agenti. Fatto il 29 dicembre 2026 (ADR-012/`DEC-16`): nuovo `src/olympus/ai/eval_harness.py`, gate di qualità **deterministico e offline** che **riusa il percorso di valutazione esistente** (`athena.purple.evaluate_detection_exercise` su telemetria Apollo), **non** un nuovo motore di scoring. Ogni caso del **corpus committato** (`tests/fixtures/ai/eval/corpus.json`) è valutato in metriche oneste — detection coverage, conteggio gap, false-positive rate e **riproducibilità** (stessa valutazione eseguita due volte, deve coincidere). Il "miglioramento" è un **delta misurato** vs baseline committata (`baseline.json`), mai un punteggio appreso opaco; una run non riproducibile è una regressione, non un miglioramento. `run_eval_suite` riporta in modo deterministico i casi migliorati/regrediti/nuovi; `regressed` è la condizione di fallimento del gate. **Additivo** (nessun gate esistente indebolito); risultati tracciabili e confrontabili tra versioni (una guardia di drift verifica che la baseline committata coincida con una valutazione fresca del corpus). Test `tests/unit/test_ai_eval_harness.py` (corpus vs baseline, determinismo, drift-guard, regressione per coverage/gap/FP, miglioramento, non-riproducibilità = regressione, fail-closed su corpus malformato). · [Dettagli](ROADMAP-REFERENCE.md#219-orchestrazione-ai-native-multi-agente-ai)
 
 **Completato quando:** Sono rispettati i criteri AI e i prerequisiti deterministici, autorizzativi e di audit.
 
@@ -608,10 +608,10 @@ Conteggio delle voci padre dei cicli A–J, calcolato dalle checkbox il 29 dicem
 | Ciclo E — Web UI ed esperienza operativa | 8 | 0 | 0 | 8 |
 | Ciclo F — Deployment, demo e documentazione | 7 | 1 | 2 | 10 |
 | Ciclo G — Quality Assurance e validazione in laboratorio | 3 | 1 | 0 | 4 |
-| Ciclo H — Orchestrazione AI-native multi-agente | 2 | 2 | 4 | 8 |
+| Ciclo H — Orchestrazione AI-native multi-agente | 3 | 2 | 3 | 8 |
 | Ciclo I — Evoluzioni differite | 0 | 0 | 2 | 2 |
 | Ciclo J — Integrazione selettiva dell'arsenale OSINT | 0 | 2 | 18 | 20 |
-| **Totale** | **49** | **23** | **27** | **99** |
+| **Totale** | **50** | **23** | **26** | **99** |
 
 Rispetto al 29 novembre: `SEC-4` e `DOCS-3` riaperte, `DET-1` chiusa come FEATURE_DONE (28 dicembre 2026, contratto `olympus.apollo-rule` 1.1.0 con matcher Sigma fedeli), `INTEL-2` chiusa (Metis `screen` sanzioni), `OSINT-4` chiusa come FEATURE_DONE (28 dicembre 2026, registry account versionato a 32 siti + export grafo Maltego CSV con parità CLI/Web), `DEF-1` chiusa come FEATURE_DONE (28 dicembre 2026, honeytoken difensivi con generazione/correlazione offline e parità CLI/Web), `ART-1` chiusa come FEATURE_DONE (28 dicembre 2026, Artemis `snapshot` gated con Chromium headless e galleria Web offline), `EXPO-1` chiusa come FEATURE_DONE (28 dicembre 2026, valutazione di esposizione pubblica Hermes scope-gated con redazione dei segreti e analizzatore Web offline), `OSINT-7` chiusa come FEATURE_DONE (28 dicembre 2026, scoperta passiva di dispositivi esposti Argus scope-gated senza accesso al contenuto e analizzatore Web offline).
 

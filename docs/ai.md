@@ -87,14 +87,33 @@ inspectable and reproducible at parity of input (deterministic `to_dict` with a
 round-tripping `from_dict`) and makes no network call. Tested offline in
 `tests/unit/test_ai_fact_graph.py`.
 
+## Evaluation harness (`olympus.ai.eval_harness`, AI-7)
+
+A reproducible quality gate for the AI workflows (ADR-012 / `DEC-16`). It is
+**deterministic and offline** and **reuses the existing evaluation path** —
+`athena.purple.evaluate_detection_exercise`, which scores detection over Apollo
+telemetry — rather than introducing a new scoring engine. Each case in a
+**committed corpus** (`tests/fixtures/ai/eval/corpus.json`) is scored into honest
+metrics: detection coverage, gap count, false-positive rate and **reproducibility**
+(the same evaluation is run twice and must agree). "Improvement" is a **measured
+delta** against a committed baseline (`baseline.json`), never an opaque learned
+score; a run that cannot be reproduced to the same result is a regression, not an
+improvement. `run_eval_suite` reports, deterministically, which cases improved,
+regressed or are new, and `regressed` is the gate's fail condition. The harness is
+**additive** — it weakens no existing gate — and its results are traceable and
+comparable across versions (a committed baseline that a drift test keeps honest).
+Tested offline in `tests/unit/test_ai_eval_harness.py`.
+
 ## Status
 
 `AI-0` (audit + license matrix) and the foundational decisions `DEC-13`/`DEC-14`/
 `DEC-16` are recorded (ADR-011, ADR-012). The Model Router (`AI-2`) and the
 orchestration core with its gating/authority-delegation invariants (`AI-1`) are
 implemented and tested, and the verifiable Fact Graph (`AI-3`) is implemented as
-a pure offline substrate with its non-promotion invariant tested. Still to come,
-each behind the flag with its own fail-closed tests: a real local-LLM runtime
-adapter; the full orchestration components (Planner/Coordinator/Verifier/Memory,
-checkpoint recovery, budget control) wired to the live Themis authority; the
-specialized agents (`AI-4`); and the evaluation harness (`AI-7`).
+a pure offline substrate with its non-promotion invariant tested, and the
+evaluation harness (`AI-7`) is implemented as a deterministic, offline gate that
+reuses the Purple evaluation path and diffs a committed corpus against a committed
+baseline. Still to come, each behind the flag with its own fail-closed tests: a
+real local-LLM runtime adapter; the full orchestration components
+(Planner/Coordinator/Verifier/Memory, checkpoint recovery, budget control) wired
+to the live Themis authority; and the specialized agents (`AI-4`).

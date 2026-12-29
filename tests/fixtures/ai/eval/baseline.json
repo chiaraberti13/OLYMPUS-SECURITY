@@ -1,0 +1,33 @@
+{
+  "kind": "olympus.ai-eval",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "name": "full-detection",
+      "metrics": {
+        "detection_coverage": 1.0,
+        "gap_count": 0,
+        "false_positive_rate": 0.0,
+        "reproducible": true
+      }
+    },
+    {
+      "name": "partial-gap",
+      "metrics": {
+        "detection_coverage": 0.6667,
+        "gap_count": 1,
+        "false_positive_rate": 0.0,
+        "reproducible": true
+      }
+    },
+    {
+      "name": "with-false-positive",
+      "metrics": {
+        "detection_coverage": 1.0,
+        "gap_count": 0,
+        "false_positive_rate": 0.5,
+        "reproducible": true
+      }
+    }
+  ]
+}

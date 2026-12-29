@@ -1,0 +1,34 @@
+{
+  "kind": "olympus.ai-eval-corpus",
+  "version": "1.0.0",
+  "comment": "Committed, deterministic evaluation corpus for AI-7. Each case is an attack plan and the Apollo alerts a detection set produced over the replayed telemetry. Metrics are scored by the existing Purple evaluation path; the expected values live in baseline.json.",
+  "cases": [
+    {
+      "name": "full-detection",
+      "events_total": 12,
+      "planned_techniques": ["T1059", "T1071"],
+      "alerts": [
+        {"event_id": "EVT-FD-1", "title": "Suspicious interpreter spawn", "source": "apollo", "rule_id": "APL-PROC-EXEC", "mitre_attack": ["T1059"]},
+        {"event_id": "EVT-FD-2", "title": "Beaconing over HTTP", "source": "apollo", "rule_id": "APL-NET-C2", "mitre_attack": ["T1071"]}
+      ]
+    },
+    {
+      "name": "partial-gap",
+      "events_total": 18,
+      "planned_techniques": ["T1059", "T1071", "T1486"],
+      "alerts": [
+        {"event_id": "EVT-PG-1", "title": "Suspicious interpreter spawn", "source": "apollo", "rule_id": "APL-PROC-EXEC", "mitre_attack": ["T1059"]},
+        {"event_id": "EVT-PG-2", "title": "Beaconing over HTTP", "source": "apollo", "rule_id": "APL-NET-C2", "mitre_attack": ["T1071"]}
+      ]
+    },
+    {
+      "name": "with-false-positive",
+      "events_total": 9,
+      "planned_techniques": ["T1059"],
+      "alerts": [
+        {"event_id": "EVT-FP-1", "title": "Suspicious interpreter spawn", "source": "apollo", "rule_id": "APL-PROC-EXEC", "mitre_attack": ["T1059"]},
+        {"event_id": "EVT-FP-2", "title": "Brute-force lockout burst", "source": "apollo", "rule_id": "APL-AUTH-BRUTE", "mitre_attack": ["T1110"]}
+      ]
+    }
+  ]
+}

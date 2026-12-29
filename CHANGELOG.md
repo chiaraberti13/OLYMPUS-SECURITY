@@ -11,6 +11,19 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — reproducible AI evaluation harness (`AI-7`)
+
+- `olympus.ai.eval_harness` — a deterministic, offline quality gate for the AI
+  workflows (ADR-012 / `DEC-16`). It reuses the existing Purple evaluation path
+  (`athena.purple`) rather than adding a scoring engine, scores a committed corpus
+  into honest metrics (detection coverage, gap count, false-positive rate,
+  reproducibility) and measures "improvement" as a delta against a committed
+  baseline — never an opaque learned score; a non-reproducible run is a
+  regression. `run_eval_suite` reports improved/regressed/new cases
+  deterministically and `regressed` is the fail condition. Additive (weakens no
+  existing gate); the committed corpus and baseline live under
+  `tests/fixtures/ai/eval/`. Tested in `tests/unit/test_ai_eval_harness.py`.
+
 ### Added — verifiable Fact Graph for the optional AI layer (`AI-3`)
 
 - `olympus.ai.fact_graph` — a pure, offline knowledge substrate where every node
