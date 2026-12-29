@@ -33,7 +33,7 @@ CAPABILITIES = frozenset(
         "vulcan",
     ]
 )
-ORCHESTRATION = frozenset({"athena", "engines", "integrations", "themis"})
+ORCHESTRATION = frozenset({"ai", "athena", "engines", "integrations", "themis"})
 
 #: Modules that present Olympus to a person or a client, or put the parts together.
 _SURFACE_ROOTS = (
@@ -65,6 +65,7 @@ RINGS = ("core", "capability", "orchestration", "surface")
 #: databases. Adding one here is a decision a reviewer sees.
 ADAPTERS = frozenset(
     {
+        "ai.local_runtime",
         "apollo.siem_https",
         "argus.ct",
         "artemis.http",
@@ -133,7 +134,7 @@ def ring(module: str) -> str:
         return "capability"
     if package in ORCHESTRATION:
         return "orchestration"
-    if package in {"", "core", "ai", "locales"}:
+    if package in {"", "core", "locales"}:
         return "core"
     raise AssertionError(f"{module}: a new package needs a ring (see ADR-013)")
 

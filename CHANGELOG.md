@@ -11,6 +11,35 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — live purple generation and signed exercise evidence (`PURPLE-1`, `VAL-2`, `VAL-3`)
+
+- `olympus.athena.purple_live` closes the live residue the three items shared.
+  It projects the real `ScanResult` a scan produced under the Themis authority
+  (scope-gated, sandboxed, audited) into faithful Apollo `network.scan`
+  telemetry — the network-service-discovery action (ATT&CK `T1046`) really ran,
+  so this is generation, not a replay — runs it through the **same** Apollo
+  engine and `athena.purple.evaluate_detection_exercise`, and seals the exercise
+  as a versioned Ed25519-signed evidence document (`olympus.purple-exercise-evidence`
+  1.0.0) whose SHA-256 digest is a real `core.references.evidence_reference` a
+  `VAL-2` lifecycle closure can cite.
+- Adds the lab detection rule `APL-PURPLE-NETWORK-SERVICE-SCAN`
+  (`examples/input/apollo-purple-live`) for `T1046`.
+- `VAL-3`'s honesty invariant holds live: a technique the lab detections do not
+  cover is a real gap, never scored as detected because a scan ran.
+- Validated live (`tests/live_lab/test_ai_themis_live.py`): a real nmap scan
+  drives detection of `T1046`, the signed evidence verifies, and an uncovered
+  technique is reported as a gap. Offline unit tests
+  (`tests/unit/test_athena_purple_live.py`) use the real rule and signing
+  primitives.
+- Fixes a latent flake in the live-lab port fixture: the free-port probe now
+  mirrors the server's `SO_REUSEADDR` and only picks ports inside `nmap -F`, so
+  a port left in TIME_WAIT no longer pushes selection onto a port the fast scan
+  would miss.
+- With these three FEATURE_DONE, `AI-4`'s upstream dependencies are met: the
+  specialized-agent Purple cycle now has real simulation, detection outcome and
+  retest evidence, and `AI-4` is FEATURE_DONE (lab-in-CI automation `QA-3`
+  tracked separately).
+
 ### Added — self-healing resume of interrupted runs (`AI-5`)
 
 - `olympus.ai.recovery` is the self-healing wrapper around the orchestrator's

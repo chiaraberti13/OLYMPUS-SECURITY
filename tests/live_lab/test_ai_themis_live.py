@@ -31,9 +31,14 @@ from olympus.ai.pipeline import run_goal
 from olympus.ai.planner import PlanRequest
 from olympus.ai.recovery import resume_run
 from olympus.ai.themis_authority import ThemisExecutionAuthority
+from olympus.apollo.rules import load_rules
+from olympus.athena.purple_live import run_live_detection_exercise, verify_signed_evidence
+from olympus.core.references import evidence_reference
 from olympus.core.signing import generate_keypair, sign
 from olympus.engines.evidence import verify_signed
 from olympus.themis.application import ThemisApplicationService
+
+_PURPLE_LIVE_RULES = Path("examples/input/apollo-purple-live")
 
 pytestmark = pytest.mark.live_lab
 
@@ -59,17 +64,29 @@ class _Quiet(BaseHTTPRequestHandler):
         return None
 
 
+#: Ports inside nmap's fast top-100 set (``-F``) so a scan reliably observes the
+#: lab service. A port outside this set would be silently missed by ``-F``.
+_SCANNED_PORTS = (8080, 8000, 8443, 8888, 5000)
+
+
 def _common_free_port() -> int:
-    """A port nmap scans by default and that is free right now."""
-    for candidate in (8080, 8000, 3000, 5000, 9090, 8888, 8443):
+    """A port nmap ``-F`` scans and that the lab server can bind right now.
+
+    The probe mirrors the server's ``allow_reuse_address`` (SO_REUSEADDR): without
+    it a port left in TIME_WAIT by a previous test would be rejected here even
+    though the server could bind it, pushing selection onto a port ``-F`` does not
+    scan — the real cause of this suite's earlier flakiness.
+    """
+    for candidate in _SCANNED_PORTS:
         probe = socket.socket()
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", candidate))
             probe.close()
             return candidate
         except OSError:
             probe.close()
-    pytest.skip("no common nmap-scanned port is free for the lab service")
+    pytest.skip("no nmap -F scanned port is free for the lab service")
 
 
 @pytest.fixture
@@ -246,3 +263,67 @@ def test_resume_does_not_rerun_a_completed_real_scan(tmp_path: Path, lab_port: i
     assert "scan:nmap" in report.trusted
     assert resumed.executed == []  # nmap never ran again on resume
     assert report.ok
+
+
+def test_live_purple_generation_detects_scan_and_signs_evidence(
+    tmp_path: Path, lab_port: int
+) -> None:
+    # PURPLE-1 / VAL-3 residue, live: a *real* nmap scan generates the telemetry
+    # (not a replay), the same Apollo engine scores detection of the planned
+    # ATT&CK technique, and VAL-2's signed retest evidence is emitted and verified.
+    private_pem, public_pem = generate_keypair()
+    scope = _scope(tmp_path)
+    authority = _authority(scope)
+    run_goal(
+        PlanRequest(target="127.0.0.1", scanners=("nmap",)),
+        authority,
+        _ApproveAll(),
+        env=_AI_ENV,
+    )
+    # The real scan result Themis produced (live), not a hand-built fixture. The
+    # network-service-discovery action (ATT&CK T1046) really ran whether or not a
+    # port parsed into a finding, so detection of the scan does not hinge on count.
+    scan_result = authority.results["scan:nmap"]
+    assert scan_result.state.value == "live"
+
+    rules = load_rules(_PURPLE_LIVE_RULES)
+    evidence_path = tmp_path / "purple-exercise.evidence.json"
+    exercise = run_live_detection_exercise(
+        scan_result,
+        rules,
+        ["T1046"],
+        private_pem=private_pem,
+        evidence_path=str(evidence_path),
+    )
+    # ATT&CK T1046 (network service discovery) is detected from the real scan's
+    # own telemetry: the fourth ring ATT&CK <-> rule <-> telemetry <-> outcome.
+    by_tech = {o.technique: o.result.value for o in exercise.report.outcomes}
+    assert by_tech["T1046"] == "detected"
+    assert exercise.report.has_gaps is False
+    # The signed evidence is on disk, verifies, and its digest is a real VAL-2
+    # evidence reference a lifecycle closure can cite.
+    assert evidence_path.exists() and Path(f"{evidence_path}.sig").exists()
+    assert verify_signed_evidence(str(evidence_path), public_pem=public_pem) is True
+    assert exercise.evidence_reference is not None
+    assert evidence_reference(exercise.evidence_reference) == exercise.evidence_reference
+
+
+def test_live_purple_reports_an_uncovered_technique_as_a_gap(tmp_path: Path, lab_port: int) -> None:
+    # Honesty invariant (VAL-3): a technique the lab detections do not cover is a
+    # real gap on a real scan, never scored as detected because a scan ran.
+    scope = _scope(tmp_path)
+    authority = _authority(scope)
+    run_goal(
+        PlanRequest(target="127.0.0.1", scanners=("nmap",)),
+        authority,
+        _ApproveAll(),
+        env=_AI_ENV,
+    )
+    rules = load_rules(_PURPLE_LIVE_RULES)
+    exercise = run_live_detection_exercise(
+        authority.results["scan:nmap"], rules, ["T1046", "T1486"]
+    )
+    by_tech = {o.technique: o.result.value for o in exercise.report.outcomes}
+    assert by_tech["T1046"] == "detected"
+    assert by_tech["T1486"] == "missed"
+    assert exercise.report.has_gaps is True

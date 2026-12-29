@@ -1,0 +1,10 @@
+schema_name: olympus.apollo-rule
+schema_version: 1.1.0
+rule_id: APL-PURPLE-NETWORK-SERVICE-SCAN
+title: Network service discovery scan observed against an in-scope host
+event_type: network.scan
+conditions:
+  action: service-scan
+severity: medium
+mitre_attack:
+  - T1046
