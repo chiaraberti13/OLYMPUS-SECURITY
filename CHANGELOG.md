@@ -11,6 +11,25 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — AI orchestration pipeline: plan → coordinate → verify (`AI-1`)
+
+- `olympus.ai.pipeline.run_goal` composes the three deterministic halves of the
+  AI layer into one gated entry point: the planner compiles a declarative goal,
+  the orchestrator schedules it (gating every step and delegating execution to
+  the injected `ExecutionAuthority`), and the verifier independently re-derives
+  whether the run was sound. It returns a `PipelineResult` carrying the plan, the
+  outcomes, the checkpoint and the verification verdict, so a caller can reject
+  an unsound run without trusting its own trail.
+- The pipeline owns no execution and no authority: the authority and approval
+  gate are injected ports, so it is unit-tested offline with doubles and is the
+  seam where the live Themis authority is wired in (`API-3`) without changing the
+  gating or the verification. It stays fail-closed — the orchestrator refuses
+  when the AI feature flag is off, a malformed goal is refused by the planner
+  before anything executes, and a budget is enforced and surfaced. Tested in
+  `tests/unit/test_ai_pipeline.py`. With this the **offline** arc of `AI-1` is
+  complete (planner, coordinator, verifier, memory and model router); the only
+  remaining `AI-1` residue is wiring the live Themis authority (`API-3`).
+
 ### Added — deterministic AI run verifier (`AI-1`)
 
 - `olympus.ai.verifier` is the independent check that the AI coordinator did what

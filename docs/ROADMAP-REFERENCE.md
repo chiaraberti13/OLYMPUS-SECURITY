@@ -853,8 +853,18 @@ priorità al consolidamento P0/P1 e non precede `CORR-*`/`EXPL-*`/`VAL-*`/`API-3
     resta nei limiti) e *coerenza del checkpoint* (gli insiemi completed/refused/skipped/failed combaciano con gli
     esiti). `verify_checkpoint_dict` fa il parsing di un checkpoint non fidato con la `from_dict` fail-closed
     dell'orchestratore. Verificare non esegue nulla → substrato puro, non gated dal flag. Test offline end-to-end
-    Planner→Orchestrator→Verifier (`tests/unit/test_ai_verifier.py`, 13 invarianti). **Resta:** i componenti pieni
-    Coordinator (estensioni) e Memory, e il cablaggio all'autorità Themis viva (`API-3`).
+    Planner→Orchestrator→Verifier (`tests/unit/test_ai_verifier.py`, 13 invarianti). **Pipeline fatto (offline,
+    2026-12-29):** `olympus.ai.pipeline.run_goal` compone i tre in un unico punto d'ingresso gated — pianifica
+    l'obiettivo, lo esegue attraverso l'orchestratore (che delega all'autorità iniettata) e verifica la run,
+    restituendo un `PipelineResult` (piano, esiti, checkpoint, verdetto del verifier). Nessuna autorità propria:
+    autorità e approvazioni sono porte iniettabili, quindi è il **punto di innesto** dove `API-3` cabla l'autorità
+    Themis viva senza toccare gating né verifica. Fail-closed (flag off → rifiuto; obiettivo malformato → `PlanError`
+    prima di eseguire; il verdetto del verifier viaggia sempre con gli esiti). Test offline con doppi
+    (`tests/unit/test_ai_pipeline.py`, 6 invarianti). **Stato offline AI-1: completo** — Planner, Coordinator
+    (orchestratore con budget/checkpoint/gating), Verifier, Memory (`fact_graph`, `AI-3`) e Model Router (`AI-2`)
+    sono tutti presenti e testati offline, composti da `run_goal`. **Resta (unico residuo, non chiudibile offline):**
+    il cablaggio all'autorità **Themis viva** (`API-3`) e un adapter di **runtime LLM locale reale** (`AI-2`), che
+    richiedono esecuzione live.
 <a id="ai-2"></a>
 
 - [~] **AI-2** — (P1/P2) **Model Router multi-provider** con modelli **locali di default** e provider esterni
