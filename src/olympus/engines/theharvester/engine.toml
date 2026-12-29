@@ -18,3 +18,9 @@ commit = "fd832dee7936458a4f6e2029bf37ba6797228676"
 checkout_path = "/opt/theharvester"
 entry = "bin/theHarvester"
 runtime = "python"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.theharvester:TheharvesterAdapter"
+timeout_seconds = 300
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in Fase 2, values are estimates

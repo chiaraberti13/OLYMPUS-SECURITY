@@ -14,7 +14,7 @@ runner = CliRunner()
 
 
 def test_unadapted_binary_never_reports_ready(monkeypatch) -> None:
-    spec = by_name("theharvester")
+    spec = by_name("nosqlmap")
     assert spec is not None
     monkeypatch.setattr("olympus.integrations.scanners.shutil.which", lambda binary: binary)
     result = capabilities.inspect(spec, {})
@@ -51,7 +51,7 @@ def test_inventory_contract_counts_real_states() -> None:
     document = capabilities.inventory_document({})
     assert document["schema_name"] == "olympus.themis-capability-inventory"
     assert document["catalogued"] == 24
-    assert document["adapted"] == 17
+    assert document["adapted"] == 18
     assert 0 <= document["ready"] <= document["adapted"]
     assert len(document["capabilities"]) == 24
 
@@ -61,4 +61,4 @@ def test_capabilities_cli_is_machine_readable() -> None:
     assert result.exit_code == 0, result.output
     document = json.loads(result.output)
     assert document["catalogued"] == 24
-    assert document["adapted"] == 17
+    assert document["adapted"] == 18

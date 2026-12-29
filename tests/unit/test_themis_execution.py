@@ -750,10 +750,11 @@ def test_registry() -> None:
         "wapiti",
         "wpscan",
         "subfinder",
+        "theharvester",
     }
     assert get_adapter("nmap").name == "nmap"
     with pytest.raises(UnknownScannerError):
-        get_adapter("theharvester")
+        get_adapter("nosqlmap")
 
 
 def test_config_themis_and_vap_fallback(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -198,8 +198,8 @@ def test_summary_covers_the_whole_catalogue() -> None:
 def test_summary_reflects_the_repository_today() -> None:
     """The honest numbers, restated so a change to them is a deliberate act."""
     assert summary() == {
-        "catalog-only": 7,
-        "adapter-ready": 2,
+        "catalog-only": 6,
+        "adapter-ready": 3,
         "offline-tested": 0,
         "live-tested": 15,
         "production-ready": 0,

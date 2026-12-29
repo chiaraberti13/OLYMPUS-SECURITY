@@ -53,7 +53,7 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 | `sqlmap` | web | live-tested | sì | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
 | `subfinder` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/subfinder | sì | MIT | Go | go | `v2.17.0` | - (-) | sì | L1 L2 |
 | `testssl` | tls | live-tested | sì | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
-| `theharvester` | dns | catalog-only | no | - | https://github.com/laramies/theHarvester | sì | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no | - |
+| `theharvester` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/laramies/theHarvester | sì | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no | - |
 | `wafw00f` | web | live-tested | sì | - | https://github.com/EnableSecurity/wafw00f | sì | BSD-3-Clause | Python | pip | `2.4.2` | 2.x (compatible) | sì | L1 L2 |
 | `wapiti` | web | live-tested | sì | - | https://github.com/wapiti-scanner/wapiti | sì | GPL-2.0 | Python | pip | `3.3.8` | 3.3.8 (match) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
 | `whatweb` | web | live-tested | sì | - | https://github.com/urbanadventurer/WhatWeb | sì | GPL-2.0 | Ruby | git | `v0.6.4` @ `d279d93` | 0.6.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |

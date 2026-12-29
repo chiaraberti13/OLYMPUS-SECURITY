@@ -423,10 +423,20 @@ di sicurezza nel frontend.
   host di lunghezza limitata, guardia di profondità JSON condivisa. Promosso da *catalog-only*
   a **adapter-ready** (`olympus catalog`), provato offline su output fedele al formato
   (`tests/unit/test_subfinder_adapter.py`) e tenuto onesto dal contratto adapter condiviso
-  (`tests/contract/test_adapter_contract.py`). Istogramma maturity: *adapter-ready* 2,
-  *catalog-only* 7. **Resta:** `dnsx`/`naabu`/`amass`/`theHarvester`; promozione di
-  `subfinder` a *live-tested* in dominio autorizzato con egress verso le sorgenti passive
-  (output reale registrato).
+  (`tests/contract/test_adapter_contract.py`). Istogramma maturity dopo subfinder:
+  *adapter-ready* 2, *catalog-only* 7. **`theHarvester` fatto (offline, 29 dicembre 2026):**
+  adapter nativo `olympus.themis.adapters.theharvester` che effettua il parsing del report
+  OSINT passivo di theHarvester (sezioni `[*] … found:` dello stdout) estraendo
+  host/sottodomini **ed e-mail esposte** (superficie di phishing/OSINT), ciascuno come
+  finding INFO. **Scope-gating difensivo** su entrambi: un host è tenuto solo se è il dominio
+  in scope o un suo vero sottodominio; un'e-mail solo se il suo dominio è in scope
+  (look-alike ed esiti fuori scope scartati). Dominio come token argv atomico, sorgenti
+  passive pinnate (`-b`), de-dup, token di lunghezza limitata. Promosso a **adapter-ready**,
+  provato offline (`tests/unit/test_theharvester_adapter.py`) e tenuto onesto dal contratto
+  adapter condiviso. Istogramma maturity: *adapter-ready* 3, *catalog-only* 6; nativi 18/24.
+  **Resta:** `dnsx`/`naabu`/`amass` (richiedono nuove voci di catalogo/manifest) e la
+  promozione di `subfinder`/`theHarvester` a *live-tested* in dominio autorizzato con egress
+  verso le sorgenti passive (output reale registrato).
 <a id="red-2"></a>
 
 - [~] **RED-2** — Adapter web residui. **`wpscan` fatto** (adapter nativo + parser

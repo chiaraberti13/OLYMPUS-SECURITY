@@ -227,6 +227,16 @@ DECLARED: dict[str, MaturityRecord] = {
             "output, and live-tested needs an authorized domain and passive-source egress."
         ),
     ),
+    "theharvester": MaturityRecord(
+        "theharvester",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_theharvester_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful theHarvester report "
+            "output; promotion to offline-tested needs recorded real theHarvester output, "
+            "and live-tested needs an authorized domain and passive-source egress."
+        ),
+    ),
 }
 
 

@@ -21,6 +21,7 @@ from olympus.themis.adapters.nuclei import NucleiAdapter
 from olympus.themis.adapters.sqlmap import SqlmapAdapter
 from olympus.themis.adapters.subfinder import SubfinderAdapter
 from olympus.themis.adapters.testssl import TestsslAdapter
+from olympus.themis.adapters.theharvester import TheharvesterAdapter
 from olympus.themis.adapters.wafw00f import Wafw00fAdapter
 from olympus.themis.adapters.wapiti import WapitiAdapter
 from olympus.themis.adapters.whatweb import WhatwebAdapter
@@ -46,6 +47,7 @@ _ADAPTERS: dict[str, type[ScannerAdapter]] = {
     "wapiti": WapitiAdapter,
     "wpscan": WpscanAdapter,
     "subfinder": SubfinderAdapter,
+    "theharvester": TheharvesterAdapter,
 }
 
 

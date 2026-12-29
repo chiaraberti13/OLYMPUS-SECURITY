@@ -313,7 +313,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 
 ### Piano moduli Red / Blue / Purple
 
-- [~] **RED-1** — Recon attiva ProjectDiscovery/OSINT: adapter `subfinder`, `dnsx`, `naabu`, `amass`, `theHarvester` — **In corso**: `subfinder` completato (adapter nativo offline, enum passiva sottodomini scope-gated, promosso ad adapter-ready il 28 dicembre 2026); restano `dnsx`/`naabu`/`amass`/`theHarvester` e la promozione live. · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
+- [~] **RED-1** — Recon attiva ProjectDiscovery/OSINT: adapter `subfinder`, `dnsx`, `naabu`, `amass`, `theHarvester` — **In corso**: `subfinder` (28 dicembre 2026) e `theHarvester` (29 dicembre 2026) completati come adapter nativi offline scope-gated (enum passiva sottodomini / OSINT host ed e-mail, promossi ad adapter-ready); restano `dnsx`/`naabu`/`amass` e la promozione live. · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
 - [ ] **RED-2** — Adapter web residui e validazione live — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
 - [ ] **RED-3** — Password auditor Nemesis e validazione residua — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)
 - [x] **BLUE-1** — Apollo ingest Sysmon/Windows Event · [Dettagli](ROADMAP-REFERENCE.md#5-piano-moduli-red--blue--purple)

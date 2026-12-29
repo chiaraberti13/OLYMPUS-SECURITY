@@ -11,6 +11,22 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — Themis native theHarvester adapter (RED-1)
+
+- New `olympus.themis.adapters.theharvester` turns the catalogued `theharvester`
+  engine into a real native adapter for passive OSINT footprinting. It parses
+  theHarvester's stdout report sections (`[*] … found:`), extracting discovered
+  hosts/subdomains **and exposed e-mail addresses** (phishing/OSINT surface),
+  each as an INFO disclosure finding. Both are **scope-gated defensively**: a
+  host is kept only when it is the scoped domain or a genuine subdomain of it,
+  and an e-mail only when its domain part is in scope, so a look-alike host or an
+  unrelated address returned by a public source is dropped. The domain travels as
+  a single atomic argv token, passive data sources are pinned via `-b`, and
+  results are de-duplicated and length-bounded. Promoted from catalog-only to
+  **adapter-ready**; offline evidence in `tests/unit/test_theharvester_adapter.py`.
+  Italian translations added; generated docs and both READMEs updated
+  (native 18/24, adapter-ready 3).
+
 ### Added — Themis native subfinder adapter (RED-1)
 
 - New `olympus.themis.adapters.subfinder` turns the catalogued `subfinder`
