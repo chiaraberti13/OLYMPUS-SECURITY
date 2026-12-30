@@ -93,7 +93,10 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
             "katana",
             "httpx",
         ),
-        note=msg("API-backed engines (zap, burp, acunetix) are catalogued only, not yet adapted."),
+        note=msg(
+            "API-backed engine zap is adapted (offline-tested); "
+            "burp and acunetix are catalogued only."
+        ),
     ),
     SuiteCapability(
         capability_id="network-scanner",
@@ -102,8 +105,9 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
         modules=("themis",),
         engines=("nessus", "openvas"),
         note=msg(
-            "Open-/closed-source network vulnerability engines are catalogued but not adapted; "
-            "port and service discovery is delivered separately by the port scanner (nmap)."
+            "openvas is adapted via its real openvasd REST engine (offline-tested; live needs an "
+            "authorized GVM lab); nessus stays catalogued only. Port and service discovery is "
+            "delivered separately by the port scanner (nmap)."
         ),
     ),
     SuiteCapability(

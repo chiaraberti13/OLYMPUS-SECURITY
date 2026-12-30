@@ -263,6 +263,17 @@ def test_shipped_manifest_references_a_real_adapter_and_catalogued_engine(name: 
     assert manifest.engine.category == spec.category
     assert manifest.engine.license == spec.licence
     if manifest.adapter is None:
+        # API/daemon engines are implemented via the api_engines registry rather
+        # than a manifest adapter: an implemented one is legitimately above
+        # catalog-only; an unimplemented one must stay catalog-only.
+        if manifest.engine.distribution == "api":
+            from olympus.themis.api_engines.registry import api_engine_names
+
+            if name in api_engine_names():
+                assert record_for(name).stage is not Maturity.CATALOG_ONLY
+            else:
+                assert record_for(name).stage is Maturity.CATALOG_ONLY
+            return
         assert record_for(name).stage is Maturity.CATALOG_ONLY
         return
     module_name, _, class_name = manifest.adapter.entrypoint.partition(":")
@@ -396,9 +407,15 @@ def test_the_mandatory_set_is_the_core_path_and_changing_it_is_deliberate() -> N
 
 
 def test_adapter_backed_manifests_are_not_catalog_only_and_vice_versa() -> None:
+    from olympus.themis.api_engines.registry import api_engine_names
+
+    api = set(api_engine_names())
     for name, manifest in load_all().items():
         stage = record_for(name).stage
-        assert (stage is Maturity.CATALOG_ONLY) == (manifest.adapter is None), name
+        # A real execution path is a manifest adapter (subprocess) or an
+        # implemented API engine; either lifts an engine above catalog-only.
+        has_execution_path = manifest.adapter is not None or name in api
+        assert (stage is Maturity.CATALOG_ONLY) == (not has_execution_path), name
 
 
 def test_the_upstream_of_every_installable_engine_was_resolved() -> None:

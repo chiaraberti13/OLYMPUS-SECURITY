@@ -59,10 +59,10 @@ _Il blocco seguente è generato da `olympus.integrations.maturity` tramite
 
 <!-- GENERATED:maturity-status START -->
 ```text
-catalog-only      6   acunetix, burp, nessus, nosqlmap, openvas, zap
+catalog-only      4   acunetix, burp, nessus, nosqlmap
 adapter-ready    10   amass, crlfuzz, dnsx, ghauri, kiterunner, naabu, ssrfmap, subfinder, theharvester, wpscan
-offline-tested    0
-live-tested      15   arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike
+offline-tested    1   openvas
+live-tested      16   arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike, zap
 production-ready  0
 ```
 <!-- GENERATED:maturity-status END -->

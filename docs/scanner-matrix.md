@@ -13,8 +13,8 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 
 | Scanner | Category | Kind | Risk | Binary / API | Licence | Auto-install | In image | Native adapter | Live-verified here |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| openvas | vuln | containerised-oss-service | active | `API/daemon` | GPL-2.0 | yes | no | — pending | n/a |
-| zap | web | containerised-oss-service | active | `API/daemon` | Apache-2.0 | yes | no | — pending | n/a |
+| openvas | vuln | containerised-oss-service | active | `API/daemon` | GPL-2.0 | yes | no | — pending | parser only |
+| zap | web | containerised-oss-service | active | `API/daemon` | Apache-2.0 | yes | no | — pending | ✅ yes |
 | amass | dns | local-oss-binary | passive | `amass` | Apache-2.0 | yes | no | ✅ implemented | n/a |
 | arjun | web | local-oss-binary | active | `arjun` | AGPL-3.0 | yes | yes | ✅ implemented | ✅ yes |
 | commix | web | local-oss-binary | intrusive | `commix` | GPL-3.0 | yes | yes | ✅ implemented | ✅ yes |
@@ -56,7 +56,7 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 - **Bundled in `docker/Dockerfile.scanners`**: 17/31
 - **Proprietary (commercial licence)**: 3/31 (acunetix, burp, nessus)
 - **Native Themis execution adapters implemented**: 25/31 (amass, arjun, commix, crlfuzz, dalfox, dirsearch, dnsx, ghauri, httpx, katana, kiterunner, naabu, nikto, nmap, nuclei, sqlmap, ssrfmap, subfinder, testssl, theharvester, wafw00f, wapiti, whatweb, wpscan, xsstrike)
-- **Live end-to-end verified in this environment**: 15/31 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike) — see evidence doc
+- **Live end-to-end verified in this environment**: 16/31 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike, zap) — see evidence doc
 - **Production-ready**: **0/31** — no adapter meets the full Definition of Done
   (per-adapter evidence manifest with digests, SBOM, vulnerability scan,
   documented version compatibility)

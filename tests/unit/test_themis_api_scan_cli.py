@@ -34,7 +34,7 @@ def _scope(tmp_path: Path) -> Path:
 def test_list_reports_only_implemented_engines() -> None:
     result = runner.invoke(themis_app, ["api-scan", "--list"])
     assert result.exit_code == 0
-    assert json.loads(result.stdout) == {"api_engines": ["zap"]}
+    assert json.loads(result.stdout) == {"api_engines": ["openvas", "zap"]}
 
 
 def test_simulate_needs_no_daemon_and_is_labelled(tmp_path: Path) -> None:

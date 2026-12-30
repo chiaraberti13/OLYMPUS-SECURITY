@@ -12,4 +12,4 @@ capability = "vuln.scan"
 
 [engine.source]
 requires_product = "Greenbone GVM stack (open source, heavy multi-service deployment)"
-env_vars = ["THEMIS_OPENVAS_URL", "THEMIS_OPENVAS_TOKEN"]
+env_vars = ["THEMIS_OPENVAS_URL", "THEMIS_OPENVAS_API_KEY"]

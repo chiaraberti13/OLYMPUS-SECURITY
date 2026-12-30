@@ -310,6 +310,27 @@ DECLARED: dict[str, MaturityRecord] = {
             "output, and live-tested needs an authorized domain and passive-source egress."
         ),
     ),
+    "openvas": MaturityRecord(
+        "openvas",
+        Maturity.OFFLINE_TESTED,
+        "tests/unit/test_openvas_api_engine.py",
+        msg(
+            "Real openvasd REST engine (create/start/poll/results lifecycle, X-API-KEY "
+            "auth), parser exercised on the upstream OpenAPI spec's own recorded result "
+            "payloads (greenbone/openvas-scanner rust/api); live-tested needs a real "
+            "Greenbone GVM stack and NVT feed in an authorized lab (TOOLS-3/QA-3)."
+        ),
+    ),
+    "zap": MaturityRecord(
+        "zap",
+        Maturity.LIVE_TESTED,
+        "docs/verify/2026-12-28-api-zap-olympus/olympus-zap-result.json",
+        msg(
+            "Real OWASP ZAP daemon engine run end to end (spider + bounded active scan, "
+            "alert->Finding mapping); a signed live result is committed under docs/verify "
+            "and pinned by tests. Definition of Done incomplete: no per-adapter SBOM."
+        ),
+    ),
 }
 
 
@@ -377,9 +398,13 @@ def verify_declarations() -> list[str]:
 
     An empty list means the catalogue promises exactly what it can execute.
     """
+    from olympus.themis.api_engines.registry import api_engine_names
+
     problems: list[str] = []
     catalogued = {spec.name for spec in REGISTRY}
-    adapters = set(implemented())
+    # A real execution path is either a subprocess adapter or an implemented API
+    # engine; both count as a "native adapter" for the honesty ladder.
+    adapters = set(implemented()) | set(api_engine_names())
 
     for name, record in sorted(DECLARED.items()):
         if name not in catalogued:

@@ -11,6 +11,33 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — real OpenVAS (`openvasd`) network-vulnerability API engine (`TOOLS-2`)
+
+- Implemented **OpenVAS** as a first-class API engine
+  (`src/olympus/themis/api_engines/openvas.py`, `olympus themis api-scan
+  openvas`), turning the last `missing` suite capability **`network-scanner`**
+  into `present`. The engine drives the Greenbone **`openvasd`** REST API end to
+  end — `POST /scans` (create) → `POST /scans/{id}` (start) → poll `GET
+  /scans/{id}/status` → `GET /scans/{id}/results` — authenticating with the
+  `X-API-KEY` header, and maps each `alarm` result onto the shared `Finding`
+  contract (VT `oid`, ip/port/protocol as evidence, `urn:oid:` reference). It
+  runs on the scope-safe execution spine (authorization, scope/SSRF guard,
+  live-enable gate, deadline, explicit `ExecutionState`), never echoes the API
+  key, and is **offline-tested**: the parser is exercised against the upstream
+  OpenAPI spec's own recorded result payloads (`greenbone/openvas-scanner`,
+  `rust/api`) in `tests/unit/test_openvas_api_engine.py`. The live run against a
+  real GVM stack + NVT feed is tracked under `TOOLS-3`/`QA-3`.
+- Extended the API `HttpTransport` with a method/header-capable `HttpRequester`
+  protocol (`send(...)` with POST bodies and custom headers; response headers
+  now captured), keeping the existing GET path intact.
+- Corrected the maturity ledger to match reality: **ZAP** (already implemented,
+  with a signed live result committed 2026-12-28) is now declared
+  **live-tested** rather than silently reading as catalog-only; both ZAP and
+  OpenVAS are now recognised as real execution paths by the capability inventory,
+  the maturity guard and the manifest invariants. `nessus`/`burp`/`acunetix`
+  stay catalogue-only. Regenerated the engine inventory, SBOM (32 components),
+  scanner matrix/maturity docs and the bilingual doc site.
+
 ### Added — governed kiterunner content-discovery engine (`REDK-4`)
 
 - Added **kiterunner v1.0.2** (`assetnote/kiterunner`, Go, AGPL-3.0) to the

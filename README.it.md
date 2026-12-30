@@ -106,10 +106,10 @@ d'installazione propri. Nativo per 25 dei 31 motori catalogati. Oggi:
 
 | Maturità | Numero | Significato |
 | --- | --- | --- |
-| `catalog-only` | 6 | Solo voce di registro; non esegue nulla. |
+| `catalog-only` | 4 | Solo voce di registro; non esegue nulla. |
 | `adapter-ready` | 10 | Adapter registrato, parser non ancora provato. |
-| `offline-tested` | 0 | Parser provato su output registrato. |
-| `live-tested` | 15 | Eseguito dall'inizio alla fine con il motore reale. |
+| `offline-tested` | 1 | Parser provato su output registrato. |
+| `live-tested` | 16 | Eseguito dall'inizio alla fine con il motore reale. |
 | **`production-ready`** | **0** | Eseguito dal vivo **e** con l'intera Definition of Done soddisfatta. |
 
 I test confrontano questa tabella con il codice. `olympus themis capabilities` elenca ogni

@@ -9,6 +9,7 @@ distribution = "api"
 update_policy = "manual"
 mandatory = false
 capability = "web.scan"
+evidence_version = "2.17.1"
 
 [engine.source]
 requires_product = "OWASP ZAP daemon (open source, runs as a separate service)"

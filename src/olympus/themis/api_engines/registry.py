@@ -11,6 +11,7 @@ Acunetix) fails with a clear, honest error instead of a fabricated result.
 from __future__ import annotations
 
 from olympus.themis.api_engines.engine import ApiScanEngine
+from olympus.themis.api_engines.openvas import OpenvasScanEngine
 from olympus.themis.api_engines.ports import HttpTransport
 from olympus.themis.api_engines.transport import UrllibTransport
 from olympus.themis.api_engines.zap import ZapScanEngine
@@ -18,6 +19,7 @@ from olympus.themis.api_engines.zap import ZapScanEngine
 #: Engine name -> concrete implementation. Grows as API engines are implemented.
 _API_ENGINES: dict[str, type[ApiScanEngine]] = {
     "zap": ZapScanEngine,
+    "openvas": OpenvasScanEngine,
 }
 
 

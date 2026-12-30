@@ -198,10 +198,10 @@ def test_summary_covers_the_whole_catalogue() -> None:
 def test_summary_reflects_the_repository_today() -> None:
     """The honest numbers, restated so a change to them is a deliberate act."""
     assert summary() == {
-        "catalog-only": 6,
+        "catalog-only": 4,
         "adapter-ready": 10,
-        "offline-tested": 0,
-        "live-tested": 15,
+        "offline-tested": 1,
+        "live-tested": 16,
         "production-ready": 0,
     }
 
@@ -250,9 +250,15 @@ def test_inventory_document_carries_the_histogram() -> None:
 
 
 def test_count_at_least_matches_the_histogram() -> None:
-    assert count_at_least(Maturity.LIVE_TESTED, {}) == 15
-    assert count_at_least(Maturity.OFFLINE_TESTED, {}) == 15
-    assert count_at_least(Maturity.ADAPTER_READY, {}) == len(implemented())
+    from olympus.themis.api_engines.registry import api_engine_names
+
+    # The two implemented API engines (zap live-tested, openvas offline-tested) sit
+    # above adapter-ready without being subprocess adapters, so the ladder counts
+    # them on top of implemented().
+    api = len(api_engine_names())
+    assert count_at_least(Maturity.LIVE_TESTED, {}) == 15 + 1  # + zap
+    assert count_at_least(Maturity.OFFLINE_TESTED, {}) == 15 + 1 + 1  # + zap + openvas
+    assert count_at_least(Maturity.ADAPTER_READY, {}) == len(implemented()) + api
     assert count_at_least(Maturity.CATALOG_ONLY, {}) == len(REGISTRY)
     assert count_at_least(Maturity.PRODUCTION_READY, {}) == 0
 
@@ -283,10 +289,10 @@ def test_capabilities_gate_passes_when_the_bar_is_met() -> None:
 
 def test_capabilities_gate_fails_when_the_bar_is_not_met() -> None:
     result = runner.invoke(
-        app, ["themis", "capabilities", "--min-maturity", "live-tested", "--count", "16"]
+        app, ["themis", "capabilities", "--min-maturity", "live-tested", "--count", "17"]
     )
     assert result.exit_code == int(ExitCode.NOT_AUTHORIZED)
-    assert "15 integration(s) reach live-tested, 16 required" in result.output
+    assert "16 integration(s) reach live-tested, 17 required" in result.output
 
 
 def test_capabilities_gate_rejects_an_unknown_stage() -> None:

@@ -68,7 +68,7 @@ def test_known_coverage_states_are_honest() -> None:
     assert states["domain-finder"] == "present"  # native DNS/WHOIS
     assert states["cms-scanner"] == "present"  # native CMS version-advisory assessment (artemis)
     # Catalogued-only or absent -> missing.
-    assert states["network-scanner"] == "missing"  # nessus/openvas catalog-only
+    assert states["network-scanner"] == "present"  # openvas adapted via real openvasd REST engine
     # Tested native module -> present.
     assert states["password-auditor"] == "present"  # nemesis offline auditor, tested
 

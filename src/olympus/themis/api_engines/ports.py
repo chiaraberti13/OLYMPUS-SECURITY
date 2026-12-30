@@ -30,10 +30,16 @@ class ApiEngineUnavailable(ApiEngineError):
 
 @dataclass(frozen=True)
 class HttpResponse:
-    """A bounded HTTP response: the status and the decoded body text."""
+    """A bounded HTTP response: the status, the decoded body text and headers.
+
+    ``headers`` is lowercase-keyed and empty for a plain :meth:`HttpTransport.get`;
+    a :meth:`HttpRequester.send` populates it so an engine can read a daemon's
+    ``api-version`` / ``feed-version`` without a second call.
+    """
 
     status: int
     body: str
+    headers: dict[str, str] = field(default_factory=dict)
 
 
 @runtime_checkable
@@ -46,6 +52,30 @@ class HttpTransport(Protocol):
     """
 
     def get(self, url: str, *, timeout: float, max_bytes: int) -> HttpResponse: ...
+
+
+@runtime_checkable
+class HttpRequester(HttpTransport, Protocol):
+    """A bounded HTTP client that also issues header-bearing GET/POST requests.
+
+    A superset of :class:`HttpTransport` (so it can be used wherever one is), for
+    daemons whose REST API needs a header (e.g. OpenVAS ``X-API-KEY``) and a POST
+    body (scan creation / actions) — things a bare GET cannot express. The same
+    bounds apply: read at most ``max_bytes``, return a non-2xx status rather than
+    raise, and raise :class:`ApiEngineUnavailable` only on a transport-level
+    failure. ``body`` is already-encoded bytes (or ``None`` for GET).
+    """
+
+    def send(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: dict[str, str],
+        body: bytes | None,
+        timeout: float,
+        max_bytes: int,
+    ) -> HttpResponse: ...
 
 
 @dataclass(frozen=True)
@@ -104,6 +134,7 @@ __all__ = [
     "ApiEngineError",
     "ApiEngineRequest",
     "ApiEngineUnavailable",
+    "HttpRequester",
     "HttpResponse",
     "HttpTransport",
 ]

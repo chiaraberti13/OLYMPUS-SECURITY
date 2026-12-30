@@ -29,6 +29,7 @@ from enum import StrEnum
 from olympus.core.i18n import msg
 from olympus.integrations.maturity import LADDER, Maturity, at_least, record_for
 from olympus.integrations.scanners import REGISTRY, ScannerSpec
+from olympus.themis.api_engines.registry import api_engine_names
 from olympus.themis.plugins import EntryPointLoader, discover_adapters, load_plugin_allowlist
 from olympus.themis.registry import implemented
 from olympus.themis.runner import which
@@ -45,7 +46,7 @@ class CapabilityState(StrEnum):
 
 API_CONFIGURATION: dict[str, tuple[str, str]] = {
     "zap": ("THEMIS_ZAP_URL", "THEMIS_ZAP_API_KEY"),
-    "openvas": ("THEMIS_OPENVAS_URL", "THEMIS_OPENVAS_TOKEN"),
+    "openvas": ("THEMIS_OPENVAS_URL", "THEMIS_OPENVAS_API_KEY"),
     "nessus": ("THEMIS_NESSUS_URL", "THEMIS_NESSUS_TOKEN"),
     "burp": ("THEMIS_BURP_URL", "THEMIS_BURP_API_KEY"),
     "acunetix": ("THEMIS_ACUNETIX_URL", "THEMIS_ACUNETIX_API_KEY"),
@@ -111,7 +112,10 @@ class Capability:
 def inspect(spec: ScannerSpec, environment: dict[str, str] | None = None) -> Capability:
     """Inspect one engine without importing or contacting it."""
     env = environment if environment is not None else dict(os.environ)
-    adapted = spec.name in set(implemented())
+    # An engine is "adapted" when Olympus owns a real execution path for it: a
+    # subprocess adapter in the Themis registry, or an implemented API/daemon
+    # engine. Configuration alone never counts as an adapter.
+    adapted = spec.name in set(implemented()) or spec.name in set(api_engine_names())
     missing: tuple[str, ...] = ()
 
     if spec.binary is not None:
@@ -128,8 +132,8 @@ def inspect(spec: ScannerSpec, environment: dict[str, str] | None = None) -> Cap
         required = API_CONFIGURATION.get(spec.name, ())
         missing = tuple(name for name in required if not is_configured(env, name))
         available = bool(required) and not missing
-        # API adapters are not registered yet; configuration alone must never
-        # make the engine appear executable.
+        # An API engine is executable only when it is both implemented (adapted)
+        # and configured; configuration alone must never make it appear ready.
         if not adapted:
             state = CapabilityState.ADAPTER_MISSING
             missing = ("olympus-adapter", *missing)

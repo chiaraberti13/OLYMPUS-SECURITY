@@ -43,17 +43,21 @@ Nessun engine è `production-ready`. Nessuna riga del ledger è stata promossa d
 | `amass` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/owasp-amass/amass | sì | Apache-2.0 | Go | go | `v4.2.0` | - (-) | no | - |
 | `arjun` | web | live-tested | sì | - | https://github.com/s0md3v/Arjun | sì | AGPL-3.0 | Python | pip | `2.2.7` | 2.x (compatible) | sì | L1 L2 |
 | `commix` | web | live-tested | sì | - | https://github.com/commixproject/commix | sì | GPL-3.0 | Python | git | `v4.1` @ `06beb62` | 4.x (compatible) | sì | L1 L2 |
+| `crlfuzz` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/dwisiswant0/crlfuzz | sì | MIT | Go | go | `v1.4.1` | - (-) | no | - |
 | `dalfox` | web | live-tested | sì | - | https://github.com/hahwul/dalfox | sì | MIT | Go | go | `v2.13.0` | v2.13.0 (match) | sì | L1 L2 |
 | `dirsearch` | web | live-tested | sì | - | https://github.com/maurosoria/dirsearch | sì | GPL-2.0 | Python | pip | `0.5.0` | v0.5.0 (match) | sì | L1 L2 |
 | `dnsx` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/dnsx | sì | MIT | Go | go | `v1.3.1` | - (-) | no | - |
+| `ghauri` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/r0oth3x49/ghauri | sì | MIT | Python | git | `1.4.3` @ `18e3677` | - (-) | no | - |
 | `httpx` | web | live-tested | sì | sì | https://github.com/projectdiscovery/httpx | sì | MIT | Go | go | `v1.13.1` | 1.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
 | `katana` | web | live-tested | sì | - | https://github.com/projectdiscovery/katana | sì | MIT | Go | go | `v1.9.0` | 1.x (compatible) | sì | L1 L2 |
+| `kiterunner` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/assetnote/kiterunner | sì | AGPL-3.0 | Go | go | `v1.0.2` | - (-) | no | - |
 | `naabu` | network | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/naabu | sì | MIT | Go | go | `v2.8.0` | - (-) | no | - |
 | `nikto` | web | live-tested | sì | - | https://github.com/sullo/nikto | sì | GPL-3.0 (databases not GPL) | Perl | git | `2.6.1` @ `d201dac` | 2.5 (RECONFIRM) | sì | L1 L2 |
 | `nmap` | network | live-tested | sì | sì | https://github.com/nmap/nmap | sì | Nmap Public Source License 0.95 (non-OSI) | C/C++ | git | `v7.992` @ `0ee5616` | 7.94SVN (RECONFIRM) | sì | L1 L2 [L3](../verify/2026-11-22-nmap-l3-engagement.md) |
 | `nosqlmap` | web | catalog-only | no | - | https://github.com/codingo/NoSQLMap | sì | GPL-3.0 | Python | git | `0.5` @ `898a60b` | - (-) | no | - |
 | `nuclei` | web | live-tested | sì | sì | https://github.com/projectdiscovery/nuclei | sì | MIT | Go | go | `v3.11.1` | v3.11.1 (match) | sì | L1 L2 [L3](../verify/2026-12-27-httpx-nuclei-l3-engagement.md) |
 | `sqlmap` | web | live-tested | sì | - | https://github.com/sqlmapproject/sqlmap | sì | GPL-2.0 | Python | pip | `1.10.12` | 1.10.8 (RECONFIRM) | sì | L1 L2 |
+| `ssrfmap` | web | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/swisskyrepo/SSRFmap | sì | MIT | Python | git | `290e07d75c52d68e021b6d0b4200c2a41ea20365` @ `290e07d` | - (-) | no | - |
 | `subfinder` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/projectdiscovery/subfinder | sì | MIT | Go | go | `v2.17.0` | - (-) | sì | L1 L2 |
 | `testssl` | tls | live-tested | sì | - | https://github.com/testssl/testssl.sh | sì | GPL-2.0 | Bash | git | `v3.2.4` @ `97763a4` | 3.x (compatible) | sì | L1 L2 [L3](../verify/2026-12-28-l3-engagement.md) |
 | `theharvester` | dns | adapter-ready | sì (timeout/profilo non rivisti) | - | https://github.com/laramies/theHarvester | sì | GPL-2.0 | Python | git | `4.11.1` @ `fd832de` | - (-) | no | - |
@@ -72,8 +76,8 @@ Nessun adapter, nessun pin, `mandatory = false`: Olympus non li ha mai eseguiti.
 | `acunetix` | web | catalog-only | https://www.acunetix.com | Commercial (Invicti) | Invicti Acunetix (commercial licence) | `THEMIS_ACUNETIX_URL`, `THEMIS_ACUNETIX_API_KEY` |
 | `burp` | web | catalog-only | https://portswigger.net/burp | Commercial (PortSwigger) | PortSwigger Burp Suite Professional (commercial licence) | `THEMIS_BURP_URL`, `THEMIS_BURP_API_KEY` |
 | `nessus` | vuln | catalog-only | https://www.tenable.com/products/nessus | Commercial (Tenable) | Tenable Nessus (commercial licence) | `THEMIS_NESSUS_URL`, `THEMIS_NESSUS_TOKEN` |
-| `openvas` | vuln | catalog-only | https://github.com/greenbone/openvas-scanner | GPL-2.0 | Greenbone GVM stack (open source, heavy multi-service deployment) | `THEMIS_OPENVAS_URL`, `THEMIS_OPENVAS_TOKEN` |
-| `zap` | web | catalog-only | https://github.com/zaproxy/zaproxy | Apache-2.0 | OWASP ZAP daemon (open source, runs as a separate service) | `THEMIS_ZAP_URL`, `THEMIS_ZAP_API_KEY` |
+| `openvas` | vuln | offline-tested | https://github.com/greenbone/openvas-scanner | GPL-2.0 | Greenbone GVM stack (open source, heavy multi-service deployment) | `THEMIS_OPENVAS_URL`, `THEMIS_OPENVAS_API_KEY` |
+| `zap` | web | live-tested | https://github.com/zaproxy/zaproxy | Apache-2.0 | OWASP ZAP daemon (open source, runs as a separate service) | `THEMIS_ZAP_URL`, `THEMIS_ZAP_API_KEY` |
 
 ### Dipendenze dati (pinnate come gli engine)
 

@@ -134,6 +134,22 @@ def test_severity_and_confidence_mapping() -> None:
     assert confidence_from_label("??") is None
 
 
+def test_zap_parser_maps_a_recorded_alert() -> None:
+    """Pin the alert->Finding parser directly (the 'offline-tested' regression lock)."""
+    from olympus.core.ids import new_id
+
+    engine = _engine([])
+    asset_id = new_id("asset")
+    finding = engine._finding_from_alert(_XSS, asset_id)
+    assert finding.title == "ZAP: Cross Site Scripting (Reflected)"
+    assert finding.severity is Severity.HIGH
+    assert finding.confidence is Confidence.MEDIUM
+    assert finding.cwe == ["CWE-79"]
+    assert finding.source is Source.THEMIS
+    assert finding.references == ["https://owasp.org", "https://cwe.mitre.org"]
+    assert any(item.startswith("url=") for item in finding.evidence)
+
+
 # --- the execution spine -------------------------------------------------------
 
 
@@ -263,7 +279,7 @@ def test_cancellation_is_observed_during_polling() -> None:
 
 
 def test_registry_lists_only_implemented_engines() -> None:
-    assert api_engine_names() == ["zap"]
+    assert api_engine_names() == ["openvas", "zap"]
 
 
 def test_get_api_engine_builds_zap() -> None:

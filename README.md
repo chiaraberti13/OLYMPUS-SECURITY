@@ -106,10 +106,10 @@ installation channels. Native for 25 of 31 catalogued engines. Today:
 
 | Maturity | Count | Meaning |
 | --- | --- | --- |
-| `catalog-only` | 6 | Registry entry only; nothing executes. |
+| `catalog-only` | 4 | Registry entry only; nothing executes. |
 | `adapter-ready` | 10 | Adapter registered, parser unproven. |
-| `offline-tested` | 0 | Parser proven against recorded output. |
-| `live-tested` | 15 | Run end to end against a real engine. |
+| `offline-tested` | 1 | Parser proven against recorded output. |
+| `live-tested` | 16 | Run end to end against a real engine. |
 | **`production-ready`** | **0** | Live-tested **and** the full Definition of Done met. |
 
 The tests compare this table with the code. `olympus themis capabilities` lists each engine;
