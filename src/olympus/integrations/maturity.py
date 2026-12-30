@@ -217,6 +217,17 @@ DECLARED: dict[str, MaturityRecord] = {
             "the environment secret)."
         ),
     ),
+    "crlfuzz": MaturityRecord(
+        "crlfuzz",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_crlfuzz_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful crlfuzz output "
+            "(the '[VLN] <url>' marker from crlfuzz v1.4.1 source); promotion to "
+            "offline-tested needs recorded real crlfuzz output, and live-tested needs "
+            "an authorized CRLF-injection lab target."
+        ),
+    ),
     "ghauri": MaturityRecord(
         "ghauri",
         Maturity.ADAPTER_READY,

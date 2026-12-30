@@ -82,6 +82,7 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
             "wapiti",
             "sqlmap",
             "ghauri",
+            "crlfuzz",
             "dalfox",
             "xsstrike",
             "arjun",

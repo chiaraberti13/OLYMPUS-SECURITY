@@ -34,6 +34,8 @@
 #       Python tool with its own requirements, so it needs a dedicated venv (not a single
 #       launcher like commix) and a measured resource profile before shipping, so it stays
 #       adapter-ready and out of the image for now.
+#   TODO(TOOLS-4): crlfuzz v1.4.1 - new adapter (REDK-4), not yet pilot-reviewed; kept out of
+#       the image until its timeout/resource profile is measured, so it stays adapter-ready.
 #   API/daemon or commercial engines zap, openvas, nessus, burp, acunetix cannot
 #   be installed here (see docs/scanner-matrix.md and `olympus themis deps`).
 #

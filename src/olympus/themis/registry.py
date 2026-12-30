@@ -12,6 +12,7 @@ from __future__ import annotations
 from olympus.themis.adapters.amass import AmassAdapter
 from olympus.themis.adapters.arjun import ArjunAdapter
 from olympus.themis.adapters.commix import CommixAdapter
+from olympus.themis.adapters.crlfuzz import CrlfuzzAdapter
 from olympus.themis.adapters.dalfox import DalfoxAdapter
 from olympus.themis.adapters.dirsearch import DirsearchAdapter
 from olympus.themis.adapters.dnsx import DnsxAdapter
@@ -47,6 +48,7 @@ _ADAPTERS: dict[str, type[ScannerAdapter]] = {
     "dirsearch": DirsearchAdapter,
     "commix": CommixAdapter,
     "ghauri": GhauriAdapter,
+    "crlfuzz": CrlfuzzAdapter,
     "arjun": ArjunAdapter,
     "xsstrike": XsstrikeAdapter,
     "wapiti": WapitiAdapter,

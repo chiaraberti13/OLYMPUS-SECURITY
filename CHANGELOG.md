@@ -11,6 +11,23 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — governed CRLFuzz CRLF-injection engine (`REDK-4`)
+
+- Added **CRLFuzz v1.4.1** (Go, `go install github.com/dwisiswant0/crlfuzz`, MIT)
+  to the governed Themis engine catalogue, now **29** scanners. `CrlfuzzAdapter`
+  runs single-URL mode (`-u`) and parses crlfuzz's real `[VLN] <url>` marker
+  (ANSI green stripped), turning each confirmed URL into a HIGH `CWE-93` finding
+  (CRLF injection / HTTP response splitting); an empty stream is a clean result,
+  never a parse error. Classified `intrusive`; maturity `adapter-ready` with
+  `tests/unit/test_crlfuzz_adapter.py` as evidence. Fits the url-token adapter
+  contract like the other Go engines; kept out of the scanner image for now
+  (`in_scanner_image=false` + `TODO(TOOLS-4)`) pending a measured resource
+  profile. Exposed on CLI/Web, IT translation added, docs regenerated.
+- Recorded **SSRFmap** as a design blocker (not a faked adapter): it requires a
+  raw-request file + injectable parameter with no `-u URL` mode, which the
+  current `ScannerAdapter`/`ScanRequest` url-token contract cannot express;
+  unblocking it needs a request-file-based scan contract. See `docs/ROADMAP.md`.
+
 ### Added — governed Ghauri SQL-injection engine (`REDK-4`)
 
 - Added **Ghauri 1.4.3** (git pin `18e3677…`, MIT) to the governed Themis engine

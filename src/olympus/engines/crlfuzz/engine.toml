@@ -1,0 +1,22 @@
+[engine]
+name = "crlfuzz"
+category = "web"
+upstream = "https://github.com/dwisiswant0/crlfuzz"
+upstream_verified = true
+language = "Go"
+license = "MIT"
+distribution = "go"
+pinned_version = "v1.4.1"
+update_policy = "minor"
+mandatory = false
+presence_probe = ["crlfuzz", "-version"]
+capability = "web.crlf"
+
+[engine.source]
+module = "github.com/dwisiswant0/crlfuzz/cmd/crlfuzz"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.crlfuzz:CrlfuzzAdapter"
+timeout_seconds = 300
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in a pilot; timeout/profile are estimates

@@ -102,12 +102,12 @@ Una scansione reale richiede anche un'autorizzazione firmata: vedi
 ### Scanner esterni
 
 Themis integra scanner specialistici senza copiarli: conservano licenze e canali
-d'installazione propri. Nativo per 22 dei 28 motori catalogati. Oggi:
+d'installazione propri. Nativo per 23 dei 29 motori catalogati. Oggi:
 
 | Maturità | Numero | Significato |
 | --- | --- | --- |
 | `catalog-only` | 6 | Solo voce di registro; non esegue nulla. |
-| `adapter-ready` | 7 | Adapter registrato, parser non ancora provato. |
+| `adapter-ready` | 8 | Adapter registrato, parser non ancora provato. |
 | `offline-tested` | 0 | Parser provato su output registrato. |
 | `live-tested` | 15 | Eseguito dall'inizio alla fine con il motore reale. |
 | **`production-ready`** | **0** | Eseguito dal vivo **e** con l'intera Definition of Done soddisfatta. |
