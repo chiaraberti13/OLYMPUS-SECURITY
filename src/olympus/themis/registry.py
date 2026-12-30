@@ -24,6 +24,7 @@ from olympus.themis.adapters.nikto import NiktoAdapter
 from olympus.themis.adapters.nmap import NmapAdapter
 from olympus.themis.adapters.nuclei import NucleiAdapter
 from olympus.themis.adapters.sqlmap import SqlmapAdapter
+from olympus.themis.adapters.ssrfmap import SsrfmapAdapter
 from olympus.themis.adapters.subfinder import SubfinderAdapter
 from olympus.themis.adapters.testssl import TestsslAdapter
 from olympus.themis.adapters.theharvester import TheharvesterAdapter
@@ -49,6 +50,7 @@ _ADAPTERS: dict[str, type[ScannerAdapter]] = {
     "commix": CommixAdapter,
     "ghauri": GhauriAdapter,
     "crlfuzz": CrlfuzzAdapter,
+    "ssrfmap": SsrfmapAdapter,
     "arjun": ArjunAdapter,
     "xsstrike": XsstrikeAdapter,
     "wapiti": WapitiAdapter,

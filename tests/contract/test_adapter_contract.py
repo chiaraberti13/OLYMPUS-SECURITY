@@ -56,7 +56,21 @@ HOSTILE_OUTPUTS: tuple[str, ...] = (
 
 
 def _request(scanner: str) -> ScanRequest:
-    """A minimal, authorized-scope request; no network is ever touched here."""
+    """A minimal, authorized-scope request; no network is ever touched here.
+
+    A request-file adapter (``uses_request_file``) is driven by a saved HTTP
+    request, not a target on the command line, so it is handed a URL target with a
+    query parameter and a (dummy) materialized ``request_file`` — exactly the shape
+    the runner builds before calling ``build_argv``.
+    """
+    if get_adapter(scanner).uses_request_file:
+        return ScanRequest(
+            scanner=scanner,
+            target="http://127.0.0.1/?url=1",
+            target_kind="url",
+            allowed=("127.0.0.1",),
+            request_file="/tmp/themis-contract/request.txt",  # noqa: S108 - never written here
+        )
     return ScanRequest(
         scanner=scanner,
         target="127.0.0.1",
@@ -103,7 +117,17 @@ def test_host_is_carried_as_an_atomic_argv_token(name: str) -> None:
     is simply that the vector keeps the token atomic.
     """
     host = "127.0.0.1"
-    argv = get_adapter(name).build_argv(host, _request(name))
+    adapter = get_adapter(name)
+    request = _request(name)
+    if adapter.uses_request_file:
+        # The host does not travel on the command line for a request-file engine; it
+        # is embedded in the request body the runner materializes. The same invariant
+        # (carried verbatim, never split into shell words) is checked there instead.
+        body = adapter.build_request_file(host, request)
+        carriers = [line for line in body.splitlines() if host in line]
+        assert carriers, f"{name}: the host disappeared from the request file"
+        return
+    argv = adapter.build_argv(host, request)
     carriers = [token for token in argv if host in token]
     assert carriers, f"{name}: the host token disappeared from argv"
     for token in carriers:

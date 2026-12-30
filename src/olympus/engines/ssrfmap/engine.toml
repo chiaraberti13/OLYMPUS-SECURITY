@@ -1,0 +1,26 @@
+[engine]
+name = "ssrfmap"
+category = "web"
+upstream = "https://github.com/swisskyrepo/SSRFmap"
+upstream_verified = true
+language = "Python"
+license = "MIT"
+distribution = "git"
+pinned_version = "290e07d75c52d68e021b6d0b4200c2a41ea20365"
+update_policy = "manual"
+mandatory = false
+presence_probe = ["ssrfmap", "-h"]
+capability = "web.ssrf"
+
+[engine.source]
+repo = "https://github.com/swisskyrepo/SSRFmap"
+commit = "290e07d75c52d68e021b6d0b4200c2a41ea20365"
+checkout_path = "/opt/ssrfmap"
+entry = "ssrfmap.py"
+runtime = "python"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.ssrfmap:SsrfmapAdapter"
+timeout_seconds = 300
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in a pilot; timeout/profile are estimates

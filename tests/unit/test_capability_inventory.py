@@ -50,15 +50,15 @@ def test_api_configuration_does_not_replace_an_adapter() -> None:
 def test_inventory_contract_counts_real_states() -> None:
     document = capabilities.inventory_document({})
     assert document["schema_name"] == "olympus.themis-capability-inventory"
-    assert document["catalogued"] == 29
-    assert document["adapted"] == 23
+    assert document["catalogued"] == 30
+    assert document["adapted"] == 24
     assert 0 <= document["ready"] <= document["adapted"]
-    assert len(document["capabilities"]) == 29
+    assert len(document["capabilities"]) == 30
 
 
 def test_capabilities_cli_is_machine_readable() -> None:
     result = runner.invoke(app, ["themis", "capabilities"])
     assert result.exit_code == 0, result.output
     document = json.loads(result.output)
-    assert document["catalogued"] == 29
-    assert document["adapted"] == 23
+    assert document["catalogued"] == 30
+    assert document["adapted"] == 24

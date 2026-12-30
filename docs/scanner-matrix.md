@@ -31,6 +31,7 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 | nosqlmap | web | local-oss-binary | intrusive | `nosqlmap` | GPL-3.0 | yes | no | — pending | n/a |
 | nuclei | web | local-oss-binary | active | `nuclei` | MIT | yes | yes | ✅ implemented | ✅ yes |
 | sqlmap | web | local-oss-binary | intrusive | `sqlmap` | GPL-2.0 | yes | yes | ✅ implemented | ✅ yes |
+| ssrfmap | web | local-oss-binary | intrusive | `ssrfmap` | MIT | yes | no | ✅ implemented | n/a |
 | subfinder | dns | local-oss-binary | passive | `subfinder` | MIT | yes | yes | ✅ implemented | n/a |
 | testssl | tls | local-oss-binary | active | `testssl.sh` | GPL-2.0 | yes | yes | ✅ implemented | ✅ yes |
 | theharvester | dns | local-oss-binary | passive | `theHarvester` | GPL-2.0 | yes | no | ✅ implemented | n/a |
@@ -45,17 +46,17 @@ _Generated from `olympus.integrations.scanners` (registry) and `olympus.themis.r
 
 ## Recalculated totals
 
-- **Open source** (local-oss-binary + containerised-oss-service): **26/29**
+- **Open source** (local-oss-binary + containerised-oss-service): **27/30**
   - `containerised-oss-service`: 2
-  - `local-oss-binary`: 24
+  - `local-oss-binary`: 25
   - `proprietary-local`: 1
   - `proprietary-remote-api`: 2
-- **Auto-installable / redistributable**: 25/29 (2 only under extra licence terms)
-- **Bundled in `docker/Dockerfile.scanners`**: 17/29
-- **Proprietary (commercial licence)**: 3/29 (acunetix, burp, nessus)
-- **Native Themis execution adapters implemented**: 23/29 (amass, arjun, commix, crlfuzz, dalfox, dirsearch, dnsx, ghauri, httpx, katana, naabu, nikto, nmap, nuclei, sqlmap, subfinder, testssl, theharvester, wafw00f, wapiti, whatweb, wpscan, xsstrike)
-- **Live end-to-end verified in this environment**: 15/29 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike) — see evidence doc
-- **Production-ready**: **0/29** — no adapter meets the full Definition of Done
+- **Auto-installable / redistributable**: 26/30 (2 only under extra licence terms)
+- **Bundled in `docker/Dockerfile.scanners`**: 17/30
+- **Proprietary (commercial licence)**: 3/30 (acunetix, burp, nessus)
+- **Native Themis execution adapters implemented**: 24/30 (amass, arjun, commix, crlfuzz, dalfox, dirsearch, dnsx, ghauri, httpx, katana, naabu, nikto, nmap, nuclei, sqlmap, ssrfmap, subfinder, testssl, theharvester, wafw00f, wapiti, whatweb, wpscan, xsstrike)
+- **Live end-to-end verified in this environment**: 15/30 (arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike) — see evidence doc
+- **Production-ready**: **0/30** — no adapter meets the full Definition of Done
   (per-adapter evidence manifest with digests, SBOM, vulnerability scan,
   documented version compatibility)
 

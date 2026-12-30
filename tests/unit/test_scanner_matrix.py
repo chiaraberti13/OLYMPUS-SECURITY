@@ -72,7 +72,7 @@ def test_totals_count_the_whole_catalogue() -> None:
     rendered = matrix.render()
     total = len(REGISTRY)
     assert f"adapters implemented**: {len(implemented())}/{total}" in rendered
-    assert "**Production-ready**: **0/29**" in rendered
+    assert "**Production-ready**: **0/30**" in rendered
 
 
 def test_api_engines_render_as_api_daemon() -> None:

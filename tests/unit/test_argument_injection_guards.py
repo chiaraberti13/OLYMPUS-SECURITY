@@ -66,8 +66,20 @@ def test_normalized_host_is_never_flag_like() -> None:
 @pytest.mark.parametrize("name", implemented())
 def test_adapter_argv_is_a_safe_list_for_host_targets(name: str) -> None:
     host = "scanme.example.com"
+    adapter = get_adapter(name)
+    if adapter.uses_request_file:
+        # A request-file engine carries the host in the request body, not argv; the
+        # safety invariant (carried verbatim, never a shell fragment) is checked there.
+        body = adapter.build_request_file(
+            host,
+            ScanRequest(
+                scanner=name, target=f"http://{host}/?u=1", target_kind="url", allowed=(host,)
+            ),
+        )
+        assert any(host in line and " " not in line.split(":", 1)[0] for line in body.splitlines())
+        return
     request = ScanRequest(scanner=name, target=host, target_kind="host", allowed=(host,))
-    argv = get_adapter(name).build_argv(host, request)
+    argv = adapter.build_argv(host, request)
     assert isinstance(argv, list) and all(isinstance(token, str) for token in argv)
     assert any(host in token for token in argv)  # the target is actually passed
     # No token that carries the target is option-like: the host can never be
@@ -79,8 +91,24 @@ def test_adapter_argv_is_a_safe_list_for_host_targets(name: str) -> None:
 def test_adapter_argv_is_a_safe_list_for_url_targets(name: str) -> None:
     host = "scanme.example.com"
     url = f"http://{host}/path"
+    adapter = get_adapter(name)
+    if adapter.uses_request_file:
+        # Request-file engines take a materialized path on the command line, not the
+        # URL; build_argv's path token can never start with '-' and the host rides in
+        # the request body (asserted in the host-target test above).
+        request = ScanRequest(
+            scanner=name,
+            target=f"http://{host}/?u=1",
+            target_kind="url",
+            allowed=(host,),
+            request_file="/tmp/themis-guard/request.txt",  # noqa: S108 - never written here
+        )
+        argv = adapter.build_argv(host, request)
+        assert isinstance(argv, list) and all(isinstance(token, str) and token for token in argv)
+        assert not any(host in token for token in argv)  # host is in the file, not argv
+        return
     request = ScanRequest(scanner=name, target=url, target_kind="url", allowed=(host,))
-    argv = get_adapter(name).build_argv(host, request)
+    argv = adapter.build_argv(host, request)
     assert isinstance(argv, list) and all(isinstance(token, str) for token in argv)
     # Whatever target token the adapter emits (raw URL or http://host), it starts
     # with the scheme, never with '-'.

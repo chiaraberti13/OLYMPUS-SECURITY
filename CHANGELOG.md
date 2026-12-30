@@ -11,6 +11,27 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — request-file engine contract + governed SSRFmap engine (`REDK-4`)
+
+- Extended the shared `ScannerAdapter`/`ScanRequest` contract to support engines
+  driven by a saved request file rather than a target on the command line.
+  `ScanRequest` gained an optional `request_file`; `ScannerAdapter` gained
+  `uses_request_file` and a `build_request_file` hook; `run()` materializes the
+  request into a private temp dir (dir `0755` / file `0644` so the unprivileged
+  sandbox user can read it — contents are the target's own HTTP request, no
+  secrets) and removes it in a `finally`. Every existing adapter is unaffected
+  (`uses_request_file` defaults to false). The adapter contract test now checks
+  the host travels atomically inside the request file for these engines.
+- Added **SSRFmap** (`swisskyrepo/SSRFmap@290e07d7`, MIT) to the governed Themis
+  catalogue, now **30** scanners — the first request-file engine. `SsrfmapAdapter`
+  builds a raw HTTP request for the scoped URL, injects the first query parameter
+  (`-p`) via the least-intrusive `portscan` module (`-m`), and parses SSRFmap's
+  ANSI-green success markers into `CWE-918` findings (HIGH, CRITICAL for write/RCE)
+  — never echoing a retrieved secret value into evidence. Classified `intrusive`;
+  maturity `adapter-ready` with `tests/unit/test_ssrfmap_adapter.py` as evidence;
+  `in_scanner_image=false` + `TODO(TOOLS-4)`. Exposed on CLI/Web, IT translation
+  added, docs regenerated.
+
 ### Added — governed CRLFuzz CRLF-injection engine (`REDK-4`)
 
 - Added **CRLFuzz v1.4.1** (Go, `go install github.com/dwisiswant0/crlfuzz`, MIT)

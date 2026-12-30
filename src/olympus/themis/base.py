@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shutil
+import tempfile
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from olympus.core.execution import (
@@ -125,6 +128,14 @@ class ScannerAdapter(ABC):
     #: hint comes from the pinned manifest via the ``install`` property below.
     _install_fallback: str = ""
     success_exit_codes: frozenset[int] = frozenset({0})
+    #: Set by adapters whose engine is driven by a raw request file on disk rather
+    #: than a target on the command line (e.g. an SSRF tool that reads a saved HTTP
+    #: request with ``-r``). When true, :meth:`run` materializes
+    #: :meth:`build_request_file` into a private temp file, puts its path on the
+    #: request as ``request_file`` for :meth:`build_argv` to reference, and removes
+    #: it afterwards. The default is false, so every target-on-the-CLI adapter is
+    #: unaffected.
+    uses_request_file: bool = False
 
     @property
     def install(self) -> str:
@@ -142,6 +153,18 @@ class ScannerAdapter(ABC):
     @abstractmethod
     def build_argv(self, host: str, request: ScanRequest) -> list[str]:
         """Return the fixed argument vector for a real scan of ``host``."""
+
+    def build_request_file(self, host: str, request: ScanRequest) -> str:
+        """Return the raw file contents a request-file engine reads (e.g. an HTTP request).
+
+        Only called when :attr:`uses_request_file` is set. The scanned ``host`` has
+        already passed the scope check, so it is safe to embed verbatim. The default
+        raises, so an adapter that opts in without providing the file fails loudly
+        instead of running an engine against an empty input.
+        """
+        raise NotImplementedError(
+            f"{self.name} sets uses_request_file but does not implement build_request_file"
+        )
 
     @abstractmethod
     def parse(self, output: CommandOutput, host: str, request: ScanRequest) -> list[Finding]:
@@ -369,6 +392,51 @@ class ScannerAdapter(ABC):
             progress_check=lambda: policy.check_cancellation(request.cancellation),
         )
         request_with_addresses = replace(request, resolved_addresses=addresses)
+        workdir: str | None = None
+        if self.uses_request_file:
+            workdir, request_file = self._materialize_request_file(host, request_with_addresses)
+            request_with_addresses = replace(request_with_addresses, request_file=request_file)
+        try:
+            return self._execute(
+                request, request_with_addresses, host, version, addresses, started, remaining
+            )
+        finally:
+            if workdir is not None:
+                shutil.rmtree(workdir, ignore_errors=True)
+
+    def _materialize_request_file(self, host: str, request: ScanRequest) -> tuple[str, str]:
+        """Write the adapter's request file into a private temp dir readable by the sandbox.
+
+        The directory is created 0700 then relaxed to 0755 and the file written 0644,
+        so the unprivileged engine process can read it; the contents are the target's
+        own HTTP request (no secrets). Returns ``(workdir, file_path)``; the caller
+        removes ``workdir`` after the run.
+        """
+        from pathlib import Path
+
+        from olympus.core.fileio import atomic_write_text
+
+        content = self.build_request_file(host, request)
+        workdir = tempfile.mkdtemp(prefix=f"themis-{self.name}-")
+        path = Path(workdir) / "request.txt"
+        atomic_write_text(path, content, mode=0o644)
+        # The sandboxed engine runs as an unprivileged user, so it must be able to
+        # traverse this root-owned temp dir to reach the request file; the file itself
+        # is 0644 and holds only the target's own HTTP request, never a secret.
+        Path(workdir).chmod(0o755)
+        return workdir, str(path)
+
+    def _execute(
+        self,
+        request: ScanRequest,
+        request_with_addresses: ScanRequest,
+        host: str,
+        version: str | None,
+        addresses: tuple[str, ...],
+        started: float,
+        remaining: Callable[[], float],
+    ) -> ScanResult:
+        """Run the engine and parse its output (scope/auth already enforced by ``run``)."""
         argv = self.build_argv(host, request_with_addresses)
         try:
             output = run_command(

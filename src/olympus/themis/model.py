@@ -47,6 +47,11 @@ class ScanRequest:
     simulate: bool = False
     #: A profile declared by the engine manifest; ``None`` is the default run.
     engine_profile: str | None = None
+    #: Absolute path to a materialized input file for a request-file engine (one
+    #: whose adapter sets ``uses_request_file``, e.g. a raw HTTP request for an
+    #: SSRF tool). It is filled in by the runner just before ``build_argv`` from
+    #: the adapter's ``build_request_file`` output; callers leave it ``None``.
+    request_file: str | None = None
     cancellation: Cancellation = field(default_factory=NeverCancelled, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -78,6 +83,12 @@ class ScanRequest:
             raise ValueError("max_output_bytes must be between 1 and 100000000")
         if not 1 <= self.max_findings <= 100_000:
             raise ValueError("max_findings must be between 1 and 100000")
+        if self.request_file is not None and (
+            not self.request_file.startswith("/")
+            or not 1 <= len(self.request_file) <= 4_096
+            or any(character in self.request_file for character in "\r\n\x00")
+        ):
+            raise ValueError("request_file must be an absolute path of 1-4096 chars, no CR/LF/NUL")
 
 
 @dataclass(frozen=True)

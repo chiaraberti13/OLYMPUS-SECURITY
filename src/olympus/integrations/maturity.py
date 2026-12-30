@@ -217,6 +217,16 @@ DECLARED: dict[str, MaturityRecord] = {
             "the environment secret)."
         ),
     ),
+    "ssrfmap": MaturityRecord(
+        "ssrfmap",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_ssrfmap_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful SSRFmap output (the ANSI-green "
+            "success markers from SSRFmap source); promotion to offline-tested needs recorded "
+            "real SSRFmap output, and live-tested needs an authorized SSRF lab target."
+        ),
+    ),
     "crlfuzz": MaturityRecord(
         "crlfuzz",
         Maturity.ADAPTER_READY,
