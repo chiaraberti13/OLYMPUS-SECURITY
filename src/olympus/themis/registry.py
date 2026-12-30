@@ -15,6 +15,7 @@ from olympus.themis.adapters.commix import CommixAdapter
 from olympus.themis.adapters.dalfox import DalfoxAdapter
 from olympus.themis.adapters.dirsearch import DirsearchAdapter
 from olympus.themis.adapters.dnsx import DnsxAdapter
+from olympus.themis.adapters.ghauri import GhauriAdapter
 from olympus.themis.adapters.httpx import HttpxAdapter
 from olympus.themis.adapters.katana import KatanaAdapter
 from olympus.themis.adapters.naabu import NaabuAdapter
@@ -45,6 +46,7 @@ _ADAPTERS: dict[str, type[ScannerAdapter]] = {
     "dalfox": DalfoxAdapter,
     "dirsearch": DirsearchAdapter,
     "commix": CommixAdapter,
+    "ghauri": GhauriAdapter,
     "arjun": ArjunAdapter,
     "xsstrike": XsstrikeAdapter,
     "wapiti": WapitiAdapter,

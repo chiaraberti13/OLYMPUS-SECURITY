@@ -217,6 +217,17 @@ DECLARED: dict[str, MaturityRecord] = {
             "the environment secret)."
         ),
     ),
+    "ghauri": MaturityRecord(
+        "ghauri",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_ghauri_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful ghauri console output "
+            "(grammar taken from ghauri 1.4.3 source); promotion to offline-tested needs "
+            "recorded real ghauri output, and live-tested needs an authorized SQL-injection "
+            "lab target."
+        ),
+    ),
     "subfinder": MaturityRecord(
         "subfinder",
         Maturity.ADAPTER_READY,

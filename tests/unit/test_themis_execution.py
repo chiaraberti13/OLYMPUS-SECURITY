@@ -737,6 +737,7 @@ def test_registry() -> None:
         "nikto",
         "wafw00f",
         "sqlmap",
+        "ghauri",
         "whatweb",
         "testssl",
         "httpx",

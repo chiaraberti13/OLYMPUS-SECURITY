@@ -110,6 +110,7 @@ _RISK_CLASS: dict[str, RiskClass] = {
     "burp": RiskClass.ACTIVE,
     # Intrusive: active injection / exploitation attempts.
     "sqlmap": RiskClass.INTRUSIVE,
+    "ghauri": RiskClass.INTRUSIVE,
     "commix": RiskClass.INTRUSIVE,
     "xsstrike": RiskClass.INTRUSIVE,
     "dalfox": RiskClass.INTRUSIVE,
@@ -144,6 +145,7 @@ _PLAIN_SUMMARY: dict[str, str] = {
     "acunetix": msg("Runs an Invicti/Acunetix web vulnerability scan (licensed service)."),
     "burp": msg("Drives a PortSwigger Burp Suite scan (licensed service)."),
     "sqlmap": msg("Actively tests a site for SQL-injection weaknesses."),
+    "ghauri": msg("Actively tests a site for SQL-injection weaknesses."),
     "commix": msg("Actively tests a site for command-injection weaknesses."),
     "xsstrike": msg("Actively tests a site for cross-site-scripting (XSS) weaknesses."),
     "dalfox": msg("Actively tests a site for cross-site-scripting (XSS) weaknesses."),

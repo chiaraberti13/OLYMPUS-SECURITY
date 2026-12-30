@@ -1,0 +1,26 @@
+[engine]
+name = "ghauri"
+category = "web"
+upstream = "https://github.com/r0oth3x49/ghauri"
+upstream_verified = true
+language = "Python"
+license = "MIT"
+distribution = "git"
+pinned_version = "1.4.3"
+update_policy = "minor"
+mandatory = false
+presence_probe = ["ghauri", "--version"]
+capability = "web.sqli"
+
+[engine.source]
+repo = "https://github.com/r0oth3x49/ghauri"
+commit = "18e367781caca5f9783a242f34aa90164edc902a"
+checkout_path = "/opt/ghauri"
+entry = "ghauri/scripts/ghauri.py"
+runtime = "python"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.ghauri:GhauriAdapter"
+timeout_seconds = 600
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in Fase 2, values are estimates

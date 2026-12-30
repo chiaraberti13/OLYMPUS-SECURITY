@@ -11,6 +11,23 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — governed Ghauri SQL-injection engine (`REDK-4`)
+
+- Added **Ghauri 1.4.3** (git pin `18e3677…`, MIT) to the governed Themis engine
+  catalogue, bringing it to **28** scanners. `GhauriAdapter` parses ghauri's real
+  console grammar (`parameter '<name>' appears to be '<technique>' injectable`,
+  ANSI stripped, interactive prompts disabled with `--batch --flush-session`) and
+  turns each confirmed injection point into a CRITICAL `CWE-89` finding; a target
+  connection error with no findings raises `ParseError` and one alongside findings
+  flags partial coverage, exactly like the sqlmap adapter — a safe target is never
+  reported as a failure. Classified `intrusive`; maturity `adapter-ready` with
+  `tests/unit/test_ghauri_adapter.py` as evidence (parser exercised on synthetic,
+  format-faithful 1.4.3 output). Exposed on CLI/Web through the generic engine
+  surface, IT translation added, maturity/matrix docs and the docs site
+  regenerated. Kept out of the scanner image for now (`in_scanner_image=false` +
+  a `TODO(TOOLS-4)` line): ghauri is a git Python tool needing a dedicated venv,
+  so image packaging and a measured resource profile are tracked, not faked.
+
 ### Fixed — register the AD attack-path scope kind (`REDK-2.1`)
 
 - `olympus.scopes.documents` now registers the `helios-ad` scope kind, so

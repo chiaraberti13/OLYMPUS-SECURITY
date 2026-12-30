@@ -30,6 +30,10 @@
 #       needs libpcap and CAP_NET_RAW, so it is kept out of the image pending that review.
 #   TODO(TOOLS-4): amass 4.x - new adapter (RED-1), not yet pilot-reviewed; kept out of the
 #       image until its passive-mode resource profile is measured, so it stays adapter-ready.
+#   TODO(TOOLS-4): ghauri 1.4.3 - new adapter (REDK-4), not yet pilot-reviewed; it is a git
+#       Python tool with its own requirements, so it needs a dedicated venv (not a single
+#       launcher like commix) and a measured resource profile before shipping, so it stays
+#       adapter-ready and out of the image for now.
 #   API/daemon or commercial engines zap, openvas, nessus, burp, acunetix cannot
 #   be installed here (see docs/scanner-matrix.md and `olympus themis deps`).
 #
