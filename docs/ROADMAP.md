@@ -283,7 +283,7 @@ I cicli raggruppano le voci per argomento e conservano gli ID originali. L'ordin
 
 - [x] **TECH-1** — Backend Python 3.11+ (Pydantic v2, Typer, FastAPI, Textual) confermato: adeguato e maturo · [Dettagli](ROADMAP-REFERENCE.md#4-strategia-di-evoluzione-tecnologica)
 - [x] **TECH-2** — Frontend Web: valutare e selezionare uno stack moderno (SSR/SPA) integrato realmente all'API; decisione del team su basi tecniche (oggi la Web UI è Jinja2+SSE, adeguata ma limitata) · [Dettagli](ROADMAP-REFERENCE.md#4-strategia-di-evoluzione-tecnologica)
-- [ ] **TECH-3** — Persistenza: SQLite come default locale; astrazione verso Postgres per deployment multiutente/concorrente — **In corso** · [Dettagli](ROADMAP-REFERENCE.md#4-strategia-di-evoluzione-tecnologica)
+- [~] **TECH-3** — Persistenza: SQLite come default locale; astrazione verso Postgres per deployment multiutente/concorrente — **In corso**: porta `JobStore` + factory `resolve_job_store` presenti; il 30 dicembre 2026 anche tutti i comandi `themis jobs` one-shot risolvono lo store tramite la factory (DSN Postgres → errore USAGE fail-closed, nessun file spurio), parità con worker/API/Web (vedi `DATA-2`). Resta l'adapter Postgres concreto (richiede un server, fuori perimetro offline) e il DSN nei settings di API/Web · [Dettagli](ROADMAP-REFERENCE.md#4-strategia-di-evoluzione-tecnologica)
 - [x] **TECH-4** — Valutazione coda e worker fuori Vercel · [Dettagli](ROADMAP-REFERENCE.md#4-strategia-di-evoluzione-tecnologica)
 
 ### Backend, API e orchestrazione

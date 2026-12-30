@@ -11,6 +11,19 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Changed — `themis jobs` commands resolve the store through the backend factory (`DATA-2`/`TECH-3`)
+
+- Every one-shot `themis jobs` maintenance command (`init`, `submit`, `list`,
+  `status`, `cancel`, `work`, `prune`, `recover`, `backup`) now resolves its
+  durable store through the shared `resolve_job_store` factory (via a new
+  `_open_store` helper) instead of constructing `ThemisJobStore(Path(database))`
+  directly. A `postgres(ql)://` DSN — or any unknown backend scheme — now **fails
+  closed** with a readable USAGE error and **creates no stray SQLite file** named
+  after the DSN, matching the worker, API and web control plane. SQLite paths and
+  `sqlite://`/`file:` URLs behave exactly as before. This closes the DATA-2/TECH-3
+  residual for the CLI maintenance surface (the concrete PostgreSQL adapter still
+  requires a server and stays out of the offline perimeter).
+
 ### Added — real OpenVAS (`openvasd`) network-vulnerability API engine (`TOOLS-2`)
 
 - Implemented **OpenVAS** as a first-class API engine

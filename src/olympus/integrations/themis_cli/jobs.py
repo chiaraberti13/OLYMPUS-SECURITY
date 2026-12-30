@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import typer
 
@@ -12,6 +13,9 @@ from olympus.core.execution import safe_terminal_text
 from olympus.core.exit_codes import ExitCode
 from olympus.core.i18n import msg, say
 from olympus.integrations.themis_cli.common import job_exit_code
+
+if TYPE_CHECKING:
+    from olympus.themis.jobs import ThemisJobStore
 
 app = typer.Typer(
     add_completion=False,
@@ -28,16 +32,31 @@ def _emit_job(job: object) -> None:
     typer.echo(job.model_dump_json(indent=2))
 
 
+def _open_store(database: str) -> ThemisJobStore:
+    """Resolve the durable job store from ``--database`` through the backend factory.
+
+    Routing every ``themis jobs`` maintenance command through
+    :func:`~olympus.themis.persistence.resolve_job_store` (the single backend seam,
+    DATA-2) means a Postgres DSN — or any unknown scheme — fails closed with a readable
+    USAGE error, exactly like the worker, API and web control plane, instead of being
+    silently treated as a filename and creating the wrong SQLite file. A local path or a
+    ``sqlite://`` / ``file:`` URL yields the SQLite store as before.
+    """
+    from olympus.themis.persistence import UnsupportedBackendError, resolve_job_store
+
+    try:
+        return resolve_job_store(database)
+    except UnsupportedBackendError as exc:
+        typer.echo(say("olympus: %(exc)s", exc=exc), err=True)
+        raise typer.Exit(code=ExitCode.USAGE) from exc
+
+
 @app.command("init")
 def themis_jobs_init(
     database: str = typer.Option(".olympus/themis-jobs.sqlite3", "--database", "-d"),
 ) -> None:
     """Initialize the private native job database."""
-    from pathlib import Path
-
-    from olympus.themis.jobs import ThemisJobStore
-
-    store = ThemisJobStore(Path(database))
+    store = _open_store(database)
     store.initialize()
     typer.echo(json.dumps({"database": str(store.path), "initialized": True}, indent=2))
 
@@ -50,9 +69,7 @@ def themis_jobs_backup(
     """Create a verified snapshot of the Themis jobs database only."""
     from dataclasses import asdict
 
-    from olympus.themis.jobs import ThemisJobStore
-
-    info = ThemisJobStore(Path(database)).backup(Path(destination))
+    info = _open_store(database).backup(Path(destination))
     typer.echo(json.dumps({"snapshot": str(Path(destination)), **asdict(info)}, indent=2))
 
 
@@ -145,7 +162,7 @@ def themis_jobs_submit(
         MAX_DOCUMENT_BYTES,
         SqliteEngagementStore,
     )
-    from olympus.themis.jobs import QueueFullError, ThemisJobStore
+    from olympus.themis.jobs import QueueFullError
 
     if not i_am_authorized:
         typer.echo(say("olympus: queued live work requires --i-am-authorized"), err=True)
@@ -192,8 +209,9 @@ def themis_jobs_submit(
         if engagement_store is not None:
             engagement_store.close()
 
+    store = _open_store(database)
     try:
-        job = ThemisJobStore(Path(database)).submit(
+        job = store.submit(
             scanner=scanner,
             target=target,
             target_kind=kind,
@@ -221,16 +239,14 @@ def themis_jobs_list(
     limit: int = typer.Option(100, "--limit", min=1, max=1_000),
 ) -> None:
     """List durable jobs, optionally filtered by lifecycle state."""
-    from pathlib import Path
-
-    from olympus.themis.jobs import JobState, ThemisJobStore
+    from olympus.themis.jobs import JobState
 
     try:
         selected = JobState(state) if state else None
     except ValueError as exc:
         typer.echo(say("olympus: invalid job state %(state)s", state=repr(state)), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
-    jobs = ThemisJobStore(Path(database)).list(limit=limit, state=selected)
+    jobs = _open_store(database).list(limit=limit, state=selected)
     typer.echo(
         json.dumps(
             {
@@ -262,10 +278,7 @@ def themis_jobs_status(
     partial outcomes distinct from a trustworthy empty, so a run that produced no
     findings for any of those reasons is never read as "no vulnerabilities".
     """
-    from pathlib import Path
-
     from olympus.core.output import OutputFormat
-    from olympus.themis.jobs import ThemisJobStore
 
     try:
         fmt = OutputFormat(output_format)
@@ -273,8 +286,9 @@ def themis_jobs_status(
         typer.echo(say("olympus: --format must be table or json"), err=True)
         raise typer.Exit(code=int(ExitCode.USAGE)) from exc
 
+    store = _open_store(database)
     try:
-        job = ThemisJobStore(Path(database)).get(job_id)
+        job = store.get(job_id)
     except KeyError as exc:
         typer.echo(say("olympus: %(exc)s", exc=exc.args[0]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
@@ -301,12 +315,9 @@ def themis_jobs_cancel(
     database: str = typer.Option(".olympus/themis-jobs.sqlite3", "--database", "-d"),
 ) -> None:
     """Cancel queued work or request cooperative cancellation of running work."""
-    from pathlib import Path
-
-    from olympus.themis.jobs import ThemisJobStore
-
+    store = _open_store(database)
     try:
-        _emit_job(ThemisJobStore(Path(database)).cancel(job_id))
+        _emit_job(store.cancel(job_id))
     except KeyError as exc:
         typer.echo(say("olympus: %(exc)s", exc=exc.args[0]), err=True)
         raise typer.Exit(code=ExitCode.USAGE) from exc
@@ -334,10 +345,10 @@ def themis_jobs_work(
         observability_from_config,
     )
     from olympus.themis.config import live_enabled
-    from olympus.themis.jobs import ThemisJobStore, ThemisWorker, generate_worker_id
+    from olympus.themis.jobs import ThemisWorker, generate_worker_id
     from olympus.themis.sandbox import SandboxError, require_scanner_isolation
 
-    store = ThemisJobStore(Path(database))
+    store = _open_store(database)
     try:
         live = live_enabled()
         if live:
@@ -401,13 +412,7 @@ def themis_jobs_prune(
     dry_run: bool = typer.Option(False, "--dry-run", help="Report what would be deleted."),
 ) -> None:
     """Delete finished jobs past the retention window; queued/running work is kept."""
-    from pathlib import Path
-
-    from olympus.themis.jobs import ThemisJobStore
-
-    count, job_ids = ThemisJobStore(Path(database)).prune(
-        older_than_days=older_than_days, dry_run=dry_run
-    )
+    count, job_ids = _open_store(database).prune(older_than_days=older_than_days, dry_run=dry_run)
     typer.echo(
         json.dumps(
             {
@@ -427,11 +432,7 @@ def themis_jobs_recover(
     database: str = typer.Option(".olympus/themis-jobs.sqlite3", "--database", "-d"),
 ) -> None:
     """Requeue (or fail) jobs whose worker stopped renewing its lease."""
-    from pathlib import Path
-
-    from olympus.themis.jobs import ThemisJobStore
-
-    recovered = ThemisJobStore(Path(database)).recover_expired_leases()
+    recovered = _open_store(database).recover_expired_leases()
     typer.echo(
         json.dumps(
             {

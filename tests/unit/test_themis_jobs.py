@@ -1636,6 +1636,33 @@ def test_worker_refuses_a_postgres_dsn_with_a_clear_usage_error(
     assert not list(tmp_path.glob("postgres*")), "a DSN must not create a stray file"
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["themis", "jobs", "init"],
+        ["themis", "jobs", "list"],
+        ["themis", "jobs", "prune"],
+        ["themis", "jobs", "recover"],
+        ["themis", "jobs", "work"],
+        ["themis", "jobs", "status", "job-does-not-matter"],
+        ["themis", "jobs", "cancel", "job-does-not-matter"],
+        ["themis", "jobs", "health"],
+    ],
+)
+def test_jobs_maintenance_commands_refuse_a_postgres_dsn_fail_closed(
+    argv: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # DATA-2: every `themis jobs` maintenance command resolves its store through the
+    # backend factory, so a Postgres DSN fails closed with a readable USAGE error (like
+    # the worker/API/Web), and no stray SQLite file named after the DSN is created.
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(app, [*argv, "-d", "postgresql://u:p@h/db"])
+    assert result.exit_code == int(ExitCode.USAGE), result.output
+    assert "not available yet" in result.output
+    assert "DATA-2" in result.output
+    assert not list(tmp_path.glob("postgres*")), "a DSN must not create a stray file"
+
+
 def test_engine_health_reports_states_and_is_healthy_by_default(tmp_path: Path) -> None:
     # ARCH-3: the engine is observable as a service — counts by state, active, no orphans.
     store = ThemisJobStore(tmp_path / "jobs.sqlite3")
