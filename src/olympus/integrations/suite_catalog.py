@@ -89,6 +89,7 @@ SUITE_CAPABILITIES: tuple[SuiteCapability, ...] = (
             "arjun",
             "commix",
             "dirsearch",
+            "kiterunner",
             "katana",
             "httpx",
         ),

@@ -60,7 +60,7 @@ _Il blocco seguente è generato da `olympus.integrations.maturity` tramite
 <!-- GENERATED:maturity-status START -->
 ```text
 catalog-only      6   acunetix, burp, nessus, nosqlmap, openvas, zap
-adapter-ready     9   amass, crlfuzz, dnsx, ghauri, naabu, ssrfmap, subfinder, theharvester, wpscan
+adapter-ready    10   amass, crlfuzz, dnsx, ghauri, kiterunner, naabu, ssrfmap, subfinder, theharvester, wpscan
 offline-tested    0
 live-tested      15   arjun, commix, dalfox, dirsearch, httpx, katana, nikto, nmap, nuclei, sqlmap, testssl, wafw00f, wapiti, whatweb, xsstrike
 production-ready  0

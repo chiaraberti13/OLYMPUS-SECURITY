@@ -1,0 +1,22 @@
+[engine]
+name = "kiterunner"
+category = "web"
+upstream = "https://github.com/assetnote/kiterunner"
+upstream_verified = true
+language = "Go"
+license = "AGPL-3.0"
+distribution = "go"
+pinned_version = "v1.0.2"
+update_policy = "manual"
+mandatory = false
+presence_probe = ["kiterunner", "version"]
+capability = "web.route-discovery"
+
+[engine.source]
+module = "github.com/assetnote/kiterunner/cmd/kiterunner"
+
+[adapter]
+entrypoint = "olympus.themis.adapters.kiterunner:KiterunnerAdapter"
+timeout_seconds = 600
+resource_profile = "network-heavy"
+reviewed = false  # TODO(TOOLS-4): review in a pilot; timeout/profile are estimates

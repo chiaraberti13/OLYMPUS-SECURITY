@@ -11,6 +11,24 @@ Version 0.2.0 is the latest tagged release; changes since then are listed under
 
 ## [Unreleased]
 
+### Added — governed kiterunner content-discovery engine (`REDK-4`)
+
+- Added **kiterunner v1.0.2** (`assetnote/kiterunner`, Go, AGPL-3.0) to the
+  governed Themis catalogue, now **31** scanners. kiterunner needs a wordlist and
+  the assetnote wordlist host is not reachable from the isolated runner, so
+  Olympus ships a small, versioned **default route wordlist in-repo**
+  (`src/olympus/engines/kiterunner/routes.txt`) and always points `-w` at it — no
+  external fetch, fully reproducible. `KiterunnerAdapter` runs `brute <url> -w
+  <routes> -o text -q`, parses kiterunner's `AppendBytes` result grammar
+  (`<METHOD> <STATUS> [bytes,words,lines] <url>`) into one `LOW` finding per
+  discovered route (attack surface to review, not a proven weakness), and ignores
+  the scan-options table and banner. Classified `active`; maturity `adapter-ready`
+  with `tests/unit/test_kiterunner_adapter.py` as evidence; `in_scanner_image=false`
+  + `TODO(TOOLS-4)`. Exposed on CLI/Web, IT translation added, docs regenerated.
+  This closes REDK-4's engine set end-to-end (Ghauri, CRLFuzz, SSRFmap,
+  kiterunner); only the common TOOLS-4/TOOLS-5 final checks (resource-profile
+  pilot, image packaging) remain.
+
 ### Added — request-file engine contract + governed SSRFmap engine (`REDK-4`)
 
 - Extended the shared `ScannerAdapter`/`ScanRequest` contract to support engines

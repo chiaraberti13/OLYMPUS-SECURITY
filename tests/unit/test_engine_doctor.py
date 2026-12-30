@@ -309,15 +309,15 @@ def test_cli_doctor_strict_single_engine_and_usage(
     assert bogus.exit_code == ExitCode.USAGE
 
 
-def test_cli_list_shows_all_30_engines_in_both_formats(runner: CliRunner) -> None:
+def test_cli_list_shows_all_31_engines_in_both_formats(runner: CliRunner) -> None:
     document = json.loads(runner.invoke(app, ["engines", "list", "--format", "json"]).stdout)
     assert document["schema_name"] == "olympus.engine-list"
     assert document["schema_version"] == "1.0.0"
     rows = document["engines"]
-    assert len(rows) == 30
+    assert len(rows) == 31
     assert {row["engine"] for row in rows if row["mandatory"]} == set(MANDATORY)
     table = runner.invoke(app, ["engines", "list"])
-    assert table.exit_code == 0 and "30 engines" in table.output
+    assert table.exit_code == 0 and "31 engines" in table.output
 
 
 def test_engine_list_is_a_published_output_contract() -> None:

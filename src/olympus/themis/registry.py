@@ -19,6 +19,7 @@ from olympus.themis.adapters.dnsx import DnsxAdapter
 from olympus.themis.adapters.ghauri import GhauriAdapter
 from olympus.themis.adapters.httpx import HttpxAdapter
 from olympus.themis.adapters.katana import KatanaAdapter
+from olympus.themis.adapters.kiterunner import KiterunnerAdapter
 from olympus.themis.adapters.naabu import NaabuAdapter
 from olympus.themis.adapters.nikto import NiktoAdapter
 from olympus.themis.adapters.nmap import NmapAdapter
@@ -51,6 +52,7 @@ _ADAPTERS: dict[str, type[ScannerAdapter]] = {
     "ghauri": GhauriAdapter,
     "crlfuzz": CrlfuzzAdapter,
     "ssrfmap": SsrfmapAdapter,
+    "kiterunner": KiterunnerAdapter,
     "arjun": ArjunAdapter,
     "xsstrike": XsstrikeAdapter,
     "wapiti": WapitiAdapter,

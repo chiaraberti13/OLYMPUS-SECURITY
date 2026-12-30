@@ -113,6 +113,7 @@ _RISK_CLASS: dict[str, RiskClass] = {
     "ghauri": RiskClass.INTRUSIVE,
     "crlfuzz": RiskClass.INTRUSIVE,
     "ssrfmap": RiskClass.INTRUSIVE,
+    "kiterunner": RiskClass.ACTIVE,
     "commix": RiskClass.INTRUSIVE,
     "xsstrike": RiskClass.INTRUSIVE,
     "dalfox": RiskClass.INTRUSIVE,
@@ -152,6 +153,7 @@ _PLAIN_SUMMARY: dict[str, str] = {
         "Actively tests a site for CRLF-injection / HTTP-response-splitting weaknesses."
     ),
     "ssrfmap": msg("Actively exploits a site for server-side request forgery (SSRF) weaknesses."),
+    "kiterunner": msg("Actively brute-forces a site to discover hidden content and API routes."),
     "commix": msg("Actively tests a site for command-injection weaknesses."),
     "xsstrike": msg("Actively tests a site for cross-site-scripting (XSS) weaknesses."),
     "dalfox": msg("Actively tests a site for cross-site-scripting (XSS) weaknesses."),

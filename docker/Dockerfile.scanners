@@ -39,6 +39,9 @@
 #   TODO(TOOLS-4): ssrfmap 290e07d7 - new request-file adapter (REDK-4), not yet pilot-reviewed;
 #       it is a git Python tool with its own requirements needing a dedicated venv, so it stays
 #       adapter-ready and out of the image until packaged and its resource profile measured.
+#   TODO(TOOLS-4): kiterunner v1.0.2 - new adapter (REDK-4), AGPL-3.0, not yet pilot-reviewed;
+#       ships a governed in-repo default route wordlist, kept out of the image until its
+#       timeout/resource profile is measured, so it stays adapter-ready.
 #   API/daemon or commercial engines zap, openvas, nessus, burp, acunetix cannot
 #   be installed here (see docs/scanner-matrix.md and `olympus themis deps`).
 #

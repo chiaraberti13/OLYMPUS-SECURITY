@@ -740,6 +740,7 @@ def test_registry() -> None:
         "ghauri",
         "crlfuzz",
         "ssrfmap",
+        "kiterunner",
         "whatweb",
         "testssl",
         "httpx",

@@ -1,4 +1,4 @@
-"""Registry of the 30 Themis (vendored VAP) scanner integrations.
+"""Registry of the 31 Themis (vendored VAP) scanner integrations.
 
 This is the Olympus-native source of truth for *what each scanner needs to run
 for real*: its external executable (or API), licence, whether it is
@@ -84,6 +84,7 @@ KIND: dict[str, str] = {
     "ghauri": "local-oss-binary",
     "crlfuzz": "local-oss-binary",
     "ssrfmap": "local-oss-binary",
+    "kiterunner": "local-oss-binary",
     "arjun": "local-oss-binary",
     "wapiti": "local-oss-binary",
     "commix": "local-oss-binary",
@@ -193,6 +194,16 @@ _CATALOGUE: tuple[ScannerSpec, ...] = (
         "MIT",
         True,
         "git: swisskyrepo/SSRFmap (pin in engine.toml)",
+        False,
+    ),
+    ScannerSpec(
+        "kiterunner",
+        msg("Content and API route discovery (brute-force)"),
+        "web",
+        "kiterunner",
+        "AGPL-3.0",
+        True,
+        "go install github.com/assetnote/kiterunner/cmd/kiterunner@v1.0.2",
         False,
     ),
     ScannerSpec(
@@ -439,7 +450,7 @@ def _with_pinned_install(spec: ScannerSpec) -> ScannerSpec:
 REGISTRY: tuple[ScannerSpec, ...] = tuple(_with_pinned_install(spec) for spec in _CATALOGUE)
 
 #: The number of scanner integrations Themis ships (all present in REGISTRY).
-SCANNER_COUNT = 30
+SCANNER_COUNT = 31
 
 
 def by_name(name: str) -> ScannerSpec | None:

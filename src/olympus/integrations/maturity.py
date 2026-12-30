@@ -227,6 +227,17 @@ DECLARED: dict[str, MaturityRecord] = {
             "real SSRFmap output, and live-tested needs an authorized SSRF lab target."
         ),
     ),
+    "kiterunner": MaturityRecord(
+        "kiterunner",
+        Maturity.ADAPTER_READY,
+        "tests/unit/test_kiterunner_adapter.py",
+        msg(
+            "Parser exercised only on synthetic, format-faithful kiterunner output (the "
+            "AppendBytes result grammar from kiterunner source); a governed default route "
+            "wordlist is shipped in-repo, so offline-tested needs recorded real output and "
+            "live-tested needs an authorized web lab target."
+        ),
+    ),
     "crlfuzz": MaturityRecord(
         "crlfuzz",
         Maturity.ADAPTER_READY,
